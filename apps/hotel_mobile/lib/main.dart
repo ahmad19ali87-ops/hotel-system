@@ -1860,8 +1860,8 @@ class HotelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double ratingNum = (hotel['rating'] is num) ? (hotel['rating'] as num).toDouble() : 4.8;
-    final int reviewsCount = (hotel['reviews_count'] is num) ? (hotel['reviews_count'] as num).toInt() : 14;
+    final double ratingNum = (hotel['rating'] is num) ? (hotel['rating'] as num).toDouble() : 0;
+    final int reviewsCount = (hotel['reviews_count'] is num) ? (hotel['reviews_count'] as num).toInt() : 0;
     final recentReviews = (hotel['recent_reviews'] as List?) ?? [];
 
     return Container(
@@ -1964,7 +1964,7 @@ class HotelCard extends StatelessWidget {
                             const Icon(Icons.star, color: Color(0xFFFEBB02), size: 12),
                             const SizedBox(width: 4),
                             Text(
-                              ratingNum.toStringAsFixed(1),
+                              reviewsCount > 0 ? ratingNum.toStringAsFixed(1) : 'جديد',
                               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
                             ),
                           ],
@@ -1985,7 +1985,7 @@ class HotelCard extends StatelessWidget {
                       Container(width: 4, height: 4, decoration: const BoxDecoration(color: Colors.grey, shape: BoxShape.circle)),
                       const SizedBox(width: 10),
                       Text(
-                        '${_ratingQuality(ratingNum)} ($reviewsCount تقييم)',
+                        reviewsCount > 0 ? '${_ratingQuality(ratingNum)} ($reviewsCount تقييم)' : 'لا توجد تقييمات بعد',
                         style: const TextStyle(color: Color(0xFF003580), fontSize: 12, fontWeight: FontWeight.w600),
                       ),
                     ],
@@ -2753,8 +2753,8 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                               child: HotelReviewsBottomSheet(
                                 hotelId: widget.hotelId,
                                 hotelName: h['name'] ?? '',
-                                currentRating: (h['rating'] is num) ? (h['rating'] as num).toDouble() : 4.8,
-                                reviewsCount: (h['reviews_count'] is num) ? (h['reviews_count'] as num).toInt() : 14,
+                                currentRating: (h['rating'] is num) ? (h['rating'] as num).toDouble() : 0,
+                                reviewsCount: (h['reviews_count'] is num) ? (h['reviews_count'] as num).toInt() : 0,
                                 initialReviews: (h['reviews'] as List?) ?? [],
                               ),
                             ),
@@ -2786,7 +2786,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                               const Icon(Icons.star, color: Color(0xFFFEBB02), size: 16),
                               const SizedBox(width: 4),
                               Text(
-                                '${h['rating'] ?? 4.8}',
+                                (h['reviews_count'] ?? 0) > 0 ? '${h['rating']}' : 'جديد',
                                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
                               ),
                             ],
@@ -2798,11 +2798,11 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                ((h['rating'] is num) && (h['rating'] as num) >= 4.5) ? 'تقييم استثنائي' : 'تقييم ممتاز',
+                                (h['reviews_count'] ?? 0) == 0 ? 'لا توجد تقييمات بعد' : ((h['rating'] is num) && (h['rating'] as num) >= 4.5) ? 'تقييم استثنائي' : 'تقييم ممتاز',
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF003580)),
                               ),
                               Text(
-                                'بناءً على ${h['reviews_count'] ?? 14} تقييم موثق من النزلاء والضيوف',
+                                'بناءً على ${h['reviews_count'] ?? 0} تقييم موثق من النزلاء والضيوف',
                                 style: const TextStyle(color: Colors.grey, fontSize: 11),
                               ),
                             ],
@@ -2926,7 +2926,7 @@ class HotelReviewsBottomSheet extends StatefulWidget {
 class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
   bool _isLoading = true;
   List<dynamic> _reviews = [];
-  double _avgRating = 4.8;
+  double _avgRating = 0;
   int _count = 0;
 
   @override
@@ -3269,7 +3269,7 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                       const Icon(Icons.star, color: Color(0xFF003580), size: 18),
                       const SizedBox(width: 4),
                       Text(
-                        _avgRating.toStringAsFixed(1),
+                        _count > 0 ? _avgRating.toStringAsFixed(1) : 'جديد',
                         style: const TextStyle(color: Color(0xFF003580), fontWeight: FontWeight.bold, fontSize: 17),
                       ),
                     ],
@@ -3281,7 +3281,7 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _avgRating >= 4.5 ? 'تقييم ممتاز جداً' : (_avgRating >= 4.0 ? 'تقييم رائع' : 'تقييم جيد'),
+                        _count == 0 ? 'لا توجد تقييمات بعد' : _avgRating >= 4.5 ? 'تقييم ممتاز جداً' : (_avgRating >= 4.0 ? 'تقييم رائع' : 'تقييم جيد'),
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
                       ),
                       Text(

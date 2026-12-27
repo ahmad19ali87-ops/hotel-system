@@ -575,10 +575,12 @@
 
                     {{-- Download Actions --}}
                     <div class="space-y-2.5 pt-2">
+                        @if(file_exists(public_path('downloads/hotel_desktop_windows.zip')))
                         <a href="{{ route('downloads.windows') }}" class="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-black text-white shadow-md hover:bg-blue-700 hover:shadow-lg transition">
                             <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M13 8V2H7v6H2l8 8 8-8h-5zM0 18h20v2H0v-2z"/></svg>
                             <span>تحميل نسخة ويندوز (.zip مجمعة)</span>
                         </a>
+                        @endif
 
                         <a href="{{ route('downloads.windows-exe') }}" class="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-white hover:text-blue-600 transition">
                             <span>تحميل المشغل المباشر (.exe)</span>

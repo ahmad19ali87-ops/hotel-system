@@ -712,6 +712,8 @@ class ExampleTest extends TestCase
 
     public function test_accountant_can_filter_and_download_date_range_report(): void
     {
+        $this->travelTo('2026-10-02 12:00:00');
+
         Storage::fake('local');
         $hotel = Hotel::create([
             'name' => 'Hilton Hotel',
@@ -792,6 +794,8 @@ class ExampleTest extends TestCase
 
     public function test_public_room_search_excludes_overlapping_reservations(): void
     {
+        $this->travelTo('2026-10-02 12:00:00');
+
         $hotel = Hotel::create([
             'name' => 'Hilton Hotel',
             'slug' => 'hilton',
@@ -1875,7 +1879,8 @@ class ExampleTest extends TestCase
         $home->assertSee('قريباً');
 
         $windowsZip = $this->get('/downloads/windows');
-        $windowsZip->assertStatus(200);
+        // The zip is only offered when a build has been uploaded.
+        $windowsZip->assertStatus(file_exists(public_path('downloads/hotel_desktop_windows.zip')) ? 200 : 404);
 
         $windowsExe = $this->get('/downloads/windows-exe');
         $windowsExe->assertStatus(200);
@@ -2767,5 +2772,15 @@ class ExampleTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->getJson('/api/my-complaints?phone=9')->assertOk()->assertJsonCount(0, 'data');
         $this->postJson('/api/hotels/' . $hotel->id . '/reviews/1/reply', ['reply' => 'x'])->assertUnauthorized();
+    }
+
+    public function test_hotel_without_reviews_shows_no_invented_rating(): void
+    {
+        $hotel = Hotel::create(['name' => 'New Hotel', 'slug' => 'new-hotel', 'province' => 'حمص', 'stars' => 3, 'is_visible' => true]);
+
+        $this->getJson("/api/hotels/{$hotel->id}/reviews")
+            ->assertOk()
+            ->assertJsonPath('reviews_count', 0)
+            ->assertJsonPath('average_rating', 0);
     }
 }

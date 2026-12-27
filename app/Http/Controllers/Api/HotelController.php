@@ -106,8 +106,8 @@ class HotelController extends Controller
             ->paginate($request->input('per_page', 12));
 
         $formatted = $hotels->through(function ($hotel) {
-            $avgRating = $hotel->reviews_avg_rating ? round((float) $hotel->reviews_avg_rating, 1) : (float) ($hotel->rating ?? 4.8);
-            $reviewsCount = (int) ($hotel->reviews_count > 0 ? $hotel->reviews_count : 14);
+            $avgRating = $hotel->reviews_avg_rating ? round((float) $hotel->reviews_avg_rating, 1) : 0.0;
+            $reviewsCount = (int) $hotel->reviews_count;
 
             $recentReviews = $hotel->reviews->map(function ($r) {
                 return [
@@ -216,8 +216,8 @@ class HotelController extends Controller
             ];
         });
 
-        $avgRating = $hotel->reviews()->avg('rating') ? round((float) $hotel->reviews()->avg('rating'), 1) : (float) ($hotel->rating ?? 4.8);
-        $reviewsCount = (int) max($hotel->reviews->count(), 14);
+        $avgRating = $hotel->reviews()->avg('rating') ? round((float) $hotel->reviews()->avg('rating'), 1) : 0.0;
+        $reviewsCount = $hotel->reviews()->count();
 
         return response()->json([
             'status' => 'success',
@@ -272,7 +272,7 @@ class HotelController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'average_rating' => (float) ($hotel->reviews()->avg('rating') ? round((float) $hotel->reviews()->avg('rating'), 1) : 4.8),
+            'average_rating' => (float) ($hotel->reviews()->avg('rating') ? round((float) $hotel->reviews()->avg('rating'), 1) : 0.0),
             'reviews_count' => $hotel->reviews()->count(),
             'data' => $formatted,
         ]);
