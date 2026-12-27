@@ -82,10 +82,7 @@ class InvoiceController extends Controller
         $this->ensureInvoiceBelongsToHotel($invoice);
         $invoice->load(['hotel', 'booking.guest', 'booking.creator', 'room', 'payments']);
 
-        $publicUrl = URL::route('invoice.by-hotel', [
-            'hotelSlug' => $invoice->hotel->slug,
-            'invoice' => $invoice->id,
-        ]);
+        $publicUrl = $invoice->publicUrl();
         $qrCode = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(130)->margin(1)->generate($publicUrl);
 
         return view('admin.invoices.show', compact('invoice', 'publicUrl', 'qrCode'));
@@ -145,12 +142,12 @@ class InvoiceController extends Controller
     {
         $this->ensureInvoiceBelongsToHotel($invoice);
 
-        if (! $invoice->pdf_path || ! Storage::disk('public')->exists($invoice->pdf_path)) {
+        if (! $invoice->pdf_path || ! Storage::disk('local')->exists($invoice->pdf_path)) {
             $pdfService->store($invoice);
             $invoice->refresh();
         }
 
-        return Storage::disk('public')->download(
+        return Storage::disk('local')->download(
             $invoice->pdf_path,
             $invoice->id . '.pdf'
         );
@@ -169,7 +166,25 @@ class InvoiceController extends Controller
 
         abort_unless($invoiceModel->hotel && strtolower(rtrim($invoiceModel->hotel->slug)) === strtolower(rtrim($hotelSlug)), 404);
 
+        abort_unless(request()->hasValidRelativeSignature() || $this->mayViewWithoutLink($invoiceModel), 403);
+
         return $this->renderPublicInvoice($invoiceModel);
+    }
+
+    private function mayViewWithoutLink(Invoice $invoice): bool
+    {
+        $user = auth()->user();
+        if (! $user) {
+            return false;
+        }
+        if (in_array($user->role, ['super_admin', 'platform_admin'], true)) {
+            return true;
+        }
+        if ($user->role === 'guest') {
+            return (int) $invoice->booking?->guest?->user_id === (int) $user->id;
+        }
+
+        return (int) $user->hotel_id === (int) $invoice->hotel_id;
     }
 
     private function renderPublicInvoice(Invoice $invoice)
@@ -180,10 +195,7 @@ class InvoiceController extends Controller
             $hotelPhones = [$invoice->hotel->phone];
         }
 
-        $publicUrl = URL::route('invoice.by-hotel', [
-            'hotelSlug' => $invoice->hotel->slug,
-            'invoice' => $invoice->invoice_number ?: $invoice->id,
-        ]);
+        $publicUrl = $invoice->publicUrl();
         $qrCode = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(130)->margin(1)->generate($publicUrl);
 
         return view('public.invoice', compact('invoice', 'hotelPhones', 'publicUrl', 'qrCode'));

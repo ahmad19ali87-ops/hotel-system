@@ -235,6 +235,21 @@ class AuthSecurityAndResetTest extends TestCase
         $this->assertTrue(Hash::check('newmobilepass123', $user->password));
     }
 
+    public function test_reset_code_is_cancelled_after_five_wrong_guesses(): void
+    {
+        User::create(['name' => 'Guest', 'email' => 'brute@example.test', 'password' => Hash::make('oldpassword'), 'role' => 'guest']);
+        $this->postJson('/api/auth/forgot-password', ['email' => 'brute@example.test'])->assertOk();
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/auth/reset-password', [
+                'email' => 'brute@example.test', 'code' => '00000' . $i,
+                'password' => 'newsecret123', 'password_confirmation' => 'newsecret123',
+            ])->assertStatus(422);
+        }
+
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'brute@example.test']);
+    }
+
     public function test_google_auth_redirects_with_client_id(): void
     {
         $response = $this->get('/auth/google');

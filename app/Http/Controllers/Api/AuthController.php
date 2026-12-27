@@ -370,6 +370,10 @@ class AuthController extends Controller
                 }
 
                 $gData = $verifyRes->json();
+                if (($gData['aud'] ?? null) !== config('services.google.client_id')) {
+                    SecurityLog::record('fake_google_token', 'warning', 'Google id_token issued for another application', $request);
+                    return response()->json(['status' => 'error', 'message' => 'رمز Google غير صالح لهذا التطبيق.'], 401);
+                }
                 $isEmailVerified = ($gData['email_verified'] ?? false) === true || ($gData['email_verified'] ?? '') === 'true';
                 if (!$isEmailVerified || empty($gData['email'])) {
                     return response()->json([
@@ -503,6 +507,8 @@ class AuthController extends Controller
         $token = Str::random(60);
         $code = (string) random_int(100000, 999999);
 
+        Cache::forget('reset_attempts:' . sha1($email));
+
         DB::table('password_reset_tokens')->updateOrInsert(
             ['email' => $email],
             [
@@ -569,7 +575,13 @@ class AuthController extends Controller
         $storedCode = $parts[1] ?? '';
 
         $inputCode = trim($request->code);
-        if ($inputCode !== $storedCode && $inputCode !== $storedToken) {
+        if (!hash_equals($storedCode, $inputCode) && !hash_equals($storedToken, $inputCode)) {
+            $key = 'reset_attempts:' . sha1($email);
+            Cache::add($key, 0, now()->addHour());
+            if (Cache::increment($key) >= 5) {
+                DB::table('password_reset_tokens')->where('email', $email)->delete();
+            }
+
             return response()->json([
                 'status' => 'error',
                 'message' => 'كود أو رابط التحقق المدخل غير صحيح.',

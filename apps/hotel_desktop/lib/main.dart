@@ -523,8 +523,8 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _emailCtrl = TextEditingController(text: 'ahmad19ali87@gmail.com');
-  final _passCtrl = TextEditingController(text: r'Ah70m10a65d55$');
+  final _emailCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
   bool _isLoading = false;
   String? _errorMessage;
   bool _rememberMe = true;
@@ -2890,7 +2890,7 @@ $htmlContent
       '1',
     );
     final baseUrl = AppState.serverBaseUrl.isNotEmpty ? AppState.serverBaseUrl : 'https://hotel.ahmadinsights.online';
-    final publicUrl = '$baseUrl/$hotelSlug/invoices/$invoiceIdentifier';
+    final publicUrl = AppState.safeString(inv['public_url'], '$baseUrl/$hotelSlug/invoices/$invoiceIdentifier');
     final qrImgUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=0&data=${Uri.encodeComponent(publicUrl)}';
 
     String formatNum(dynamic v) {

@@ -18,11 +18,6 @@ class GoogleAuthController extends Controller
      */
     public function redirect(Request $request)
     {
-        // If email query is provided (e.g. testing or quick link)
-        if ($request->filled('email')) {
-            return $this->loginWithRealGoogleEmail($request);
-        }
-
         $clientId = config('services.google.client_id', '467934742059-hnkanpf5954jqgtu18aubhqpj780et00.apps.googleusercontent.com');
         $redirectUri = config('services.google.redirect') ?: route('auth.google.callback');
 
@@ -73,6 +68,13 @@ class GoogleAuthController extends Controller
             }
 
             $userData = $verifyResponse->json();
+
+            // The token must be issued for this application, for a verified address.
+            if (($userData['aud'] ?? null) !== config('services.google.client_id')
+                || ! filter_var($userData['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                return redirect()->route('auth.google.prompt')->withErrors(['email' => 'تعذر التحقق من حساب Google.']);
+            }
+
             $email = strtolower(trim($userData['email']));
             $name = $userData['name'] ?? explode('@', $email)[0];
             $googleId = $userData['sub'] ?? ('google_' . md5($email));
@@ -107,52 +109,6 @@ class GoogleAuthController extends Controller
             Log::error('Google OneTap Exception: ' . $e->getMessage());
             return redirect()->route('auth.google.prompt')->withErrors(['email' => 'حدث خطأ أثناء معالجة حساب Google: ' . $e->getMessage()]);
         }
-    }
-
-    /**
-     * Handle direct real Google / Gmail login submission.
-     */
-    public function submitRealGoogle(Request $request)
-    {
-        $request->validate([
-            'email' => ['required', 'email', 'max:255'],
-            'name' => ['nullable', 'string', 'max:255'],
-        ]);
-
-        return $this->loginWithRealGoogleEmail($request);
-    }
-
-    /**
-     * Authenticate or register a user with their real Google email.
-     */
-    private function loginWithRealGoogleEmail(Request $request)
-    {
-        $email = strtolower(trim($request->input('email')));
-        $name = trim($request->input('name') ?: explode('@', $email)[0]);
-
-        $user = User::where('email', $email)->first();
-
-        if ($user) {
-            $user->update([
-                'is_verified' => true,
-                'email_verified_at' => $user->email_verified_at ?: now(),
-                'google_id' => $user->google_id ?: ('google_' . md5($email)),
-            ]);
-        } else {
-            $user = User::create([
-                'name' => $name,
-                'email' => $email,
-                'password' => Hash::make(Str::random(24)),
-                'role' => 'guest',
-                'google_id' => 'google_' . md5($email),
-                'is_verified' => true,
-                'email_verified_at' => now(),
-            ]);
-        }
-
-        Auth::login($user);
-
-        return redirect()->route('home')->with('success', "مرحباً بك! تم تسجيل الدخول بنجاح عبر حساب Google الرسمي ({$user->email}).");
     }
 
     /**

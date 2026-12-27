@@ -236,23 +236,20 @@ class GuestStayNotificationService
         // Invoice electronic URL
         $invoiceUrl = '';
         if ($invoice && $booking->hotel && $booking->hotel->slug) {
-            $invoiceUrl = route('invoice.by-hotel', [
-                'hotelSlug' => $booking->hotel->slug,
-                'invoice' => $invoice->invoice_number ?: $invoice->id,
-            ]);
+            $invoiceUrl = $invoice->publicUrl();
         } elseif ($invoice) {
             $invoiceUrl = route('invoices.show', $invoice->id);
         }
 
         // Check if PDF exists on disk
         $pdfFullPath = null;
-        if ($invoice && $invoice->pdf_path && Storage::disk('public')->exists($invoice->pdf_path)) {
-            $pdfFullPath = Storage::disk('public')->path($invoice->pdf_path);
+        if ($invoice && $invoice->pdf_path && Storage::disk('local')->exists($invoice->pdf_path)) {
+            $pdfFullPath = Storage::disk('local')->path($invoice->pdf_path);
         } elseif ($invoice && $booking->hotel) {
             $hotelDirectory = Str::slug($booking->hotel->slug ?: $booking->hotel->name);
             $candidate = $hotelDirectory . '/invoices/' . $invoice->id . '.pdf';
-            if (Storage::disk('public')->exists($candidate)) {
-                $pdfFullPath = Storage::disk('public')->path($candidate);
+            if (Storage::disk('local')->exists($candidate)) {
+                $pdfFullPath = Storage::disk('local')->path($candidate);
             }
         }
 

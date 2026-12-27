@@ -443,12 +443,12 @@ class ExampleTest extends TestCase
             'type' => 'income',
             'amount' => 100,
         ]);
-        Storage::disk('public')->assertExists($invoice->fresh()->pdf_path);
+        Storage::disk('local')->assertExists($invoice->fresh()->pdf_path);
         $this->get(route('invoices.show', $invoice))
             ->assertOk()
             ->assertSee('طباعة الفاتورة');
 
-        $this->get(route('invoice.by-hotel', ['hotelSlug' => $hotel->slug, 'invoice' => $invoice->id]))
+        $this->get($invoice->fresh()->publicUrl())
             ->assertOk()
             ->assertSee($invoice->invoice_number);
     }
@@ -588,7 +588,7 @@ class ExampleTest extends TestCase
         $this->assertDatabaseHas('payments', ['invoice_id' => $invoice->id, 'amount' => 412.5, 'status' => 'success']);
         $this->assertDatabaseHas('accounts', ['invoice_id' => $invoice->id, 'amount' => 412.5, 'type' => 'income']);
         $this->assertDatabaseHas('rooms', ['id' => $roomId, 'status' => 'cleaning', 'needs_cleaning' => true]);
-        Storage::disk('public')->assertExists($invoice->fresh()->pdf_path);
+        Storage::disk('local')->assertExists($invoice->fresh()->pdf_path);
     }
 
     public function test_manager_invoice_and_maintenance_tabs_load_and_maintenance_saves(): void
@@ -1163,17 +1163,14 @@ class ExampleTest extends TestCase
         $this->assertTrue($user->fresh()->is_verified);
     }
 
-    public function test_google_auth_simulation_creates_and_logs_in_verified_guest(): void
+    public function test_google_auth_never_logs_in_from_an_email_alone(): void
     {
-        $res = $this->get(route('auth.google', ['email' => 'google.user@example.test', 'name' => 'زائر جوجل']));
-        $res->assertRedirect(route('home'));
+        $res = $this->get(route('auth.google', ['email' => 'google.user@example.test']));
 
-        $this->assertDatabaseHas('users', [
-            'email' => 'google.user@example.test',
-            'role' => 'guest',
-            'is_verified' => true,
-        ]);
-        $this->assertAuthenticated();
+        $this->assertStringContainsString('accounts.google.com', $res->headers->get('Location'));
+        $this->post('/auth/google/submit', ['email' => 'google.user@example.test']);
+        $this->assertDatabaseMissing('users', ['email' => 'google.user@example.test']);
+        $this->assertGuest();
     }
 
     public function test_platform_admin_can_toggle_hotel_visibility_with_eye_button(): void
@@ -2529,14 +2526,13 @@ class ExampleTest extends TestCase
             'status' => 'paid',
         ]);
 
-        $resByNumber = $this->get("/{$hotel->slug}/invoices/{$invoice->invoice_number}");
+        // Guessing the address is refused; the signed link works.
+        $this->get("/{$hotel->slug}/invoices/{$invoice->id}")->assertForbidden();
+
+        $resByNumber = $this->get($invoice->publicUrl());
         $resByNumber->assertStatus(200);
         $resByNumber->assertSee('INV-2026-DH001');
         $resByNumber->assertSee('فندق دمشق التراثي 3');
-
-        $resById = $this->get("/{$hotel->slug}/invoices/{$invoice->id}");
-        $resById->assertStatus(200);
-        $resById->assertSee('INV-2026-DH001');
 
         $resWrongSlug = $this->get("/other-hotel/invoices/{$invoice->id}");
         $resWrongSlug->assertStatus(404);

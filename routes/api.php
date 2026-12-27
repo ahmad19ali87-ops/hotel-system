@@ -20,8 +20,8 @@ Route::prefix('auth')->group(function () {
     Route::post('/verify-code', [AuthController::class, 'verifyCode']);
     Route::post('/resend-code', [AuthController::class, 'resendCode']);
     Route::post('/google-login', [AuthController::class, 'googleLogin']);
-    Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
-    Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+    Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:3,10,forgot');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,10,reset');
 });
 
 Route::get('/hotels', [HotelController::class, 'index']);

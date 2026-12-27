@@ -71,14 +71,13 @@ Route::post('/verify-code/resend', [RegisterController::class, 'resendCode'])->n
 
 // Password Reset Routes (For registered guests & users)
 Route::get('/forgot-password', [ForgotPasswordController::class, 'showLinkRequestForm'])->middleware('guest')->name('password.request');
-Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetLinkEmail'])->middleware('guest')->name('password.email');
+Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetLinkEmail'])->middleware(['guest', 'throttle:3,10,forgot'])->name('password.email');
 Route::get('/reset-password/{token?}', [ForgotPasswordController::class, 'showResetForm'])->middleware('guest')->name('password.reset');
-Route::post('/reset-password', [ForgotPasswordController::class, 'reset'])->middleware('guest')->name('password.update');
+Route::post('/reset-password', [ForgotPasswordController::class, 'reset'])->middleware(['guest', 'throttle:10,10,reset'])->name('password.update');
 
 Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');
 Route::get('/auth/google/prompt', [GoogleAuthController::class, 'prompt'])->name('auth.google.prompt');
 Route::post('/auth/google/one-tap', [GoogleAuthController::class, 'oneTap'])->name('auth.google.one-tap');
-Route::post('/auth/google/submit', [GoogleAuthController::class, 'submitRealGoogle'])->name('auth.google.submit');
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
 Route::get('/locale/{lang}', function (string $lang) {
     if (in_array($lang, ['ar', 'en'])) {

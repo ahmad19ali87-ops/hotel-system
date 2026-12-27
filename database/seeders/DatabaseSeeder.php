@@ -27,7 +27,7 @@ class DatabaseSeeder extends Seeder
             ['email' => 'ahmad19ali87@gmail.com'],
             [
                 'name' => 'Ahmad Ali',
-                'password' => Hash::make('Ah70m10a65d55$'),
+                'password' => Hash::make(env('SEED_PASSWORD') ?: \Illuminate\Support\Str::random(24)),
                 'role' => 'super_admin',
                 'phone' => '+963912345678',
                 'is_active' => true,
@@ -121,7 +121,7 @@ class DatabaseSeeder extends Seeder
             ['email' => 'helton@hotel.com'],
             [
                 'name' => 'Hilton Admin',
-                'password' => Hash::make('Ah70m10a65d55$'),
+                'password' => Hash::make(env('SEED_PASSWORD') ?: \Illuminate\Support\Str::random(24)),
                 'role' => 'hotel_admin',
                 'hotel_id' => $hotel1->id,
                 'phone' => '+963113334455',
@@ -134,7 +134,7 @@ class DatabaseSeeder extends Seeder
             ['email' => 'guest.user@gmail.com'],
             [
                 'name' => 'نزيل تجريبي (Demo Guest)',
-                'password' => Hash::make('Ah70m10a65d55$'),
+                'password' => Hash::make(env('SEED_PASSWORD') ?: \Illuminate\Support\Str::random(24)),
                 'role' => 'guest',
                 'phone' => '+963988776655',
                 'is_active' => true,

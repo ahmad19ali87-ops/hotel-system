@@ -8,6 +8,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -29,6 +30,18 @@ class ForgotPasswordController extends Controller
                 $table->string('token');
                 $table->timestamp('created_at')->nullable();
             });
+        }
+    }
+
+    /**
+     * Cancel the code after five wrong guesses.
+     */
+    private function countFailedReset(string $email): void
+    {
+        $key = 'reset_attempts:' . sha1($email);
+        Cache::add($key, 0, now()->addHour());
+        if (Cache::increment($key) >= 5) {
+            DB::table('password_reset_tokens')->where('email', $email)->delete();
         }
     }
 
@@ -66,6 +79,8 @@ class ForgotPasswordController extends Controller
 
         $token = Str::random(60);
         $code = (string) random_int(100000, 999999);
+
+        Cache::forget('reset_attempts:' . sha1($email));
 
         DB::table('password_reset_tokens')->updateOrInsert(
             ['email' => $email],
@@ -134,7 +149,9 @@ class ForgotPasswordController extends Controller
         $storedCode = $parts[1] ?? '';
 
         $inputToken = trim($request->token);
-        if ($inputToken !== $storedToken && $inputToken !== $storedCode) {
+        if (!hash_equals($storedToken, $inputToken) && !hash_equals($storedCode, $inputToken)) {
+            $this->countFailedReset($email);
+
             return back()->withErrors([
                 'token' => 'كود أو رابط التحقق غير صحيح.',
             ]);

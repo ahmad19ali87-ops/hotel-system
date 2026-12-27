@@ -17,3 +17,9 @@
 
 Options -ExecCGI -Indexes
 
+
+# Invoices contain guest data: never serve them directly
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule (^|/)invoices/ - [F,L]
+</IfModule>

@@ -46,7 +46,7 @@ class DemoController extends Controller
             [
                 'name' => 'مدير تجريبي (Demo Manager)',
                 'email' => 'demo@hotel-system.local',
-                'password' => Hash::make('demo123456'),
+                'password' => Hash::make(\Illuminate\Support\Str::random(32)),
                 'role' => 'hotel_admin',
                 'hotel_id' => $demoHotel->id,
                 'is_verified' => true,

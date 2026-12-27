@@ -26,6 +26,29 @@ class Invoice extends Model
         'pdf_path',
     ];
 
+    protected $appends = ['public_url'];
+
+    /**
+     * Shareable link; the signature stops anyone from guessing other invoices.
+     */
+    public function publicUrl(): ?string
+    {
+        $slug = $this->relationLoaded('hotel') ? $this->hotel?->slug : $this->hotel()->value('slug');
+        if (! $slug || ! $this->exists) {
+            return null;
+        }
+
+        return url(\Illuminate\Support\Facades\URL::signedRoute('invoice.by-hotel', [
+            'hotelSlug' => $slug,
+            'invoice' => $this->invoice_number ?: $this->id,
+        ], null, false));
+    }
+
+    public function getPublicUrlAttribute(): ?string
+    {
+        return $this->publicUrl();
+    }
+
     public function booking()
     {
         return $this->belongsTo(Booking::class);

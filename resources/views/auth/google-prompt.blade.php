@@ -70,36 +70,6 @@
                     </a>
                 </div>
 
-                <div class="d-flex align-items-center my-4">
-                    <hr class="flex-grow-1 border-slate-200 dark:border-slate-700">
-                    <span class="px-3 text-xs font-bold text-slate-400">أو تأكيد بريدك على Gmail يدوياً</span>
-                    <hr class="flex-grow-1 border-slate-200 dark:border-slate-700">
-                </div>
-
-                {{-- Direct Gmail Entry Form --}}
-                <form method="POST" action="{{ route('auth.google.submit') }}">
-                    @csrf
-                    <div class="mb-3">
-                        <label class="form-label font-bold text-xs text-slate-600 dark:text-slate-300">عنوان بريد Gmail الحقيقي <span class="text-rose-500">*</span></label>
-                        <input type="email" name="email" required autofocus
-                            placeholder="yourname@gmail.com"
-                            value="{{ old('email') }}"
-                            class="form-control rounded-xl py-2.5 px-3 text-sm text-start" dir="ltr">
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label font-bold text-xs text-slate-600 dark:text-slate-300">الاسم الكامل (كما في حساب جوجل)</label>
-                        <input type="text" name="name"
-                            placeholder="الاسم الكامل"
-                            value="{{ old('name') }}"
-                            class="form-control rounded-xl py-2.5 px-3 text-sm">
-                    </div>
-
-                    <button type="submit" class="btn btn-primary w-100 py-3 rounded-2xl font-bold shadow-lg shadow-blue-600/30 text-sm">
-                        متابعة وتأكيد الدخول عبر Gmail 🚀
-                    </button>
-                </form>
-
                 <div class="text-center mt-4 pt-3 border-top border-slate-100 dark:border-slate-800">
                     <a href="{{ route('login') }}" class="text-xs font-bold text-slate-500 hover:text-slate-800 text-decoration-none">
                         &larr; العودة لصفحة تسجيل الدخول المعتادة

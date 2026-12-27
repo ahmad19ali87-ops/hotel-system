@@ -16,10 +16,7 @@ class InvoicePdfService
     public function store(Invoice $invoice): string
     {
         $invoice->loadMissing(['hotel', 'booking.guest', 'room', 'payments']);
-        $publicUrl = URL::route('invoice.by-hotel', [
-            'hotelSlug' => $invoice->hotel->slug,
-            'invoice' => $invoice->invoice_number ?: $invoice->id,
-        ]);
+        $publicUrl = $invoice->publicUrl();
         $qrCode = QrCode::format('svg')->size(180)->margin(1)->generate($publicUrl);
         $logoData = $this->hotelLogoData($invoice);
 
@@ -49,9 +46,9 @@ class InvoicePdfService
         $path = $hotelDirectory . '/invoices/' . $invoice->id . '.pdf';
         $numberPath = $hotelDirectory . '/invoices/' . $filename;
         $pdfOutput = $mpdf->Output('', Destination::STRING_RETURN);
-        Storage::disk('public')->put($path, $pdfOutput);
+        Storage::disk('local')->put($path, $pdfOutput);
         if ($path !== $numberPath) {
-            Storage::disk('public')->put($numberPath, $pdfOutput);
+            Storage::disk('local')->put($numberPath, $pdfOutput);
         }
 
         $invoice->forceFill(['pdf_path' => $path])->save();

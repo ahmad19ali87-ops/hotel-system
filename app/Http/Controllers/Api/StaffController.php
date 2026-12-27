@@ -179,6 +179,7 @@ class StaffController extends Controller
                 return [
                     'id' => $inv->id,
                     'invoice_number' => $inv->invoice_number,
+                    'public_url' => $inv->public_url,
                     'guest_name' => $inv->booking?->guest?->name ?? 'نزيل',
                     'amount' => (float) $inv->amount,
                     'total' => (float) $inv->total,
