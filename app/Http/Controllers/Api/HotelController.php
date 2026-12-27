@@ -286,6 +286,17 @@ class HotelController extends Controller
         $hotel = Hotel::findOrFail($id);
         $review = $hotel->reviews()->findOrFail($reviewId);
 
+        $user = $request->user();
+        $isPlatform = in_array($user->role, ['super_admin', 'platform_admin'], true);
+        $isHotelStaff = (int) $user->hotel_id === (int) $hotel->id
+            && (in_array($user->role, ['hotel_admin', 'admin', 'reception'], true) || $user->hasPermission('complaints'));
+        abort_unless($isPlatform || $isHotelStaff, 403, 'غير مصرح لك بالرد على هذا التقييم.');
+
+        // The mobile app sends "reply".
+        if (! $request->filled('hotel_reply')) {
+            $request->merge(['hotel_reply' => $request->input('reply')]);
+        }
+
         $validated = $request->validate([
             'hotel_reply' => 'required|string|max:2000',
         ]);

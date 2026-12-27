@@ -81,6 +81,12 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->render(function (\Throwable $e, \Illuminate\Http\Request $request) {
+            // Let Laravel answer these itself (401 / 422 / login redirect), not as a 500.
+            if ($e instanceof \Illuminate\Auth\AuthenticationException
+                || $e instanceof \Illuminate\Validation\ValidationException) {
+                return null;
+            }
+
             if ($request->expectsJson()) {
                 return response()->json([
                     'status' => 'error',

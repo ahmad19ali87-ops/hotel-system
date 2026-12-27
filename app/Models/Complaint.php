@@ -8,7 +8,7 @@ class Complaint extends Model
 {
     protected $fillable = [
         'hotel_id', 'guest_id', 'booking_id', 'room_id',
-        'title', 'message', 'status', 'response', 'handled_by'
+        'title', 'message', 'status', 'response', 'handled_by', 'user_id'
     ];
 
     public function guest()

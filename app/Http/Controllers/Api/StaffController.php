@@ -39,7 +39,73 @@ class StaffController extends Controller
             abort(403, 'لا يوجد فندق مرتبط بهذا الحساب.');
         }
 
+        $this->authorizeArea($request, $user);
+
         return $user;
+    }
+
+    /**
+     * Who may call each staff endpoint (same rules as the website).
+     * Hotel managers may call everything; an endpoint missing here is manager-only.
+     * Each entry lists roles / extra permissions.
+     */
+    private const ACCESS = [
+        'dashboard' => ['*'], 'rooms' => ['*'], 'roomTypes' => ['*'], 'printerSettings' => ['*'],
+        'storeRoom' => ['rooms'], 'deleteRoom' => ['rooms'], 'updateRoom' => ['rooms'],
+        'storeRoomType' => ['rooms'], 'updateRoomType' => ['rooms'], 'deleteRoomType' => ['rooms'],
+        'bookings' => ['reception'], 'storeBooking' => ['reception'], 'updateBooking' => ['reception'],
+        'checkInBooking' => ['reception'], 'checkOutBooking' => ['reception'],
+        'cancelBooking' => ['reception'], 'updateBookingStatus' => ['reception'],
+        'guests' => ['reception', 'guests'], 'guestStays' => ['reception', 'guests'],
+        'storeGuest' => ['reception', 'guests'], 'updateGuest' => ['reception', 'guests'], 'deleteGuest' => ['reception', 'guests'],
+        'accounts' => ['accountant'], 'storeAccount' => ['accountant'], 'deleteAccount' => ['accountant'],
+        'invoices' => ['reception', 'accountant', 'invoices'], 'storeInvoice' => ['reception', 'accountant', 'invoices'],
+        'payInvoice' => ['reception', 'accountant', 'invoices'], 'deleteInvoice' => ['reception', 'accountant', 'invoices'],
+        'cleaningRooms' => ['cleaner', 'reception'], 'completeCleaning' => ['cleaner', 'reception'],
+        'requestCleaning' => ['cleaner', 'reception'],
+        'maintenanceList' => ['maintenance'], 'storeMaintenance' => ['maintenance'], 'updateMaintenanceStatus' => ['maintenance'],
+        'complaints' => ['reception', 'complaints'], 'storeComplaint' => ['reception', 'complaints'],
+        'updateComplaint' => ['reception', 'complaints'],
+        'reports' => ['accountant', 'reports'], 'accountingReport' => ['accountant', 'reports'],
+        'scannerLookup' => ['reception', 'accountant'],
+        'subscriptionInfo' => ['reception', 'accountant'], 'supportTickets' => ['reception', 'accountant'],
+        'storeSupportTicket' => ['reception', 'accountant'], 'showSupportTicket' => ['reception', 'accountant'],
+        'replySupportTicket' => ['reception', 'accountant'],
+    ];
+
+    private function authorizeArea(Request $request, User $user): void
+    {
+        if (in_array($user->role, ['super_admin', 'platform_admin', 'hotel_admin', 'admin'], true)) {
+            return;
+        }
+
+        if ($user->isHotelOwner()) {
+            abort_unless($request->isMethodSafe(), 403, 'صلاحيات مالك الفندق مخصصة للاطلاع فقط.');
+
+            return;
+        }
+
+        $action = $request->route()->getActionMethod();
+
+        // Ending maintenance / cleaning only changes the room state, never its price.
+        if ($action === 'updateRoom' && in_array($user->role, ['reception', 'maintenance', 'cleaner'], true)
+            && array_diff(array_keys($request->all()), ['status', 'needs_cleaning', '_method']) === []) {
+            return;
+        }
+
+        $this->abortUnlessHolds($user, self::ACCESS[$action] ?? []);
+    }
+
+    private function abortUnlessHolds(User $user, array $allowed): void
+    {
+        abort_unless($this->holds($user, $allowed), 403, 'ليست لديك صلاحية لهذا القسم.');
+    }
+
+    private function holds(User $user, array $allowed): bool
+    {
+        return in_array('*', $allowed, true)
+            || in_array($user->role, ['super_admin', 'platform_admin', 'hotel_admin', 'admin'], true)
+            || array_intersect(array_merge([$user->role], $user->permissions_list), $allowed) !== [];
     }
 
     /**
@@ -214,7 +280,7 @@ class StaffController extends Controller
 
         $occupancyRate = $totalRooms > 0 ? round(($occupiedRooms / $totalRooms) * 100, 1) : 0;
 
-        return response()->json([
+        $payload = [
             'status' => 'success',
             'data' => [
                 'hotel_name' => $user->hotel?->name ?? 'الفندق',
@@ -280,7 +346,28 @@ class StaffController extends Controller
                 'recent_invoices' => $recentInvoices,
                 'recent_bookings' => $recentBookings,
             ],
-        ]);
+        ];
+
+        if (! $user->isHotelOwner() && ! $this->holds($user, ['accountant', 'reports'])) {
+            foreach (['today_stats.today_revenue_syp', 'today_stats.today_revenue_usd'] as $key) {
+                data_set($payload['data'], $key, 0);
+            }
+            foreach (['syp', 'usd'] as $currency) {
+                $payload['data']['wallets'][$currency] = ['income' => 0, 'expense' => 0, 'profit' => 0];
+            }
+            $payload['data']['financials'] = array_map(fn () => 0, $payload['data']['financials']);
+            $payload['data']['charts']['monthly_revenue_syp'] = array_fill(0, 12, 0);
+            $payload['data']['charts']['monthly_revenue_usd'] = array_fill(0, 12, 0);
+            $payload['data']['deletion_logs_summary'] = ['count' => 0, 'total_syp' => 0, 'total_usd' => 0, 'recent' => []];
+
+            if (! $this->holds($user, ['reception'])) {
+                $payload['data']['recent_invoices'] = [];
+                $payload['data']['recent_bookings'] = [];
+                $payload['data']['recent_complaints'] = [];
+            }
+        }
+
+        return response()->json($payload);
     }
 
     /**
@@ -2339,7 +2426,7 @@ class StaffController extends Controller
         }
 
         // Try guest by phone, id_number or passport_number
-        $guest = Guest::where(function ($q) use ($code) {
+        $guest = Guest::where('hotel_id', $hotelId)->where(function ($q) use ($code) {
             $q->where('phone', $code)
                 ->orWhere('id_number', $code)
                 ->orWhere('passport_number', $code);

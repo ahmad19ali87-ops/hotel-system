@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Mail\VerificationCodeMail;
 use App\Models\User;
 use App\Services\ThreatAutoResponseEngine;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class LoginController extends Controller
 {
@@ -43,11 +46,21 @@ class LoginController extends Controller
             if ($user->role === 'guest') {
                 if (!$user->is_verified) {
                     session(['pending_verify_user_id' => $user->id]);
-                    $code = $user->verification_code ?: str_pad(random_int(100000, 999999), 6, '0', STR_PAD_LEFT);
-                    $user->update(['verification_code' => $code]);
                     Auth::logout();
 
-                    return redirect()->route('verification.notice')->with('warning', "يرجى تفعيل حسابك أولاً. كود التفعيل الخاص بك هو: {$code}");
+                    $sentAt = $user->verification_code_sent_at;
+                    if (! $sentAt || $sentAt->diffInSeconds(now()) >= 60) {
+                        $code = (string) random_int(100000, 999999);
+                        $user->update(['verification_code' => $code, 'verification_code_sent_at' => now()]);
+
+                        try {
+                            Mail::to($user->email)->send(new VerificationCodeMail($user, $code));
+                        } catch (\Throwable $e) {
+                            Log::error('Failed to send verification email: ' . $e->getMessage());
+                        }
+                    }
+
+                    return redirect()->route('verification.notice')->with('warning', 'يرجى تفعيل حسابك أولاً. أرسلنا كود التفعيل إلى بريدك الإلكتروني.');
                 }
                 return redirect()->intended(route('home'));
             }

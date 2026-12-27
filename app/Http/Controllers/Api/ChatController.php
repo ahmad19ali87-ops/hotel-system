@@ -163,6 +163,9 @@ class ChatController extends Controller
             $guestId = $request->guest_id;
             if ($guestId) {
                 $query->where('guest_id', $guestId);
+                if ($user->role !== 'super_admin') {
+                    $query->where('hotel_id', $user->hotel_id);
+                }
             } else {
                 $query->where(function ($q) use ($user) {
                     $q->where('sender_id', $user->id)->orWhere('receiver_id', $user->id);

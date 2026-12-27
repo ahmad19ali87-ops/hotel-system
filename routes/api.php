@@ -28,7 +28,7 @@ Route::get('/hotels', [HotelController::class, 'index']);
 Route::get('/hotels/{id}', [HotelController::class, 'show']);
 Route::get('/hotels/{id}/reviews', [HotelController::class, 'reviews']);
 Route::post('/hotels/{id}/reviews', [HotelController::class, 'storeReview']);
-Route::post('/hotels/{id}/reviews/{reviewId}/reply', [HotelController::class, 'replyToReview']);
+Route::post('/hotels/{id}/reviews/{reviewId}/reply', [HotelController::class, 'replyToReview'])->middleware('auth:sanctum');
 Route::get('/hotels/{id}/contact-user', [HotelController::class, 'contactUser']);
 Route::get('/destinations', [HotelController::class, 'destinations']);
 Route::get('/app-banners', [HotelController::class, 'appBanners']);

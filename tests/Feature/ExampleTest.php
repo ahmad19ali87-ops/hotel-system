@@ -2742,5 +2742,30 @@ class ExampleTest extends TestCase
         $this->assertEquals(1, $guestUser1->fresh()->unreadNotificationsCount());
         $this->assertEquals(1, $guestUser2->fresh()->unreadNotificationsCount());
     }
-}
 
+    public function test_staff_api_is_limited_by_role(): void
+    {
+        $hotel = Hotel::create(['name' => 'Role Hotel', 'slug' => 'role-hotel', 'province' => 'دمشق', 'stars' => 3]);
+        $make = fn (string $role) => User::create([
+            'name' => $role, 'email' => $role . '@roles.test', 'password' => 'secret123', 'role' => $role, 'hotel_id' => $hotel->id,
+        ]);
+        $cleaner = $make('cleaner');
+
+        $this->actingAs($cleaner, 'sanctum');
+        $this->getJson('/api/staff/accounts')->assertForbidden();
+        $this->deleteJson('/api/staff/invoices/1')->assertForbidden();
+        $this->getJson('/api/staff/employees')->assertForbidden();
+        $this->getJson('/api/staff/cleaning')->assertOk();
+        $this->getJson('/api/staff/dashboard')->assertOk()->assertJsonPath('data.financials.income_usd', 0);
+        $this->postJson('/api/notifications/broadcast', ['title' => 't', 'message' => 'm', 'target' => 'guest'])->assertForbidden();
+
+        $this->actingAs($make('accountant'), 'sanctum')->getJson('/api/staff/accounts')->assertOk();
+        $this->actingAs($make('hotel_owner'), 'sanctum')->getJson('/api/staff/accounts')->assertOk();
+
+        // Sneaking a price into a room status update is refused.
+        $this->actingAs($cleaner, 'sanctum')->putJson('/api/staff/rooms/1?price=1', ['status' => 'available'])->assertForbidden();
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/my-complaints?phone=9')->assertOk()->assertJsonCount(0, 'data');
+        $this->postJson('/api/hotels/' . $hotel->id . '/reviews/1/reply', ['reply' => 'x'])->assertUnauthorized();
+    }
+}

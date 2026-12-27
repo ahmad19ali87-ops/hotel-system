@@ -101,8 +101,8 @@ class NotificationController extends Controller
     public function sendBroadcast(Request $request)
     {
         $user = $request->user();
-        if ($user->isHotelOwner()) {
-            return response()->json(['status' => 'error', 'message' => 'عذراً، صلاحيات مالك الفندق مخصصة للاطلاع فقط.'], 403);
+        if (! in_array($user->role, ['hotel_admin', 'admin'], true) || ! $user->hotel_id) {
+            return response()->json(['status' => 'error', 'message' => 'إرسال الإشعارات مخصص لمدير الفندق فقط.'], 403);
         }
 
         $validated = $request->validate([

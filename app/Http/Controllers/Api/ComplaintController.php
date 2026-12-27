@@ -9,6 +9,7 @@ use App\Models\Hotel;
 use App\Models\Room;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class ComplaintController extends Controller
 {
@@ -28,7 +29,7 @@ class ComplaintController extends Controller
             'category' => 'nullable|string|max:50',
         ]);
 
-        $user = $request->user();
+        $user = $request->user('sanctum');
         $hotelId = (int) $validated['hotel_id'];
         $hotel = Hotel::findOrFail($hotelId);
 
@@ -66,7 +67,9 @@ class ComplaintController extends Controller
             $title = "[{$categoryName}] " . $title;
         }
 
-        $complaint = Complaint::create([
+        $owner = $user && Schema::hasColumn('complaints', 'user_id') ? ['user_id' => $user->id] : [];
+
+        $complaint = Complaint::create($owner + [
             'hotel_id' => $hotelId,
             'guest_id' => $guestId,
             'booking_id' => $validated['booking_id'] ?? null,
@@ -115,36 +118,17 @@ class ComplaintController extends Controller
      */
     public function myComplaints(Request $request)
     {
-        $user = $request->user();
-        $query = Complaint::with(['hotel:id,name,province', 'room:id,room_number'])->latest();
-
-        if ($user) {
-            $userGuestIds = Guest::where('email', $user->email)
-                ->orWhere(function ($q) use ($user) {
-                    if ($user->phone) {
-                        $q->where('phone', $user->phone);
-                    }
-                })->pluck('id');
-
-            $query->where(function ($q) use ($userGuestIds, $user) {
-                if ($userGuestIds->isNotEmpty()) {
-                    $q->whereIn('guest_id', $userGuestIds);
-                }
-                if ($user->phone) {
-                    $q->orWhere('message', 'like', "%{$user->phone}%");
-                }
-                if ($user->name) {
-                    $q->orWhere('message', 'like', "%{$user->name}%");
-                }
-            });
-        } elseif ($request->filled('phone')) {
-            $query->where('message', 'like', "%{$request->phone}%");
-        } else {
-            return response()->json([
-                'status' => 'success',
-                'data' => [],
-            ]);
+        $user = $request->user('sanctum');
+        if (! $user || ! Schema::hasColumn('complaints', 'user_id')) {
+            return response()->json(['status' => 'success', 'data' => []]);
         }
+
+        $query = Complaint::with(['hotel:id,name,province', 'room:id,room_number'])
+            ->where(function ($q) use ($user) {
+                $q->where('user_id', $user->id)
+                    ->orWhereIn('guest_id', Guest::where('user_id', $user->id)->select('id'));
+            })
+            ->latest();
 
         $complaints = $query->take(30)->get()->map(function ($c) {
             $statusLabel = match ($c->status) {
