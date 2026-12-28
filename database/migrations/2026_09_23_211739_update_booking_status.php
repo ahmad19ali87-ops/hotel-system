@@ -11,12 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // hotel_id already exists when bookings was created by the previous migration.
         Schema::table('bookings', function (Blueprint $table) {
-            $table->foreignId('hotel_id')->constrained('hotels')->onDelete('cascade');
-
-    $table->string('status')->default('confirmed')->change();
-});
-
+            if (! Schema::hasColumn('bookings', 'hotel_id')) {
+                $table->foreignId('hotel_id')->constrained('hotels')->onDelete('cascade');
+            }
+            $table->string('status')->default('confirmed')->change();
+        });
     }
 
     /**

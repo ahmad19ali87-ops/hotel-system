@@ -3,7 +3,6 @@
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
-use App\Http\Controllers\Admin\CleaningController;
 use App\Http\Controllers\Admin\ComplaintController;
 use App\Http\Controllers\Admin\DashboardController as HotelDashboardController;
 use App\Http\Controllers\Admin\HotelController as PlatformHotelController;
@@ -43,14 +42,6 @@ Route::get('/downloads/windows', function () {
     }
     return response()->download($path, 'hotel_desktop_windows.zip');
 })->name('downloads.windows');
-
-Route::get('/downloads/windows-exe', function () {
-    $path = public_path('downloads/hotel_desktop.exe');
-    if (!file_exists($path)) {
-        abort(404, 'ملف التطبيق غير متوفر حالياً');
-    }
-    return response()->download($path, 'hotel_desktop.exe');
-})->name('downloads.windows-exe');
 
 Route::get('/downloads/android', function () {
     $path = public_path('downloads/hotel_mobile.apk');
@@ -115,7 +106,7 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('platform')->name('platf
     Route::get('/hotels/{hotel}/backup/download', [\App\Http\Controllers\Admin\BackupController::class, 'download'])->name('hotels.backup.download');
     Route::post('/hotels/{hotel}/backup/restore', [\App\Http\Controllers\Admin\BackupController::class, 'restore'])->name('hotels.backup.restore');
 
-    Route::resource('destinations', \App\Http\Controllers\Platform\DestinationController::class);
+    Route::resource('destinations', \App\Http\Controllers\Platform\DestinationController::class)->except(['show']);
     Route::get('/app-manager', [\App\Http\Controllers\Admin\AppManagerController::class, 'index'])->name('app-manager.index');
     Route::get('/settings', [\App\Http\Controllers\Platform\SiteSettingController::class, 'edit'])->name('settings.edit');
     Route::put('/settings', [\App\Http\Controllers\Platform\SiteSettingController::class, 'update'])->name('settings.update');
@@ -201,7 +192,7 @@ Route::middleware('auth')->get('/dashboard/hotel', function () {
 
 Route::middleware(['auth', 'role:hotel_admin'])->prefix('dashboard/hotel')->group(function () {
     Route::get('/dashboard', [HotelDashboardController::class, 'index'])->name('admin.dashboard');
-    Route::resource('offers', HotelOfferController::class)->names('admin.offers');
+    Route::resource('offers', HotelOfferController::class)->names('admin.offers')->except(['show']);
     Route::post('/offers/{offer}/toggle', [HotelOfferController::class, 'toggle'])->name('admin.offers.toggle');
     Route::get('/hotel-profile', [\App\Http\Controllers\Admin\HotelProfileController::class, 'edit'])->name('admin.hotel-profile.edit');
     Route::put('/hotel-profile', [\App\Http\Controllers\Admin\HotelProfileController::class, 'update'])->name('admin.hotel-profile.update');
@@ -278,7 +269,7 @@ Route::middleware(['auth', 'role:hotel_admin,reception,accountant,hotel_owner'])
     Route::post('/subscription/request', [\App\Http\Controllers\Admin\HotelSubscriptionController::class, 'requestPlan'])->name('admin.subscription.request');
 
     // Hotel Technical Support & Tickets
-    Route::resource('support', \App\Http\Controllers\Admin\HotelSupportController::class)->names('admin.support')->only(['index', 'create', 'store', 'show']);
+    Route::resource('support', \App\Http\Controllers\Admin\HotelSupportController::class)->names('admin.support')->parameters(['support' => 'ticket'])->only(['index', 'create', 'store', 'show']);
     Route::post('/support/{ticket}/reply', [\App\Http\Controllers\Admin\HotelSupportController::class, 'reply'])->name('admin.support.reply');
 });
 

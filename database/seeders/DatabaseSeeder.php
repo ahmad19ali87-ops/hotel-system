@@ -30,7 +30,6 @@ class DatabaseSeeder extends Seeder
                 'password' => Hash::make(env('SEED_PASSWORD') ?: \Illuminate\Support\Str::random(24)),
                 'role' => 'super_admin',
                 'phone' => '+963912345678',
-                'is_active' => true,
             ]
         );
 
@@ -125,7 +124,6 @@ class DatabaseSeeder extends Seeder
                 'role' => 'hotel_admin',
                 'hotel_id' => $hotel1->id,
                 'phone' => '+963113334455',
-                'is_active' => true,
             ]
         );
 
@@ -137,7 +135,6 @@ class DatabaseSeeder extends Seeder
                 'password' => Hash::make(env('SEED_PASSWORD') ?: \Illuminate\Support\Str::random(24)),
                 'role' => 'guest',
                 'phone' => '+963988776655',
-                'is_active' => true,
             ]
         );
 
@@ -173,8 +170,6 @@ class DatabaseSeeder extends Seeder
                             'price_usd' => $t['base_price'],
                             'price_syp' => $t['base_price'] * 15000,
                             'status' => 'available',
-                            'is_clean' => true,
-                            'view_type' => 'إطلالة على المدينة والحديقة',
                             'image' => 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80',
                         ]
                     );
@@ -217,7 +212,6 @@ class DatabaseSeeder extends Seeder
                     'subtitle' => $d['subtitle'],
                     'image' => $d['image'],
                     'sort_order' => $d['sort_order'],
-                    'is_active' => true,
                     'link' => '/hotels?province=' . urlencode($d['title']),
                 ]
             );
@@ -268,7 +262,6 @@ class DatabaseSeeder extends Seeder
                     'link_value' => $b['link_value'],
                     'bg_gradient' => $b['bg_gradient'],
                     'sort_order' => $b['sort_order'],
-                    'is_active' => true,
                 ]
             );
         }

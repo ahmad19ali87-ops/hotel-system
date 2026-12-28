@@ -1882,9 +1882,6 @@ class ExampleTest extends TestCase
         // The zip is only offered when a build has been uploaded.
         $windowsZip->assertStatus(file_exists(public_path('downloads/hotel_desktop_windows.zip')) ? 200 : 404);
 
-        $windowsExe = $this->get('/downloads/windows-exe');
-        $windowsExe->assertStatus(200);
-
         $androidApk = $this->get('/downloads/android');
         $androidApk->assertStatus(200);
     }

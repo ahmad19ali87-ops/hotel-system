@@ -580,11 +580,9 @@
                             <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M13 8V2H7v6H2l8 8 8-8h-5zM0 18h20v2H0v-2z"/></svg>
                             <span>تحميل نسخة ويندوز (.zip مجمعة)</span>
                         </a>
+                        @else
+                        <div class="w-full rounded-2xl bg-slate-100 px-4 py-3 text-center text-sm font-black text-slate-500">نسخة ويندوز قريباً</div>
                         @endif
-
-                        <a href="{{ route('downloads.windows-exe') }}" class="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-white hover:text-blue-600 transition">
-                            <span>تحميل المشغل المباشر (.exe)</span>
-                        </a>
 
                         <div class="flex items-center justify-between text-[10px] text-slate-400 px-1 pt-1">
                             <span>الإصدار: v1.0.0 Release</span>

@@ -1106,9 +1106,9 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
       );
     }
 
-    if (AppState.hasPermission('cleaning') || AppState.hasPermission('maintenance') || role == 'cleaner' || role == 'maintenance' || role == 'reception' || role == 'hotel_admin' || role == 'admin' || role == 'super_admin' || isOwner) {
+    if (AppState.hasPermission('cleaner') || AppState.hasPermission('maintenance') || role == 'cleaner' || role == 'maintenance' || role == 'reception' || role == 'hotel_admin' || role == 'admin' || role == 'super_admin' || isOwner) {
       final opSubTabs = <DesktopNavSubTab>[];
-      if (AppState.hasPermission('cleaning') || role == 'cleaner' || role == 'reception' || role == 'hotel_admin' || role == 'admin' || role == 'super_admin' || isOwner) {
+      if (AppState.hasPermission('cleaner') || role == 'cleaner' || role == 'reception' || role == 'hotel_admin' || role == 'admin' || role == 'super_admin' || isOwner) {
         opSubTabs.add(const DesktopNavSubTab(id: 'cleaning', titleAr: 'خدمات التنظيف', titleEn: 'Housekeeping', icon: Icons.cleaning_services_rounded));
       }
       if (AppState.hasPermission('maintenance') || role == 'maintenance' || role == 'hotel_admin' || role == 'admin' || role == 'super_admin' || isOwner) {

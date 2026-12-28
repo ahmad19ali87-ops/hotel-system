@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('invoices', function (Blueprint $table) {
+        Schema::create('invoices', function (Blueprint $table) {
     $table->id();
  $table->unsignedBigInteger('hotel_id');
     $table->unsignedBigInteger('booking_id');

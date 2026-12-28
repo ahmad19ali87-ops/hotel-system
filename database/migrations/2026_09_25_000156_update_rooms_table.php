@@ -14,7 +14,9 @@ return new class extends Migration
     Schema::table('rooms', function (Blueprint $table) {
       
         // available, booked, cleaning, maintenance
-        $table->foreignId('hotel_id')->constrained('hotels')->onDelete('cascade');
+        if (! Schema::hasColumn('rooms', 'hotel_id')) {
+            $table->foreignId('hotel_id')->constrained('hotels')->onDelete('cascade');
+        }
         $table->boolean('needs_cleaning')->default(false);
         $table->text('maintenance_notes')->nullable();
     });

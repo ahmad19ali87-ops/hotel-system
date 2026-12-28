@@ -56,7 +56,7 @@ class Hotel extends Model
     public function getAmenitiesListAttribute(): array
     {
         if (empty($this->amenities)) {
-            return ['واي فاي مجاني', 'تكييف مركزي', 'إفطار فاخر', 'مواقف سيارات'];
+            return [];
         }
 
         $decoded = json_decode($this->amenities, true);
