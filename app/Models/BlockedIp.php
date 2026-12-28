@@ -90,6 +90,16 @@ class BlockedIp extends Model
         }
 
         $record = static::firstOrNew(['ip_address' => $ip]);
+        // حظر دائم قائم: لا يتغير
+        if ($record->exists && $record->blocked_until === null) {
+            return $record;
+        }
+
+        // المخالفات القديمة (أكثر من يوم) تُنسى
+        if ($record->exists && $record->updated_at?->lt(now()->subDay()) && $record->blocked_until <= now()) {
+            $record->violations_count = 0;
+        }
+
         $record->violations_count = ($record->violations_count ?: 0) + 1;
         $record->reason = $reason;
         if ($userAgent) {
@@ -98,6 +108,9 @@ class BlockedIp extends Model
 
         if ($record->violations_count >= $threshold && (!$record->blocked_until || $record->blocked_until <= now())) {
             $record->blocked_until = now()->addMinutes($blockMinutes);
+        } elseif (!$record->blocked_until) {
+            // القيمة الفارغة تعني حظراً دائماً، لذلك نضع وقتاً منتهياً للمخالفة التي لم تبلغ الحد
+            $record->blocked_until = now();
         }
 
         $record->save();

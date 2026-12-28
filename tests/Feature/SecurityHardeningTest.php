@@ -204,13 +204,14 @@ class SecurityHardeningTest extends TestCase
 
         $this->assertEquals(5, $user->fresh()->verification_attempts);
 
-        // 6th attempt is blocked either via lockout (429) or IP block (403)
+        // 6th attempt: the account is locked, the address is not banned for one user's mistakes
         $lockedRes = $this->postJson('/api/auth/verify-code', [
             'email' => 'brute@example.com',
             'code' => '999888',
         ]);
 
-        $this->assertTrue(in_array($lockedRes->status(), [403, 429], true));
+        $lockedRes->assertStatus(423);
+        $this->assertFalse(BlockedIp::isBlocked('127.0.0.1'));
         $this->assertFalse($user->fresh()->is_verified);
 
         // Unblock 127.0.0.1 for subsequent tests

@@ -38,8 +38,10 @@ class DetectSqlInjection
         if ($this->hasSqlInjection($inputs) || $this->hasSqlInjection($request->query())) {
             $ip = $request->ip() ?: '0.0.0.0';
 
-            // Rule 1: SQL Injection -> Immediate IP Ban via Threat Auto-Response Engine
-            ThreatAutoResponseEngine::handleSqlInjection($ip, "Pattern detected on {$request->fullUrl()}", $request);
+            // A link or image on another website must not be able to get the visitor blocked
+            if ($request->headers->get('Sec-Fetch-Site') !== 'cross-site') {
+                ThreatAutoResponseEngine::handleSqlInjection($ip, "Pattern detected on {$request->fullUrl()}", $request);
+            }
 
             SecurityLog::record(
                 'sql_injection_attempt',
@@ -47,19 +49,19 @@ class DetectSqlInjection
                 "Malicious SQL injection pattern detected on {$request->fullUrl()}",
                 $request,
                 null,
-                ['action_taken' => 'ip_blocked_immediately']
+                ['action_taken' => 'request_rejected']
             );
 
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
                     'status' => 'error',
                     'code' => 403,
-                    'message' => 'تم رفض الطلب: تم اكتشاف محتوى غير آمن أو غير مصرح به (SQL Injection Protection). تم حظر الـ IP تلقائياً.',
+                    'message' => 'تم رفض الطلب: تم اكتشاف محتوى غير آمن أو غير مصرح به (SQL Injection Protection).',
                 ], 403);
             }
 
             return response()->view('errors.403', [
-                'message' => 'تم رفض الطلب لاكتشاف محتوى غير آمن ومحاولات حقن غير مصرح بها. تم حظر هذا الجهاز فوراً.',
+                'message' => 'تم رفض الطلب لاكتشاف محتوى غير آمن أو غير مصرح به.',
             ], 403);
         }
 

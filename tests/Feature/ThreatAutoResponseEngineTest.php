@@ -131,7 +131,7 @@ class ThreatAutoResponseEngineTest extends TestCase
     /**
      * Test 1: SQL Injection triggers instant IP ban.
      */
-    public function test_sql_injection_triggers_instant_ip_ban()
+    public function test_repeated_sql_injection_triggers_temporary_ip_ban()
     {
         $attackerIp = '198.51.100.99';
 
@@ -144,11 +144,17 @@ class ThreatAutoResponseEngineTest extends TestCase
         $response->assertStatus(403);
         $this->assertStringContainsString('SQL Injection', $response->json('message'));
 
-        // Verify IP was immediately and indefinitely blocked by ThreatAutoResponseEngine
+        // One hit only rejects the request; the third blocks the address for a while
+        $this->assertFalse(BlockedIp::isBlocked($attackerIp));
+        foreach (range(1, 2) as $i) {
+            $this->withServerVariables(['REMOTE_ADDR' => $attackerIp])
+                ->get('/api/hotels?search=' . urlencode("' UNION SELECT 1,2,3 -- "))
+                ->assertStatus(403);
+        }
         $this->assertTrue(BlockedIp::isBlocked($attackerIp));
         $block = BlockedIp::getActiveBlock($attackerIp);
         $this->assertNotNull($block);
-        $this->assertNull($block->blocked_until); // Permanent block
+        $this->assertNotNull($block->blocked_until);
         $this->assertStringContainsString('SQL Injection', $block->reason);
 
         // Verify subsequent requests from this IP are blocked by CheckBlockedIp middleware

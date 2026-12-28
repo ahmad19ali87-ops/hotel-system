@@ -384,12 +384,12 @@
                                     </div>
                                 </div>
                                 <div class="text-xs text-slate-700 dark:text-slate-300 mb-2">
-                                    حظر عنوان IP المهاجم فوراً وبشكل دائم ومنعه من إجراء أي طلبات أخرى إلى الخادم.
+                                    رفض الطلب فوراً، وحظر العنوان مؤقتاً عند تكرار المحاولة (ساعة، ثم 24 ساعة).
                                 </div>
                             </div>
                             <div class="pt-2 border-top border-danger-subtle/50 d-flex justify-content-between align-items-center">
                                 <span class="text-[11px] text-muted">الاستجابة التلقائية:</span>
-                                <span class="badge bg-danger text-white rounded-pill px-2.5 py-1 text-[11px] fw-bold">حظر IP فوري دائم 🚫</span>
+                                <span class="badge bg-danger text-white rounded-pill px-2.5 py-1 text-[11px] fw-bold">حظر مؤقت متدرج 🚫</span>
                             </div>
                         </div>
                     </div>

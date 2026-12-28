@@ -30,12 +30,12 @@ class ThreatAutoResponseEngine
             [
                 'id' => 'sqli',
                 'name' => 'هجمات SQL Injection',
-                'action' => 'حظر IP فوري دائم',
+                'action' => 'رفض الطلب، وحظر مؤقت عند التكرار',
                 'action_type' => 'instant_ip_ban',
                 'enabled' => SiteSetting::get('threat_rule_sqli', '1') !== '0',
-                'description' => 'حظر عنوان IP المهاجم فوراً ومنعه من إجراء أي اتصالات أخرى بالخادم.',
+                'description' => 'رفض الطلب فوراً، وحظر العنوان ساعة بعد 3 محاولات خلال يوم، و24 ساعة عند الاستمرار.',
                 'icon' => '💉',
-                'badge' => 'حظر فوري',
+                'badge' => 'حظر مؤقت',
                 'badge_color' => 'danger',
             ],
             [
@@ -104,17 +104,19 @@ class ThreatAutoResponseEngine
 
         $reason = "محرك الاستجابة التلقائي: تم حظر الـ IP فوراً لاكتشاف محاولة حقن قواعد البيانات (SQL Injection): " . ($details ?: 'Unsafe SQL signature');
 
-        // Immediate IP block: indefinite / permanent (0 minutes)
-        BlockedIp::block($ip, $reason, 0, $request?->userAgent());
+        // Temporary and progressive: shared mobile addresses must not be banned forever
+        $previous = BlockedIp::where('ip_address', $ip)->value('violations_count') ?? 0;
+        $record = BlockedIp::recordViolation($ip, $reason, 3, $previous >= 5 ? 1440 : 60, $request?->userAgent());
 
-        // Instant Alert to Super Admin
-        static::dispatchInstantAlert(
-            "🚨 حظر فوري: هجوم SQL Injection تم إحباطه",
-            "قام محرك الاستجابة التلقائي بحظر عنوان الـ IP ({$ip}) فوراً وبشكل دائم بعد رصد محاولة حقن SQL Injection خبيثة.",
-            'sql_injection_attempt',
-            'critical',
-            $ip
-        );
+        if ($record && BlockedIp::isBlocked($ip)) {
+            static::dispatchInstantAlert(
+                "🚨 حظر مؤقت: محاولات SQL Injection متكررة",
+                "تم حظر عنوان الـ IP ({$ip}) مؤقتاً بعد تكرار محاولات حقن قواعد البيانات.",
+                'sql_injection_attempt',
+                'critical',
+                $ip
+            );
+        }
     }
 
     /**
