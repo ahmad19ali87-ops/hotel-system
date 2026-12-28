@@ -228,6 +228,12 @@ Route::middleware(['auth', 'role:hotel_admin'])->prefix('dashboard/hotel')->grou
     Route::delete('/messages/{message}', [MessageController::class, 'destroy'])->name('messages.destroy');
 });
 
+// وثائق هوية النزلاء (قرص خاص)
+Route::get('/documents/guests/{guest}/{file}', [\App\Http\Controllers\IdentityDocumentController::class, 'guest'])
+    ->middleware(['auth', 'role:hotel_admin,reception'])->name('documents.guest');
+Route::get('/documents/account/{user}/{file}', [\App\Http\Controllers\IdentityDocumentController::class, 'account'])
+    ->middleware('auth')->whereNumber('user')->name('documents.account');
+
 Route::middleware(['auth', 'role:hotel_admin,reception'])->prefix('dashboard/hotel')->group(function () {
     Route::resource('bookings', AdminBookingController::class)->except(['show']);
     Route::post('/bookings/{booking}/confirm', [AdminBookingController::class, 'confirm'])->name('bookings.confirm');

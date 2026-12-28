@@ -11,6 +11,7 @@ use App\Models\Message;
 use App\Models\Offer;
 use App\Models\User;
 use App\Services\FileSecurityService;
+use App\Services\IdentityDocumentService;
 use App\Services\NotificationService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -98,13 +99,15 @@ class GuestPortalController extends Controller
         // Manage existing attachments
         $existingAttachments = $user->attachments ? (json_decode($user->attachments, true) ?: []) : [];
 
+        $removed = [];
+
         // Delete requested attachments
         if ($request->has('deleted_attachments') && is_array($request->deleted_attachments)) {
             foreach ($request->deleted_attachments as $delPath) {
                 $idx = array_search($delPath, $existingAttachments);
                 if ($idx !== false) {
                     unset($existingAttachments[$idx]);
-                    Storage::disk('public')->delete($delPath);
+                    $removed[] = $delPath;
                 }
             }
             $existingAttachments = array_values($existingAttachments);
@@ -114,7 +117,7 @@ class GuestPortalController extends Controller
         if ($request->hasFile('attachments')) {
             foreach ($request->file('attachments') as $file) {
                 if ($file->isValid()) {
-                    $path = FileSecurityService::validateAttachment($file, 8192);
+                    $path = FileSecurityService::validateIdentityDocument($file);
                     $existingAttachments[] = $path;
                 }
             }
@@ -160,6 +163,10 @@ class GuestPortalController extends Controller
                 'address' => $user->address,
                 'attachments' => $user->attachments,
             ]);
+
+        foreach ($removed as $path) {
+            IdentityDocumentService::deleteIfUnused($path);
+        }
 
         return back()->with('success', 'تم حفظ وتحديث ملفك الشخصي بنجاح، ومزامنته تلقائياً مع سجلات الفنادق.');
     }

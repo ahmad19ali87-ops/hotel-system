@@ -85,13 +85,31 @@ class FileSecurityService
     }
 
     /**
+     * Guest identity document: same checks, stored on the private disk.
+     * Returns the logical path kept in the database.
+     */
+    public static function validateIdentityDocument(UploadedFile $file, int $maxKilobytes = 8192): string
+    {
+        $stored = static::validateAndStore(
+            $file,
+            static::$allowedAttachmentTypes,
+            IdentityDocumentService::location(IdentityDocumentService::DIRECTORY),
+            $maxKilobytes,
+            IdentityDocumentService::DISK
+        );
+
+        return IdentityDocumentService::DIRECTORY . '/' . basename($stored);
+    }
+
+    /**
      * Core validation and security scanning algorithm.
      */
     public static function validateAndStore(
         UploadedFile $file,
         array $allowedMap,
         string $directory = 'uploads',
-        int $maxKilobytes = 5120
+        int $maxKilobytes = 5120,
+        string $disk = 'public'
     ): string {
         $ip = request()->ip() ?: '0.0.0.0';
         $originalName = $file->getClientOriginalName();
@@ -198,7 +216,7 @@ class FileSecurityService
 
         // 7. Generate safe randomized filename (never use client-supplied filename on disk)
         $safeFileName = Str::random(40) . '.' . $clientExt;
-        $storedPath = $file->storeAs($directory, $safeFileName, 'public');
+        $storedPath = $file->storeAs($directory, $safeFileName, $disk);
 
         return $storedPath;
     }

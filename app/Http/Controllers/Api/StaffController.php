@@ -1232,7 +1232,12 @@ class StaffController extends Controller
             ], 422);
         }
 
+        $paths = \App\Services\IdentityDocumentService::paths($guest->attachments);
         $guest->delete();
+
+        foreach ($paths as $path) {
+            \App\Services\IdentityDocumentService::deleteIfUnused($path);
+        }
 
         return response()->json([
             'status' => 'success',

@@ -152,35 +152,7 @@ class User extends Authenticatable
 
     public function getAttachmentsListAttribute(): array
     {
-        if (empty($this->attachments)) {
-            return [];
-        }
-
-        $decoded = json_decode($this->attachments, true);
-        if (!is_array($decoded)) {
-            return [];
-        }
-
-        return array_map(function ($item) {
-            if (is_string($item)) {
-                $path = $item;
-                $name = basename($item);
-                $type = pathinfo($item, PATHINFO_EXTENSION);
-            } else {
-                $path = $item['path'] ?? '';
-                $name = $item['name'] ?? basename($path);
-                $type = $item['type'] ?? pathinfo($path, PATHINFO_EXTENSION);
-            }
-
-            return [
-                'path' => $path,
-                'name' => $name,
-                'type' => $type,
-                'url' => \Illuminate\Support\Facades\Storage::disk('public')->exists($path)
-                    ? asset('storage/' . ltrim($path, '/'))
-                    : asset($path),
-            ];
-        }, $decoded);
+        return \App\Services\IdentityDocumentService::listFor($this->attachments, 'documents.account', $this->id);
     }
 
     public function getFullNameAttribute(): string

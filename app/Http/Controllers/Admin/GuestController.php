@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Guest;
+use App\Services\IdentityDocumentService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class GuestController extends Controller
@@ -143,13 +143,15 @@ class GuestController extends Controller
         // إدارة المرفقات الحالية
         $existingAttachments = $guest->attachments ? (json_decode($guest->attachments, true) ?: []) : [];
 
+        $removed = [];
+
         // حذف المرفقات المحددة
         if ($request->has('deleted_attachments') && is_array($request->deleted_attachments)) {
             foreach ($request->deleted_attachments as $delPath) {
                 $idx = array_search($delPath, $existingAttachments);
                 if ($idx !== false) {
                     unset($existingAttachments[$idx]);
-                    Storage::disk('public')->delete($delPath);
+                    $removed[] = $delPath;
                 }
             }
             $existingAttachments = array_values($existingAttachments);
@@ -203,6 +205,10 @@ class GuestController extends Controller
             ]);
         }
 
+        foreach ($removed as $path) {
+            IdentityDocumentService::deleteIfUnused($path);
+        }
+
         return redirect()->route('guests.index')->with('success', 'تم تحديث بيانات ووثائق النزيل بنجاح ومزامنتها مع حسابه.');
     }
 
@@ -211,15 +217,14 @@ class GuestController extends Controller
         abort_if(auth()->user()->role === 'hotel_owner', 403, 'صلاحيات مالك الفندق مخصصة للمعاينة والاطلاع فقط.');
         $this->ensureGuestBelongsToHotel($guest);
 
-        // حذف ملفات الوثائق المرتبطة
-        if ($guest->attachments) {
-            $attachments = json_decode($guest->attachments, true) ?: [];
-            foreach ($attachments as $path) {
-                Storage::disk('public')->delete($path);
-            }
+        $paths = IdentityDocumentService::paths($guest->attachments);
+        $guest->delete();
+
+        // حذف ملفات الوثائق التي لم يعد يشير إليها أحد
+        foreach ($paths as $path) {
+            IdentityDocumentService::deleteIfUnused($path);
         }
 
-        $guest->delete();
         return redirect()->route('guests.index')->with('success', 'تم حذف النزيل وسجلاته بنجاح.');
     }
 
@@ -248,7 +253,8 @@ class GuestController extends Controller
         // معالجة الملفات المرفوعة
         if ($request->hasFile('attachments')) {
             foreach ($request->file('attachments') as $file) {
-                $saved[] = $file->store('guests/attachments', 'public');
+                $stored = $file->store(IdentityDocumentService::location(IdentityDocumentService::DIRECTORY), IdentityDocumentService::DISK);
+                $saved[] = IdentityDocumentService::DIRECTORY . '/' . basename($stored);
             }
         }
 
@@ -258,10 +264,11 @@ class GuestController extends Controller
                 if (!empty($base64) && str_starts_with($base64, 'data:image/')) {
                     @list($type, $data) = explode(';', $base64);
                     @list(, $data) = explode(',', $data);
-                    if ($data) {
-                        $binary = base64_decode($data);
+                    $binary = $data ? base64_decode($data, true) : false;
+                    // يُقبل المحتوى فقط إن كان صورة فعلاً
+                    if ($binary && @getimagesizefromstring($binary)) {
                         $filename = 'guests/attachments/scan_' . Str::random(20) . '.jpg';
-                        Storage::disk('public')->put($filename, $binary);
+                        IdentityDocumentService::put($filename, $binary);
                         $saved[] = $filename;
                     }
                 }
