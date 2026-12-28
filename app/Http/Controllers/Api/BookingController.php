@@ -49,8 +49,8 @@ class BookingController extends Controller
         $nights = max(1, Carbon::parse($validated['check_in'])->diffInDays(Carbon::parse($validated['check_out'])));
         $currency = $validated['currency'] ?? 'USD';
 
-        $priceUsdPerNight = (float) ($room->price_per_night ?: 50);
-        $priceSypPerNight = (float) ($room->price_syp ?: ($priceUsdPerNight * 14500));
+        $priceUsdPerNight = (float) ($room->price_usd ?? 0);
+        $priceSypPerNight = (float) ($room->price ?: ($room->price_syp ?? 0));
 
         $totalUsd = $priceUsdPerNight * $nights;
         $totalSyp = $priceSypPerNight * $nights;

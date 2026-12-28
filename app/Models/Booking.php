@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 
 class Booking extends Model
 {
@@ -19,6 +20,19 @@ class Booking extends Model
         'actual_check_out_at' => 'datetime',
     ];
 
+
+    protected static function booted(): void
+    {
+        // اسم وهاتف النزيل يُنسخان من سجله عند إنشاء الحجز
+        static::creating(function (Booking $booking) {
+            if ($booking->guest_id && (! $booking->guest_name || ! $booking->guest_phone)
+                && Schema::hasColumn($booking->getTable(), 'guest_name')) {
+                $guest = Guest::find($booking->guest_id);
+                $booking->guest_name = $booking->guest_name ?: $guest?->name;
+                $booking->guest_phone = $booking->guest_phone ?: $guest?->phone;
+            }
+        });
+    }
 
     public function room()
     {
