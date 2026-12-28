@@ -275,13 +275,13 @@ class BookingController extends Controller
         return redirect()->route('bookings.index')->with('status', 'تم حذف الحجز وتوثيق العملية في سجل المحذوفات.');
     }
 
-    public function checkin(Booking $booking)
+    public function checkin(Request $request, Booking $booking)
     {
         $this->ensureBookingBelongsToHotel($booking);
         abort_unless($booking->status === 'confirmed', 409, 'الحجز ليس في حالة تسمح بتسجيل الدخول.');
 
-        \App\Services\HotelStayCalculatorService::processCheckIn($booking);
-
+        $request->validate(['billing_start' => ['nullable', 'date_format:Y-m-d']]);
+        \App\Services\HotelStayCalculatorService::processCheckIn($booking, null, $request->input('billing_start'));
 
         // إرسال إشعار وتسجيل الدخول عبر البريد الإلكتروني للنزيل
         \App\Services\GuestStayNotificationService::sendCheckInEmail($booking);
@@ -326,7 +326,7 @@ class BookingController extends Controller
         $inDateStr = \Carbon\Carbon::parse($booking->check_in)->toDateString();
         $actualCheckIn = $booking->actual_check_in_at ?: \Carbon\Carbon::parse($inDateStr . ' 12:00:00');
         $actualCheckOut = \Carbon\Carbon::now();
-        $calculatedDays = \App\Services\HotelStayCalculatorService::calculateHotelNights($actualCheckIn, $actualCheckOut);
+        $calculatedDays = \App\Services\HotelStayCalculatorService::calculateHotelNights($inDateStr, $actualCheckOut);
         $nightlyRate = \App\Services\HotelStayCalculatorService::getNightlyRate($booking);
         $calculatedRoomAmount = round($calculatedDays * $nightlyRate, 2);
 

@@ -256,10 +256,17 @@ class HotelStayActualDatesAndPricingTest extends TestCase
         $out2 = Carbon::parse('2026-10-26 14:00:00');
         $this->assertEquals(2, HotelStayCalculatorService::calculateHotelNights($in2, $out2));
 
-        // 3. Early check in 9 AM (before 12 PM), check out next day 11 AM => 2 nights
+        // 3. Early arrival 9 AM billed from the same day => 1 night
         $in3 = Carbon::parse('2026-10-25 09:00:00');
         $out3 = Carbon::parse('2026-10-26 11:00:00');
-        $this->assertEquals(2, HotelStayCalculatorService::calculateHotelNights($in3, $out3));
+        $this->assertEquals(1, HotelStayCalculatorService::calculateHotelNights($in3, $out3));
+        // ...or from the previous day when the receptionist chooses so
+        $this->assertEquals(2, HotelStayCalculatorService::calculateHotelNights('2026-10-24', $out3));
+
+        // Arrive 6 AM, leave 11 AM the same day => 1 night
+        $this->assertEquals(1, HotelStayCalculatorService::calculateHotelNights('2026-10-25', '2026-10-25 11:00:00'));
+        // Exactly noon is still on time
+        $this->assertEquals(1, HotelStayCalculatorService::calculateHotelNights('2026-10-25', '2026-10-26 12:00:00'));
 
         // 4. Same day day-use check in 1 PM, check out 5 PM => minimum 1 night
         $in4 = Carbon::parse('2026-10-25 13:00:00');
@@ -299,6 +306,35 @@ class HotelStayActualDatesAndPricingTest extends TestCase
         $this->assertNotNull($booking->actual_check_in_at);
         $this->assertEquals('checked_in', $booking->status);
         $this->assertEquals('occupied', $this->room->fresh()->status);
+    }
+
+    public function test_early_check_in_keeps_real_time_and_bills_from_chosen_date(): void
+    {
+        $this->assertSame('Asia/Damascus', config('app.timezone'));
+        $this->travelTo(Carbon::parse('2026-10-25 09:00:00'));
+
+        $make = fn () => Booking::create([
+            'hotel_id' => $this->hotel->id, 'room_id' => $this->room->id, 'guest_id' => $this->guest->id,
+            'check_in' => '2026-10-25', 'check_out' => '2026-10-27', 'total_price' => 100,
+            'currency' => 'USD', 'status' => 'confirmed',
+        ]);
+
+        $today = HotelStayCalculatorService::processCheckIn($make());
+        $this->assertSame('2026-10-25', Carbon::parse($today->check_in)->toDateString());
+        $this->assertSame('09:00', $today->actual_check_in_at->format('H:i'));
+
+        $yesterday = HotelStayCalculatorService::processCheckIn($make(), null, '2026-10-24');
+        $this->assertSame('2026-10-24', Carbon::parse($yesterday->check_in)->toDateString());
+        $this->assertSame('2026-10-25', $yesterday->actual_check_in_at->toDateString());
+        $this->assertEquals(150, $yesterday->total_price);
+
+        $this->travelTo(Carbon::parse('2026-10-26 11:00:00'));
+        $this->assertEquals(1, HotelStayCalculatorService::processCheckOut($today)['days']);
+        $this->assertEquals(2, HotelStayCalculatorService::processCheckOut($yesterday)['days']);
+
+        $this->travelTo(Carbon::parse('2026-10-25 15:00:00'));
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        HotelStayCalculatorService::processCheckIn($make(), null, '2026-10-24');
     }
 
     public function test_checkout_calculates_actual_days_and_allows_manual_override(): void

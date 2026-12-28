@@ -5968,6 +5968,35 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
 // ============================================================================
 // 2.2 CHECKOUT & INSTANT SETTLEMENT DIALOG (سداد الفاتورة وتسجيل المغادرة)
 // ============================================================================
+/// قبل الساعة 12 يحدد الموظف تاريخ بداية الحساب.
+/// يعيد '' بعد 12 (لا خيار)، و null عند الإلغاء.
+Future<String?> askBillingStart(BuildContext context) async {
+  final now = DateTime.now();
+  if (now.hour >= 12) return '';
+  String iso(DateTime d) => d.toIso8601String().substring(0, 10);
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        title: const Text('بداية احتساب الإقامة'),
+        content: const Text('الوصول قبل الساعة 12 ظهراً. من أي يوم يبدأ الحساب؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, iso(DateTime(now.year, now.month, now.day - 1))),
+            child: const Text('من أمس (تُحسب ليلة أمس)'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, iso(now)),
+            child: const Text('من اليوم'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class CheckoutBookingDialog extends StatefulWidget {
   final Map<String, dynamic> booking;
   final Map<String, dynamic>? room;
@@ -5999,19 +6028,18 @@ class _CheckoutBookingDialogState extends State<CheckoutBookingDialog> {
     final r = AppState.safeMap(widget.room ?? b['room']);
     final currency = AppState.safeString(b['currency'], 'USD');
 
-    // Calculate actual stay duration according to hotel 12:00 PM cycle
-    final checkInStr = AppState.safeString(b['actual_check_in_at'] ?? b['check_in']);
-    DateTime checkInDT = DateTime.tryParse(checkInStr) ?? DateTime.now();
-    DateTime checkOutDT = DateTime.now();
-
-    DateTime startCycle = (checkInDT.hour < 12)
-        ? DateTime(checkInDT.year, checkInDT.month, checkInDT.day).subtract(const Duration(days: 1))
-        : DateTime(checkInDT.year, checkInDT.month, checkInDT.day);
-    DateTime endCycle = (checkOutDT.hour >= 12 && (checkOutDT.hour > 12 || checkOutDT.minute > 0))
-        ? DateTime(checkOutDT.year, checkOutDT.month, checkOutDT.day).add(const Duration(days: 1))
-        : DateTime(checkOutDT.year, checkOutDT.month, checkOutDT.day);
-    int diff = endCycle.difference(startCycle).inDays;
-    int initialDays = diff > 0 ? diff : 1;
+    // Hotel day is 12:00 to 12:00, counted from the billing start date (check_in)
+    final startStr = AppState.safeString(b['check_in']);
+    final parsedStart = DateTime.tryParse(startStr.length >= 10 ? startStr.substring(0, 10) : startStr);
+    final DateTime now = DateTime.now();
+    final DateTime start = parsedStart ?? DateTime(now.year, now.month, now.day);
+    final bool afterNoon = now.hour > 12 || (now.hour == 12 && now.minute > 0);
+    final DateTime end = DateTime(now.year, now.month, now.day + (afterNoon ? 1 : 0));
+    // Compare calendar dates in UTC so daylight saving cannot drop a day
+    final int diff = DateTime.utc(end.year, end.month, end.day)
+        .difference(DateTime.utc(start.year, start.month, start.day))
+        .inDays;
+    final int initialDays = diff > 0 ? diff : 1;
 
     double initialNightlyRate = 0;
     if (r['price'] != null || r['price_usd'] != null) {
@@ -7155,10 +7183,13 @@ class _RoomRackTabState extends State<RoomRackTab> {
 
   Future<void> _checkInBooking(int bookingId) async {
     if (AppState.isReadOnlyOwner()) return;
+    final billingStart = await askBillingStart(context);
+    if (billingStart == null || !mounted) return;
     try {
       final res = await http.post(
         Uri.parse('${AppState.apiUrl}/staff/bookings/$bookingId/check-in'),
-        headers: {'Authorization': 'Bearer ${AppState.token}', 'Accept': 'application/json'},
+        headers: {'Authorization': 'Bearer ${AppState.token}', 'Accept': 'application/json', 'Content-Type': 'application/json'},
+        body: jsonEncode({if (billingStart.isNotEmpty) 'billing_start': billingStart}),
       );
       final body = jsonDecode(res.body);
       if (res.statusCode == 200 && mounted) {
@@ -8954,10 +8985,13 @@ class _BookingsTabState extends State<BookingsTab> {
       _showOwnerWarning();
       return;
     }
+    final billingStart = await askBillingStart(context);
+    if (billingStart == null || !mounted) return;
     try {
       final res = await http.post(
         Uri.parse('${AppState.apiUrl}/staff/bookings/$id/check-in'),
-        headers: {'Authorization': 'Bearer ${AppState.token}', 'Accept': 'application/json'},
+        headers: {'Authorization': 'Bearer ${AppState.token}', 'Accept': 'application/json', 'Content-Type': 'application/json'},
+        body: jsonEncode({if (billingStart.isNotEmpty) 'billing_start': billingStart}),
       );
       final body = jsonDecode(res.body);
       if (res.statusCode == 200) {

@@ -751,6 +751,7 @@ class StaffController extends Controller
             'total_price' => $totalPrice,
             'total_price_usd' => $priceUSD,
             'status' => $bookingStatus,
+            'actual_check_in_at' => $bookingStatus === 'checked_in' ? now() : null,
         ]);
 
         if (!empty($guest->email)) {
@@ -806,7 +807,8 @@ class StaffController extends Controller
         }
 
         $booking = Booking::where('hotel_id', $user->hotel_id)->findOrFail($id);
-        \App\Services\HotelStayCalculatorService::processCheckIn($booking, $request->input('check_in_time'));
+        $request->validate(['billing_start' => ['nullable', 'date_format:Y-m-d']]);
+        \App\Services\HotelStayCalculatorService::processCheckIn($booking, $request->input('check_in_time'), $request->input('billing_start'));
 
         NotificationService::sendToHotelStaff(
             $user->hotel_id,

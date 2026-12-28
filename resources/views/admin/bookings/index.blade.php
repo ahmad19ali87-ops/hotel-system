@@ -168,7 +168,13 @@
                                             @elseif($booking->status === 'confirmed')
                                                 <form action="{{ route('bookings.checkin', $booking) }}" method="POST" class="d-inline">
                                                     @csrf
-                                                    <button type="submit" class="btn btn-success btn-sm">تسجيل دخول</button>
+                                                    @if(now()->format('H:i') < '12:00')
+                                                        {{-- الوصول قبل 12: يحدد الموظف تاريخ بداية الحساب --}}
+                                                        <button type="submit" name="billing_start" value="{{ now()->toDateString() }}" class="btn btn-success btn-sm">دخول (الحساب من اليوم)</button>
+                                                        <button type="submit" name="billing_start" value="{{ now()->subDay()->toDateString() }}" class="btn btn-outline-success btn-sm" onclick="return confirm('ستُحسب على النزيل ليلة أمس. متابعة؟')">دخول (مع ليلة أمس)</button>
+                                                    @else
+                                                        <button type="submit" class="btn btn-success btn-sm">تسجيل دخول</button>
+                                                    @endif
                                                 </form>
                                             @elseif($booking->status === 'checked_in')
                                                 <a href="{{ route('bookings.checkout.form', $booking) }}" class="btn btn-warning btn-sm">تسجيل خروج وتسديد</a>

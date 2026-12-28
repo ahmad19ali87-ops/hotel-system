@@ -34,7 +34,7 @@
                 $currSymbol = ($checkoutCurrency === 'USD') ? '$ USD' : 'ل.س';
                 $effActualCheckIn = $actualCheckIn ?? ($booking->actual_check_in_at ?: \Carbon\Carbon::parse($booking->check_in . ' 12:00:00'));
                 $effActualCheckOut = $actualCheckOut ?? \Carbon\Carbon::now();
-                $effDays = $calculatedDays ?? \App\Services\HotelStayCalculatorService::calculateHotelNights($effActualCheckIn, $effActualCheckOut);
+                $effDays = $calculatedDays ?? \App\Services\HotelStayCalculatorService::calculateHotelNights($booking->check_in, $effActualCheckOut);
                 $effNightlyRate = $nightlyRate ?? \App\Services\HotelStayCalculatorService::getNightlyRate($booking);
                 $effRoomAmount = $calculatedRoomAmount ?? round($effDays * $effNightlyRate, 2);
             @endphp
@@ -46,6 +46,7 @@
                     <div class="col-sm-6">الغرفة: <strong class="text-primary">غرفة {{ $booking->room?->room_number ?? '—' }} ({{ $booking->room?->roomType?->name ?? ($booking->room?->type ?? 'غرفة فندقية') }})</strong></div>
                     <div class="col-sm-6 text-muted">تاريخ الحجز المسبق: <strong>{{ $booking->check_in }} ⬅️ {{ $booking->check_out }}</strong></div>
                     <div class="col-sm-6 text-success">توقيت الدخول الفعلي: <strong>{{ \Carbon\Carbon::parse($effActualCheckIn)->format('Y-m-d h:i A') }}</strong></div>
+                    <div class="col-sm-6">بداية الحساب: <strong>{{ \Carbon\Carbon::parse($booking->check_in)->format('Y-m-d') }} (12:00 ظهراً)</strong></div>
                     <div class="col-sm-6 text-danger">توقيت المغادرة الحالي: <strong>{{ \Carbon\Carbon::parse($effActualCheckOut)->format('Y-m-d h:i A') }}</strong></div>
                     <div class="col-sm-6">العملة المعتمدة: <strong>{{ $checkoutCurrency === 'USD' ? 'دولار أمريكي (USD)' : 'ليرة سورية (SYP)' }}</strong></div>
                 </div>
@@ -56,7 +57,7 @@
                 <div class="fs-4 text-info">ℹ️</div>
                 <div class="small">
                     <strong>نظام اليوم الفندقي العملي (12:00 ظهراً - 12:00 ظهراً):</strong>
-                    تم احتساب مدة الإقامة تلقائياً <strong>({{ $effDays }} {{ $effDays > 1 ? 'أيام' : 'يوم' }})</strong> بناءً على ساعة تسجيل الوصول وتوقيت المغادرة الفعلي.
+                    تم احتساب مدة الإقامة تلقائياً <strong>({{ $effDays }} {{ $effDays > 1 ? 'أيام' : 'يوم' }})</strong> من تاريخ بداية الحساب حتى توقيت المغادرة.
                     <span class="text-muted d-block mt-1">تستطيع تعديل عدد الأيام أو سعر الليلة يدوياً في الخانات أدناه متى ما تطلبت سياسة الاستقبال أو الإدارة ذلك.</span>
                 </div>
             </div>

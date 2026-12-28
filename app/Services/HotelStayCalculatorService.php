@@ -12,40 +12,29 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class HotelStayCalculatorService
 {
     /**
-     * Calculate billable hotel nights based on the standard 12:00 PM (noon) hotel day.
-     * Hotel day begins at 12:00 PM and ends at 12:00 PM next day.
+     * Billable nights. The hotel day runs from 12:00 noon to 12:00 noon.
+     * Only the DATE of $billingStart counts (the hotel day the stay is charged from);
+     * the real arrival time is kept separately in actual_check_in_at.
      *
-     * @param CarbonInterface|string $checkIn
+     * @param CarbonInterface|string $billingStart
      * @param CarbonInterface|string|null $checkOut
-     * @return int
      */
-    public static function calculateHotelNights($checkIn, $checkOut = null): int
+    public static function calculateHotelNights($billingStart, $checkOut = null): int
     {
-        $in = $checkIn instanceof CarbonInterface ? $checkIn->copy() : Carbon::parse($checkIn);
-        $out = $checkOut ? ($checkOut instanceof CarbonInterface ? $checkOut->copy() : Carbon::parse($checkOut)) : Carbon::now();
+        $start = Carbon::parse($billingStart)->startOfDay();
+        $out = $checkOut ? Carbon::parse($checkOut) : Carbon::now();
 
-        // If checkout is chronologically before check-in, normalize checkout to at least check-in
-        if ($out->lt($in)) {
-            $out = $in->copy();
-        }
-
-        // Start cycle: If arrival is before 12:00 PM noon, it uses the previous calendar day's 12:00 PM cycle (early check-in)
-        $startCycle = $in->format('H:i:s') < '12:00:00'
-            ? $in->copy()->subDay()->startOfDay()
-            : $in->copy()->startOfDay();
-
-        // End cycle: If departure is strictly after 12:00 PM noon, it enters the next hotel day cycle (late check-out)
-        $endCycle = $out->format('H:i:s') > '12:00:00'
+        // Leaving after 12:00 noon adds that day's night
+        $end = $out->format('H:i') > '12:00'
             ? $out->copy()->addDay()->startOfDay()
             : $out->copy()->startOfDay();
 
-        $nights = (int) $startCycle->diffInDays($endCycle);
-
-        return max(1, $nights);
+        return max(1, (int) $start->diffInDays($end, false));
     }
 
     /**
@@ -86,17 +75,29 @@ class HotelStayCalculatorService
     }
 
     /**
-     * Execute check-in: update actual check-in timestamp and date, and adjust projected check-out.
+     * Execute check-in: keep the real arrival time and set the date billing starts from.
+     * Before 12:00 noon the receptionist may charge from the previous day; the default is today.
      *
      * @param Booking $booking
      * @param CarbonInterface|string|null $actualCheckInTime
      * @return Booking
      */
-    public static function processCheckIn(Booking $booking, $actualCheckInTime = null): Booking
+    public static function processCheckIn(Booking $booking, $actualCheckInTime = null, ?string $billingStart = null): Booking
     {
         $now = $actualCheckInTime
             ? ($actualCheckInTime instanceof CarbonInterface ? $actualCheckInTime->copy() : Carbon::parse($actualCheckInTime))
             : Carbon::now();
+
+        $allowed = [$now->toDateString()];
+        if ($now->format('H:i') < '12:00') {
+            $allowed[] = $now->copy()->subDay()->toDateString();
+        }
+        $billingStart = $billingStart ?: $now->toDateString();
+        if (! in_array($billingStart, $allowed, true)) {
+            throw ValidationException::withMessages([
+                'billing_start' => 'تاريخ بداية الحساب يكون يوم الوصول، أو اليوم السابق إذا كان الوصول قبل الساعة 12.',
+            ]);
+        }
 
         $booking->loadMissing('room');
 
@@ -107,12 +108,12 @@ class HotelStayCalculatorService
         if (Schema::hasColumn('bookings', 'actual_check_in_at')) {
             $booking->actual_check_in_at = $now;
         }
-        $booking->check_in = $now->toDateString();
+        $booking->check_in = $billingStart;
 
         // If current check_out is <= new check_in, project check_out by preserving original nights
         $currentCheckOut = Carbon::parse($booking->check_out);
         if ($currentCheckOut->lte(Carbon::parse($booking->check_in))) {
-            $booking->check_out = $now->copy()->addDays($originalNights)->toDateString();
+            $booking->check_out = Carbon::parse($billingStart)->addDays($originalNights)->toDateString();
         }
 
         // Update booking total price for the interim period
@@ -161,8 +162,7 @@ class HotelStayCalculatorService
             if (isset($options['days']) && is_numeric($options['days']) && (int) $options['days'] > 0) {
                 $days = (int) $options['days'];
             } elseif ($hasActualCheckIn) {
-                $inTime = Carbon::parse($lockedBooking->actual_check_in_at);
-                $days = static::calculateHotelNights($inTime, $now);
+                $days = static::calculateHotelNights($lockedBooking->check_in, $now);
             } else {
                 $checkInDate = Carbon::parse($lockedBooking->check_in);
                 $checkOutDate = Carbon::parse($lockedBooking->check_out);

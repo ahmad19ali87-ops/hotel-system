@@ -181,6 +181,8 @@ class ExampleTest extends TestCase
             $table->unsignedBigInteger('guest_id')->nullable();
             $table->date('check_in')->nullable();
             $table->date('check_out')->nullable();
+            $table->dateTime('actual_check_in_at')->nullable();
+            $table->dateTime('actual_check_out_at')->nullable();
             $table->decimal('total_price', 10, 2)->default(0);
             $table->decimal('total_price_usd', 10, 2)->default(0);
             $table->string('currency')->default('SYP');
