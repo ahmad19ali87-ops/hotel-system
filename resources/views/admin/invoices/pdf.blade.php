@@ -201,7 +201,7 @@
                             </td>
                         @endif
                         <td style="border: none;">
-                            <div class="hotel-title">🏨 {{ $hotel?->name ?? 'الفندق' }}</div>
+                            <div class="hotel-title">{{ $hotel?->name ?? 'الفندق' }}</div>
                             <div class="subtitle">نظام الإدارة الفندقية المتكامل · قسم المحاسبة والفوترة الرسمية</div>
                             <div class="subtitle">المصدر / المحاسب: {{ $cashier }} · تاريخ الإصدار: {{ $dateStr }}</div>
                         </td>
@@ -210,7 +210,7 @@
             </td>
             <td style="width: 30%; text-align: left;">
                 <span class="{{ $isPaid ? 'badge-paid' : 'badge-unpaid' }}">
-                    {{ $isPaid ? 'مدفوعة بالكامل ✓' : 'غير مسددة ⚠️' }}
+                    {{ $isPaid ? 'مدفوعة بالكامل ✓' : 'غير مسددة' }}
                 </span>
                 <div style="font-size: 9.5px; color: #64748b; margin-top: 5px; font-weight: bold; font-family: monospace;">
                     REF: {{ $invoice->invoice_number }}
@@ -235,7 +235,7 @@
                 <div class="info-val">غرفة رقم {{ $invoice->room?->room_number ?? '—' }}</div>
                 <div style="font-size: 9px; color: #475569;">تصنيف: {{ $invoice->room?->room_type ?? 'غرفة فندقية' }}</div>
                 <div style="font-size: 8.5px; color: #64748b;">
-                    {{ $invoice->booking?->check_in }} ⬅️ {{ $invoice->booking?->check_out }} ({{ $nights }} {{ $nights > 1 ? 'ليالٍ' : 'ليلة' }})
+                    من {{ substr((string) $invoice->booking?->check_in, 0, 16) }} إلى {{ substr((string) $invoice->booking?->check_out, 0, 16) }} ({{ $nights }} {{ $nights > 1 ? 'ليالٍ' : 'ليلة' }})
                 </div>
             </td>
             <td>
@@ -297,13 +297,13 @@
     <table class="bottom-table">
         <tr>
             <td style="width: 45%;">
-                <div class="qr-box">
+                <table class="qr-box" style="border-collapse: collapse;">
                     @if(isset($qrCode) && $qrCode)
-                        <div>{!! $qrCode !!}</div>
+                        <tr><td style="text-align: center; padding: 8px 8px 4px;"><img src="data:image/svg+xml;base64,{{ base64_encode($qrCode) }}" width="95" height="95" alt="QR"></td></tr>
                     @endif
-                    <div style="font-size: 8.5px; font-weight: bold; color: #0f172a; margin-top: 4px;">رمز التحقق الرقمي من الفاتورة</div>
-                    <div style="font-size: 7.5px; color: #64748b; margin-top: 2px;">/{{ $hotel?->slug ?: 'hotel' }}/invoices/{{ $invoice->id }}</div>
-                </div>
+                    <tr><td style="text-align: center; font-size: 8.5px; font-weight: bold; color: #0f172a; padding: 2px 8px;">رمز التحقق الرقمي من الفاتورة</td></tr>
+                    <tr><td style="text-align: center; font-size: 7.5px; color: #64748b; padding: 2px 8px 8px;">/{{ $hotel?->slug ?: 'hotel' }}/invoices/{{ $invoice->id }}</td></tr>
+                </table>
             </td>
             <td style="width: 55%; text-align: left;">
                 <div class="totals-box" style="margin-left: 0; margin-right: auto;">

@@ -83,7 +83,7 @@ class InvoiceController extends Controller
         $invoice->load(['hotel', 'booking.guest', 'booking.creator', 'room', 'payments']);
 
         $publicUrl = $invoice->publicUrl();
-        $qrCode = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(130)->margin(1)->generate($publicUrl);
+        $qrCode = $this->inlineQrCode($publicUrl);
 
         return view('admin.invoices.show', compact('invoice', 'publicUrl', 'qrCode'));
     }
@@ -142,10 +142,9 @@ class InvoiceController extends Controller
     {
         $this->ensureInvoiceBelongsToHotel($invoice);
 
-        if (! $invoice->pdf_path || ! Storage::disk('local')->exists($invoice->pdf_path)) {
-            $pdfService->store($invoice);
-            $invoice->refresh();
-        }
+        // يُعاد توليد الملف في كل تنزيل ليعكس حالة الدفع والتعديلات وأحدث قالب
+        $pdfService->store($invoice);
+        $invoice->refresh();
 
         return Storage::disk('local')->download(
             $invoice->pdf_path,
@@ -196,7 +195,7 @@ class InvoiceController extends Controller
         }
 
         $publicUrl = $invoice->publicUrl();
-        $qrCode = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(130)->margin(1)->generate($publicUrl);
+        $qrCode = $this->inlineQrCode($publicUrl);
 
         return view('public.invoice', compact('invoice', 'hotelPhones', 'publicUrl', 'qrCode'));
     }
@@ -264,5 +263,13 @@ class InvoiceController extends Controller
     private function ensureInvoiceBelongsToHotel(Invoice $invoice): void
     {
         abort_unless((int) $invoice->hotel_id === $this->hotelId(), 404);
+    }
+
+    /** SVG بدون سطر <?xml ...?> حتى لا يظهر كنص داخل صفحة HTML أو عند الطباعة. */
+    private function inlineQrCode(string $url): string
+    {
+        $svg = (string) \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(130)->margin(1)->generate($url);
+
+        return trim(preg_replace('/^<\?xml[^>]*\?>/', '', $svg));
     }
 }
