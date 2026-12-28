@@ -1,0 +1,3 @@
+# لا يُخدم أي ملف من هذا المجلد عبر الويب (مهم إذا كان المشروع داخل public_html)
+RewriteEngine On
+RewriteRule ^ - [F,L]
