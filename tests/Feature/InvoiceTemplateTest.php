@@ -88,4 +88,22 @@ class InvoiceTemplateTest extends TestCase
         $this->assertSame('الوصف', $settings['label_col_item']);
         $this->assertSame(InvoiceDesign::LABELS['label_qr'][1], $settings['label_qr']);
     }
+
+    public function test_desktop_app_endpoints(): void
+    {
+        $manager = $this->manager();
+        \Laravel\Sanctum\Sanctum::actingAs($manager);
+
+        $this->getJson('/api/staff/invoice-templates')->assertOk()->assertJsonCount(4, 'templates');
+        $this->putJson('/api/staff/invoice-templates/framed', $this->input('framed', ['header_center' => 'أهلاً', 'activate' => true]))
+            ->assertOk();
+        $this->assertSame('framed', InvoiceDesign::activeKey($manager->hotel_id));
+
+        $preview = $this->postJson('/api/staff/invoice-templates/framed/preview', $this->input('framed'))->assertOk();
+        $this->assertStringStartsWith('%PDF', $preview->getContent());
+
+        \Laravel\Sanctum\Sanctum::actingAs($this->manager('two', 'reception'));
+        $this->getJson('/api/staff/invoice-templates')->assertForbidden();
+        $this->getJson('/api/staff/invoices/999/pdf')->assertNotFound();
+    }
 }

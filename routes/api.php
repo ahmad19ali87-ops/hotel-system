@@ -109,6 +109,17 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/invoices/{id}/pay', [StaffController::class, 'payInvoice']);
         Route::delete('/invoices/{id}', [StaffController::class, 'deleteInvoice']);
 
+        // Invoice PDF with the hotel template + template editor (managers)
+        Route::get('/invoices/{id}/pdf', [\App\Http\Controllers\Api\InvoiceTemplateController::class, 'invoicePdf']);
+        Route::prefix('invoice-templates')->group(function () {
+            $templates = \App\Http\Controllers\Api\InvoiceTemplateController::class;
+            Route::get('/', [$templates, 'index']);
+            Route::put('/{key}', [$templates, 'update']);
+            Route::delete('/{key}', [$templates, 'reset']);
+            Route::post('/{key}/activate', [$templates, 'activate']);
+            Route::post('/{key}/preview', [$templates, 'preview']);
+        });
+
         // Staff & Extra Permissions
         Route::get('/employees', [StaffController::class, 'employees']);
         Route::post('/employees', [StaffController::class, 'storeEmployee']);

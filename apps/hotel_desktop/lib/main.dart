@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'invoice_templates_tab.dart';
 
 void main() {
   runZonedGuarded(() {
@@ -28,6 +29,7 @@ void main() {
     };
 
     AppState.loadSavedConfig();
+    AppState.removeLegacyCredentials();
     runApp(const HotelDesktopApp());
   }, (error, stack) {
     debugPrint('Global Zone Unhandled Error: $error\n$stack');
@@ -418,13 +420,21 @@ class AppState {
     } catch (_) {}
   }
 
+  // بيانات الدخول تُحفظ في مجلد مستخدم ويندوز، لا بجانب البرنامج:
+  // ما بجانب البرنامج يدخل ضمن ملف التثبيت ويصل إلى كل من ينزّله.
   static File _getCredentialsFile() {
+    final base = Platform.environment['APPDATA'] ?? Directory.systemTemp.path;
+    final dir = Directory('$base/FondoqPlus');
+    if (!dir.existsSync()) dir.createSync(recursive: true);
+    return File('${dir.path}/auth_credentials.json');
+  }
+
+  /// حذف ملف البيانات القديم الذي كان يُحفظ بجانب البرنامج
+  static void removeLegacyCredentials() {
     try {
-      final exeDir = File(Platform.resolvedExecutable).parent.path;
-      return File('$exeDir/auth_credentials.json');
-    } catch (_) {
-      return File('auth_credentials.json');
-    }
+      final old = File('${File(Platform.resolvedExecutable).parent.path}/auth_credentials.json');
+      if (old.existsSync()) old.deleteSync();
+    } catch (_) {}
   }
 
   static Map<String, dynamic>? loadSavedCredentials() {
@@ -527,7 +537,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passCtrl = TextEditingController();
   bool _isLoading = false;
   String? _errorMessage;
-  bool _rememberMe = true;
+  bool _rememberMe = false;
+  bool _showPassword = false;
 
   @override
   void initState() {
@@ -545,7 +556,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final password = _passCtrl.text;
 
     if (email.isEmpty || password.isEmpty) {
-      setState(() => _errorMessage = 'يرجى إدخال البريد الإلكتروني وكلمة المرور.');
+      setState(() => _errorMessage = AppLocale.tr('يرجى إدخال البريد الإلكتروني وكلمة المرور.', 'Please enter your email and password.'));
       return;
     }
 
@@ -574,7 +585,7 @@ class _LoginScreenState extends State<LoginScreen> {
         if (AppState.currentUser?['role'] == 'guest') {
           setState(() {
             _isLoading = false;
-            _errorMessage = '⛔ عذراً: حسابات الزوار لا يمكنها فتح تطبيق الكومبيوتر. التطبيق مخصص لطاقم وموظفي الفنادق فقط.';
+            _errorMessage = AppLocale.tr('⛔ عذراً: حسابات الزوار لا يمكنها فتح تطبيق الكومبيوتر. التطبيق مخصص لطاقم وموظفي الفنادق فقط.', '⛔ Guest accounts cannot open the desktop app. It is for hotel staff only.');
           });
           return;
         }
@@ -583,12 +594,12 @@ class _LoginScreenState extends State<LoginScreen> {
         widget.onLoginSuccess();
       } else {
         setState(() {
-          _errorMessage = data['message'] ?? 'فشل تسجيل الدخول، يرجى التأكد من البيانات المدخلة.';
+          _errorMessage = data['message'] ?? AppLocale.tr('فشل تسجيل الدخول، يرجى التأكد من البيانات المدخلة.', 'Sign-in failed. Please check your details.');
         });
       }
     } catch (e) {
       setState(() {
-        _errorMessage = 'تعذر الاتصال بخادم النظام (${AppState.apiUrl}). تأكد من تشغيل السيرفر.';
+        _errorMessage = AppLocale.tr('تعذر الاتصال بخادم النظام (${AppState.apiUrl}). تأكد من اتصال الإنترنت.', 'Cannot reach the server (${AppState.apiUrl}). Check your internet connection.');
       });
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -600,19 +611,19 @@ class _LoginScreenState extends State<LoginScreen> {
     showDialog(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: AlertDialog(
-          title: const Text('إعدادات عنوان السيرفر (API URL)'),
+          title: Text(AppLocale.tr('إعدادات عنوان السيرفر (API URL)', 'Server address (API URL)')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('يمكنك تغيير رابط الخادم والاتصال بالسيرفر السحابي أو السيرفر المحلي:'),
+              Text(AppLocale.tr('يمكنك تغيير رابط الخادم والاتصال بالسيرفر السحابي أو السيرفر المحلي:', 'Connect to the cloud server or a local server:')),
               const SizedBox(height: 12),
               TextField(
                 controller: ctrl,
-                decoration: const InputDecoration(
-                  labelText: 'رابط الخادم',
+                decoration: InputDecoration(
+                  labelText: AppLocale.tr('رابط الخادم', 'Server URL'),
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.link),
                 ),
@@ -624,14 +635,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   ActionChip(
                     avatar: const Icon(Icons.cloud_done, size: 16, color: Color(0xFF1D4ED8)),
-                    label: const Text('السيرفر السحابي المباشر'),
+                    label: Text(AppLocale.tr('السيرفر السحابي المباشر', 'Cloud server')),
                     onPressed: () {
                       ctrl.text = AppState.defaultApiUrl;
                     },
                   ),
                   ActionChip(
                     avatar: const Icon(Icons.computer, size: 16, color: Color(0xFF64748B)),
-                    label: const Text('سيرفر محلي (Localhost)'),
+                    label: Text(AppLocale.tr('سيرفر محلي (Localhost)', 'Local server (Localhost)')),
                     onPressed: () {
                       ctrl.text = 'http://127.0.0.1:8000/api';
                     },
@@ -643,17 +654,17 @@ class _LoginScreenState extends State<LoginScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('إلغاء'),
+              child: Text(AppLocale.tr('إلغاء', 'Cancel')),
             ),
             ElevatedButton(
               onPressed: () {
                 AppState.saveApiUrl(ctrl.text.trim());
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('تم حفظ وتحديث عنوان الخادم إلى: ${AppState.apiUrl}')),
+                  SnackBar(content: Text('${AppLocale.tr('تم حفظ عنوان الخادم', 'Server address saved')}: ${AppState.apiUrl}')),
                 );
               },
-              child: const Text('حفظ'),
+              child: Text(AppLocale.tr('حفظ', 'Save')),
             ),
           ],
         ),
@@ -682,7 +693,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const SizedBox(width: 40),
+                        TextButton(
+                          onPressed: () {
+                            AppLocale.setLocale(AppLocale.isArabic ? 'en' : 'ar');
+                            setState(() => _errorMessage = null);
+                          },
+                          child: Text(AppLocale.isArabic ? 'EN' : 'ع', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                        ),
                         Container(
                           width: 68,
                           height: 68,
@@ -698,19 +715,19 @@ class _LoginScreenState extends State<LoginScreen> {
                         IconButton(
                           onPressed: _showServerSettings,
                           icon: const Icon(Icons.settings, color: Color(0xFF64748B)),
-                          tooltip: 'إعدادات عنوان السيرفر',
+                          tooltip: AppLocale.tr('إعدادات عنوان السيرفر', 'Server settings'),
                         ),
                       ],
                     ),
                     const SizedBox(height: 20),
-                    const Text(
-                      'نظام إدارة وتشغيل الفنادق الذكي',
+                    Text(
+                      AppLocale.tr('نظام إدارة وتشغيل الفنادق الذكي', 'Smart Hotel Management System'),
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
-                      'محطة العمل المكتبي الشاملة (حجوزات، غرف، محاسبة، فواتير، رسائل)',
+                    Text(
+                      AppLocale.tr('محطة العمل المكتبي الشاملة (حجوزات، غرف، محاسبة، فواتير، رسائل)', 'Desktop workstation: bookings, rooms, accounting, invoices, messages'),
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
                     ),
@@ -724,7 +741,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: const Color(0xFFFCD34D)),
                       ),
-                      child: const Row(
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('📢', style: TextStyle(fontSize: 18)),
@@ -734,12 +751,12 @@ class _LoginScreenState extends State<LoginScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'للتسجيل لحساب جديد راجع المسؤول عن الموقع',
+                                  AppLocale.tr('للتسجيل لحساب جديد راجع المسؤول عن الموقع', 'For a new account, contact the site administrator'),
                                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF78350F)),
                                 ),
                                 SizedBox(height: 3),
                                 Text(
-                                  'الدخول مسموح فقط لموظفي الفندق من رتبة مدير إلى أدنى رتبة وظيفية. حسابات الزوار لا يمكنها فتح هذا التطبيق.',
+                                  AppLocale.tr('الدخول مسموح فقط لموظفي الفندق من رتبة مدير إلى أدنى رتبة وظيفية. حسابات الزوار لا يمكنها فتح هذا التطبيق.', 'Only hotel staff can sign in. Guest accounts cannot open this app.'),
                                   style: TextStyle(fontSize: 11, color: Color(0xFF92400E)),
                                 ),
                               ],
@@ -770,8 +787,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller: _emailCtrl,
                       keyboardType: TextInputType.emailAddress,
                       decoration: InputDecoration(
-                        labelText: 'ادخل الايميل',
-                        hintText: 'ادخل الايميل',
+                        labelText: AppLocale.tr('البريد الإلكتروني', 'Email'),
+                        hintText: AppLocale.tr('البريد الإلكتروني', 'Email'),
                         prefixIcon: const Icon(Icons.email_outlined),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                         filled: true,
@@ -781,11 +798,17 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 16),
                     TextField(
                       controller: _passCtrl,
-                      obscureText: true,
+                      obscureText: !_showPassword,
+                      onSubmitted: (_) => _isLoading ? null : _submitLogin(),
                       decoration: InputDecoration(
-                        labelText: 'كلمة المرور',
-                        hintText: 'كلمة المرور',
+                        labelText: AppLocale.tr('كلمة المرور', 'Password'),
+                        hintText: AppLocale.tr('كلمة المرور', 'Password'),
                         prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(
+                          icon: Icon(_showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                          tooltip: AppLocale.tr('إظهار كلمة المرور', 'Show password'),
+                          onPressed: () => setState(() => _showPassword = !_showPassword),
+                        ),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                         filled: true,
                         fillColor: const Color(0xFFF8FAFC),
@@ -802,34 +825,40 @@ class _LoginScreenState extends State<LoginScreen> {
                           },
                         ),
                         const SizedBox(width: 4),
-                        const Text(
-                          'حفظ بياناتي',
+                        Text(
+                          AppLocale.tr('حفظ بياناتي', 'Remember me'),
                           style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
                         ),
                       ],
                     ),
                     const SizedBox(height: 18),
 
-                    ElevatedButton(
-                      onPressed: _isLoading ? null : _submitLogin,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1D4ED8),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        elevation: 2,
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(colors: [Color(0xFF2563EB), Color(0xFF1E3A8A)]),
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: const [BoxShadow(color: Color(0x552563EB), blurRadius: 14, offset: Offset(0, 6))],
                       ),
-                      child: _isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                            )
-                          : const Text('تسجيل الدخول للنظام', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                      child: ElevatedButton.icon(
+                        onPressed: _isLoading ? null : _submitLogin,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          disabledBackgroundColor: Colors.transparent,
+                          shadowColor: Colors.transparent,
+                          foregroundColor: Colors.white,
+                          disabledForegroundColor: Colors.white,
+                          minimumSize: const Size.fromHeight(54),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        icon: _isLoading
+                            ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                            : const Icon(Icons.login_rounded, size: 20),
+                        label: Text(AppLocale.tr('تسجيل الدخول للنظام', 'Sign in'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'جميع البيانات والعمليات متزامنة لحظياً وبشكل كامل مع خادم الموقع.',
+                    Text(
+                      AppLocale.tr('جميع البيانات والعمليات متزامنة لحظياً وبشكل كامل مع خادم الموقع.', 'All data is synced live with the website server.'),
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
                     ),
@@ -994,6 +1023,8 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
         if (mounted) {
           if (silent && newCount > _unreadNotificationsCount && list.isNotEmpty) {
             final latest = list.first;
+            // الإشعار الأحدث يحل محل السابق بدل الانتظار خلفه
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Row(
@@ -1011,6 +1042,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                 ),
                 backgroundColor: const Color(0xFF1D4ED8),
                 duration: const Duration(seconds: 4),
+                persist: false,
                 action: SnackBarAction(
                   label: 'عرض',
                   textColor: Colors.white,
@@ -1132,15 +1164,17 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
 
     if (role == 'hotel_admin' || role == 'admin' || role == 'super_admin' || isOwner) {
       availableCategories.add(
-        const DesktopNavCategory(
+        DesktopNavCategory(
           id: 'settings',
           titleAr: 'الرقابة والإعدادات',
           titleEn: 'Audit & Settings',
           icon: Icons.admin_panel_settings_rounded,
           subTabs: [
-            DesktopNavSubTab(id: 'deletion_logs', titleAr: 'سجل المحذوفات والرقابة', titleEn: 'Audit & Deletion Logs', icon: Icons.delete_sweep_rounded),
-            DesktopNavSubTab(id: 'employees', titleAr: 'الموظفون والصلاحيات', titleEn: 'Staff & Roles', icon: Icons.badge_rounded),
-            DesktopNavSubTab(id: 'printer_scanner', titleAr: 'إعدادات الطباعة والسكنر', titleEn: 'Printers & Scanner', icon: Icons.print_rounded),
+            const DesktopNavSubTab(id: 'deletion_logs', titleAr: 'سجل المحذوفات والرقابة', titleEn: 'Audit & Deletion Logs', icon: Icons.delete_sweep_rounded),
+            const DesktopNavSubTab(id: 'employees', titleAr: 'الموظفون والصلاحيات', titleEn: 'Staff & Roles', icon: Icons.badge_rounded),
+            if (role == 'hotel_admin' || role == 'admin')
+              const DesktopNavSubTab(id: 'invoice_templates', titleAr: 'قوالب الفاتورة', titleEn: 'Invoice Templates', icon: Icons.palette_rounded),
+            const DesktopNavSubTab(id: 'printer_scanner', titleAr: 'إعدادات الطباعة والسكنر', titleEn: 'Printers & Scanner', icon: Icons.print_rounded),
           ],
         ),
       );
@@ -1770,6 +1804,8 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
         return const EmployeesManagementTab();
       case 'printer_scanner':
         return const PrinterScannerTab();
+      case 'invoice_templates':
+        return const InvoiceTemplatesTab();
       default:
         return _buildOverviewTab();
     }
@@ -3359,6 +3395,7 @@ class _PrinterOptionsDialogState extends State<PrinterOptionsDialog> {
                 content: Text('✓ تم حفظ المستند بنجاح في:\n$chosenPath'),
                 backgroundColor: const Color(0xFF059669),
                 duration: const Duration(seconds: 6),
+                persist: false,
                 action: SnackBarAction(
                   label: '📂 فتح الملف',
                   textColor: Colors.white,
@@ -5365,6 +5402,7 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
                 content: Text('✓ تم حفظ الفاتورة بنجاح في:\n$chosenPath'),
                 backgroundColor: const Color(0xFF059669),
                 duration: const Duration(seconds: 6),
+                persist: false,
                 action: SnackBarAction(
                   label: '📂 فتح الملف',
                   textColor: Colors.white,
@@ -5522,6 +5560,11 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق')),
+            FilledButton.icon(
+              onPressed: () => openInvoiceWithHotelTemplate(context, inv['id']),
+              icon: const Icon(Icons.palette_outlined, size: 16),
+              label: const Text('🖨️ طباعة بقالب الفندق'),
+            ),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 foregroundColor: const Color(0xFF475569),
@@ -10206,6 +10249,7 @@ class _InvoicesTabState extends State<InvoicesTab> {
                   '✓ Invoice downloaded and saved successfully at:\n$chosenPath',
                 ),
               ),
+              persist: false,
               action: SnackBarAction(
                 label: AppLocale.tr('📂 فتح الملف', '📂 Open File'),
                 textColor: Colors.white,
@@ -14573,6 +14617,7 @@ class _AccountingStatementPrintDialogState extends State<AccountingStatementPrin
                 content: Text('✓ تم حفظ كشف الحساب بنجاح في:\n$chosenPath'),
                 backgroundColor: const Color(0xFF059669),
                 duration: const Duration(seconds: 6),
+                persist: false,
                 action: SnackBarAction(
                   label: '📂 فتح الملف',
                   textColor: Colors.white,
@@ -15079,6 +15124,7 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
               content: Text('✓ تم حفظ الفاتورة التجريبية بنجاح في:\n$chosenPath'),
               backgroundColor: const Color(0xFF059669),
               duration: const Duration(seconds: 6),
+              persist: false,
               action: SnackBarAction(
                 label: '📂 فتح الملف',
                 textColor: Colors.white,

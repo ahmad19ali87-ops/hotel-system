@@ -35,7 +35,11 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 ; كل محتوى مجلد Release: البرنامج وملفات DLL ومجلد data
-Source: "{#ReleaseDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#ReleaseDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "auth_credentials.json,server_config.txt"
+
+; ملف قديم قد يحوي بيانات دخول صاحب البناء
+[InstallDelete]
+Type: files; Name: "{app}\auth_credentials.json"
 
 [Icons]
 Name: "{autoprograms}\فندق بلس"; Filename: "{app}\{#AppExe}"

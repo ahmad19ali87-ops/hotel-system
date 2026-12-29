@@ -2,8 +2,13 @@
 
 namespace App\Support;
 
+use App\Models\Booking;
+use App\Models\Hotel;
 use App\Models\Invoice;
 use App\Models\InvoiceTemplate;
+use App\Models\Room;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -205,6 +210,43 @@ class InvoiceDesign
         }
 
         return $lines;
+    }
+
+    public static function save(int $hotelId, string $key, array $settings): void
+    {
+        InvoiceTemplate::updateOrCreate(['hotel_id' => $hotelId, 'key' => $key], ['settings' => $settings]);
+    }
+
+    public static function activate(int $hotelId, string $key): void
+    {
+        DB::transaction(function () use ($hotelId, $key) {
+            InvoiceTemplate::where('hotel_id', $hotelId)->update(['is_active' => false]);
+            InvoiceTemplate::updateOrCreate(['hotel_id' => $hotelId, 'key' => $key], ['is_active' => true]);
+        });
+    }
+
+    public static function reset(int $hotelId, string $key): void
+    {
+        InvoiceTemplate::where('hotel_id', $hotelId)->where('key', $key)->update(['settings' => null]);
+    }
+
+    /** فاتورة تجريبية للمعاينة، لا تُحفظ في قاعدة البيانات. */
+    public static function sampleInvoice(int $hotelId, ?User $creator): Invoice
+    {
+        $hotel = Hotel::findOrFail($hotelId);
+        $guest = (new User)->forceFill(['name' => 'اسم النزيل (مثال)', 'phone' => '0900000000']);
+        $room = (new Room)->forceFill(['room_number' => '101', 'room_type' => 'مزدوجة']);
+        $booking = (new Booking)->forceFill(['check_in' => now()->setTime(12, 0), 'check_out' => now()->addDays(2)->setTime(12, 0)]);
+        $booking->setRelation('guest', $guest)->setRelation('creator', $creator);
+
+        $invoice = (new Invoice)->forceFill([
+            'id' => 0, 'hotel_id' => $hotel->id, 'booking_id' => 0, 'invoice_number' => 'INV-PREVIEW',
+            'amount' => 100, 'service_amount' => 10, 'service_description' => 'إفطار', 'tax' => 0, 'total' => 110,
+            'currency' => 'USD', 'status' => 'unpaid', 'created_at' => now(),
+        ]);
+
+        return $invoice->setRelation('hotel', $hotel)->setRelation('booking', $booking)
+            ->setRelation('room', $room)->setRelation('payments', collect());
     }
 
     private static function available(): bool
