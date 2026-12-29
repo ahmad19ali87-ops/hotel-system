@@ -36,11 +36,14 @@ Route::post('/demo/reset', [\App\Http\Controllers\DemoController::class, 'reset'
 Route::post('/demo/exit', [\App\Http\Controllers\DemoController::class, 'exit'])->name('demo.exit');
 
 Route::get('/downloads/windows', function () {
-    $path = public_path('downloads/hotel_desktop_windows.zip');
-    if (!file_exists($path)) {
-        abort(404, 'ملف التطبيق غير متوفر حالياً');
+    // ملف التثبيت له الأولوية، والملف المضغوط بديل إن لم يُرفع بعد
+    foreach (['FondoqPlusSetup.exe', 'hotel_desktop_windows.zip'] as $file) {
+        $path = public_path('downloads/' . $file);
+        if (file_exists($path)) {
+            return response()->download($path, $file);
+        }
     }
-    return response()->download($path, 'hotel_desktop_windows.zip');
+    abort(404, 'ملف التطبيق غير متوفر حالياً');
 })->name('downloads.windows');
 
 Route::get('/downloads/android', function () {

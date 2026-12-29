@@ -575,10 +575,11 @@
 
                     {{-- Download Actions --}}
                     <div class="space-y-2.5 pt-2">
-                        @if(file_exists(public_path('downloads/hotel_desktop_windows.zip')))
+                        @php $hasSetup = file_exists(public_path('downloads/FondoqPlusSetup.exe')); @endphp
+                        @if($hasSetup || file_exists(public_path('downloads/hotel_desktop_windows.zip')))
                         <a href="{{ route('downloads.windows') }}" class="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-black text-white shadow-md hover:bg-blue-700 hover:shadow-lg transition">
                             <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M13 8V2H7v6H2l8 8 8-8h-5zM0 18h20v2H0v-2z"/></svg>
-                            <span>تحميل نسخة ويندوز (.zip مجمعة)</span>
+                            <span>{{ $hasSetup ? 'تحميل برنامج التثبيت لويندوز' : 'تحميل نسخة ويندوز (.zip مجمعة)' }}</span>
                         </a>
                         @else
                         <div class="w-full rounded-2xl bg-slate-100 px-4 py-3 text-center text-sm font-black text-slate-500">نسخة ويندوز قريباً</div>
