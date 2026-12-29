@@ -29,6 +29,7 @@ void main() {
     };
 
     AppState.loadSavedConfig();
+    AppLocale.loadSaved();
     AppState.removeLegacyCredentials();
     runApp(const HotelDesktopApp());
   }, (error, stack) {
@@ -46,12 +47,57 @@ class AppLocale {
   static void setLocale(String lang) {
     if (current.value != lang) {
       current.value = lang;
+      _rebuildAll();
+      try {
+        _languageFile().writeAsStringSync(lang);
+      } catch (_) {}
     }
+  }
+
+  static File _languageFile() {
+    final base = Platform.environment['APPDATA'] ?? Directory.systemTemp.path;
+    final dir = Directory('$base/FondoqPlus');
+    if (!dir.existsSync()) dir.createSync(recursive: true);
+    return File('${dir.path}/language.txt');
+  }
+
+  /// يستعيد لغة آخر تشغيل
+  static void loadSaved() {
+    try {
+      final file = _languageFile();
+      if (file.existsSync() && file.readAsStringSync().trim() == 'en') current.value = 'en';
+    } catch (_) {}
+  }
+
+  /// يعيد رسم كل الشاشات والنوافذ المفتوحة دون فقدان حالتها
+  static void _rebuildAll() {
+    final context = AppState.navigatorKey.currentContext;
+    if (context == null) return;
+    void visit(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(visit);
+    }
+    (context as Element).visitChildren(visit);
   }
 
   static String tr(String ar, String en) {
     return isArabic ? ar : en;
   }
+
+  /// قيم تُخزَّن في الخادم بالعربية؛ نترجم ما يظهر للمستخدم فقط
+  static const Map<String, String> _dataLabels = {
+    'إيراد إقامة فندقية': 'Accommodation income',
+    'إيراد خدمات إضافية وميني بار': 'Extra services and minibar income',
+    'إيراد غسيل ومطعم': 'Laundry and restaurant income',
+    'إيرادات أخرى متنوعة': 'Other income',
+    'مصاريف تشغيل وصيانة': 'Operating and maintenance expenses',
+    'مشتريات مواد تنظيف وضيافة': 'Cleaning and hospitality supplies',
+    'فواتير كهرباء وماء وإنترنت': 'Electricity, water and internet bills',
+    'رواتب ومكافآت موظفين': 'Staff salaries and bonuses',
+    'مصروفات نثرية': 'Petty expenses',
+  };
+
+  static String data(String value) => isArabic ? value : (_dataLabels[value] ?? value);
 }
 
 class HotelDesktopApp extends StatelessWidget {
@@ -110,7 +156,7 @@ class _GlobalAppErrorViewState extends State<GlobalAppErrorView> {
     return Material(
       color: const Color(0xFFF1F5F9),
       child: Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
@@ -147,14 +193,14 @@ class _GlobalAppErrorViewState extends State<GlobalAppErrorView> {
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
+                          children: [
                             Text(
-                              'تنبيه نظام: حدث استثناء غير متوقع في الواجهة',
+                              AppLocale.tr('تنبيه نظام: حدث استثناء غير متوقع في الواجهة', 'System notice: an unexpected interface error occurred'),
                               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: Color(0xFF0F172A)),
                             ),
                             SizedBox(height: 4),
                             Text(
-                              'تم اعتراض الخطأ بنجاح لحماية البرنامج من التجمد أو الشاشة البيضاء.',
+                              AppLocale.tr('تم اعتراض الخطأ بنجاح لحماية البرنامج من التجمد أو الشاشة البيضاء.', 'The error was caught to keep the program from freezing or showing a blank screen.'),
                               style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                             ),
                           ],
@@ -163,8 +209,8 @@ class _GlobalAppErrorViewState extends State<GlobalAppErrorView> {
                     ],
                   ),
                   const Divider(height: 32),
-                  const Text(
-                    'تفاصيل الخطأ المسجل:',
+                  Text(
+                    AppLocale.tr('تفاصيل الخطأ المسجل:', 'Recorded error details:'),
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF334155)),
                   ),
                   const SizedBox(height: 8),
@@ -189,7 +235,7 @@ class _GlobalAppErrorViewState extends State<GlobalAppErrorView> {
                         Icon(_showDetails ? Icons.expand_less : Icons.expand_more, size: 18, color: const Color(0xFF1D4ED8)),
                         const SizedBox(width: 4),
                         Text(
-                          _showDetails ? 'إخفاء السجل التفصيلي (Stack Trace)' : 'عرض السجل التفصيلي (Stack Trace)',
+                          _showDetails ? AppLocale.tr('إخفاء السجل التفصيلي (Stack Trace)', 'Hide detailed log (Stack Trace)') : AppLocale.tr('عرض السجل التفصيلي (Stack Trace)', 'Show detailed log (Stack Trace)'),
                           style: const TextStyle(fontSize: 12, color: Color(0xFF1D4ED8), fontWeight: FontWeight.bold),
                         ),
                       ],
@@ -223,7 +269,7 @@ class _GlobalAppErrorViewState extends State<GlobalAppErrorView> {
                         ),
                         onPressed: () => exit(0),
                         icon: const Icon(Icons.power_settings_new, size: 16),
-                        label: const Text('إغلاق البرنامج'),
+                        label: Text(AppLocale.tr('إغلاق البرنامج', 'Close program')),
                       ),
                       const SizedBox(width: 8),
                       OutlinedButton.icon(
@@ -235,7 +281,7 @@ class _GlobalAppErrorViewState extends State<GlobalAppErrorView> {
                           setState(() {});
                         },
                         icon: const Icon(Icons.hourglass_empty, size: 16),
-                        label: const Text('انتظار / إعادة المحاولة'),
+                        label: Text(AppLocale.tr('انتظار / إعادة المحاولة', 'Wait / Retry')),
                       ),
                       const SizedBox(width: 8),
                       ElevatedButton.icon(
@@ -253,7 +299,7 @@ class _GlobalAppErrorViewState extends State<GlobalAppErrorView> {
                           }
                         },
                         icon: const Icon(Icons.check, size: 16),
-                        label: const Text('موافق (متابعة)'),
+                        label: Text(AppLocale.tr('موافق (متابعة)', 'OK (continue)')),
                       ),
                     ],
                   ),
@@ -302,7 +348,7 @@ class AppState {
       context: ctx,
       barrierDismissible: false,
       builder: (dialogCtx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Row(
@@ -328,8 +374,8 @@ class AppState {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'تم اعتراض التنبيه بنجاح لحماية البرنامج من التوقف أو ظهور شاشة بيضاء:',
+              Text(
+                AppLocale.tr('تم اعتراض التنبيه بنجاح لحماية البرنامج من التوقف أو ظهور شاشة بيضاء:', 'The warning was caught to keep the program from closing or showing a blank screen:'),
                 style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
               ),
               const SizedBox(height: 10),
@@ -352,7 +398,7 @@ class AppState {
             TextButton.icon(
               onPressed: () => exit(0),
               icon: const Icon(Icons.power_settings_new, color: Color(0xFFDC2626), size: 16),
-              label: const Text('إغلاق البرنامج', style: TextStyle(color: Color(0xFFDC2626))),
+              label: Text(AppLocale.tr('إغلاق البرنامج', 'Close program'), style: TextStyle(color: Color(0xFFDC2626))),
             ),
             OutlinedButton.icon(
               onPressed: () {
@@ -360,7 +406,7 @@ class AppState {
                 if (onRetry != null) onRetry();
               },
               icon: const Icon(Icons.hourglass_empty, size: 16),
-              label: const Text('انتظار / إعادة المحاولة'),
+              label: Text(AppLocale.tr('انتظار / إعادة المحاولة', 'Wait / Retry')),
             ),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
@@ -369,7 +415,7 @@ class AppState {
               ),
               onPressed: () => Navigator.of(dialogCtx).pop(),
               icon: const Icon(Icons.check, size: 16),
-              label: const Text('موافق (تخطي ومتابعة)'),
+              label: Text(AppLocale.tr('موافق (تخطي ومتابعة)', 'OK (skip and continue)')),
             ),
           ],
         ),
@@ -1033,7 +1079,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'إشعار جديد: ${latest['title'] ?? ''} - ${latest['message'] ?? ''}',
+                        AppLocale.tr('إشعار جديد: ${latest['title'] ?? ''} - ${latest['message'] ?? ''}', 'New notification: ${latest['title'] ?? ''} - ${latest['message'] ?? ''}'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -1044,7 +1090,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                 duration: const Duration(seconds: 4),
                 persist: false,
                 action: SnackBarAction(
-                  label: 'عرض',
+                  label: AppLocale.tr('عرض', 'View'),
                   textColor: Colors.white,
                   onPressed: () => _openNotificationsCenter(context),
                 ),
@@ -1425,11 +1471,11 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
-                                children: const [
+                                children: [
                                   Icon(Icons.headset_mic_rounded, color: Color(0xFF1D4ED8), size: 17),
                                   SizedBox(width: 6),
                                   Text(
-                                    'الدعم الفني 🎧',
+                                    AppLocale.tr('الدعم الفني 🎧', 'Technical support 🎧'),
                                     style: TextStyle(color: Color(0xFF1D4ED8), fontSize: 12, fontWeight: FontWeight.bold),
                                   ),
                                 ],
@@ -1478,7 +1524,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                                     ),
                                     const SizedBox(width: 6),
                                     Text(
-                                      '${_subscriptionData!['subscription']?['plan_name'] ?? "الاشتراك"} • ${(_subscriptionData!['subscription']?['is_expired'] == true) ? "منتهي!" : "متبقي ${_subscriptionData!['subscription']?['remaining_days'] ?? 0} يوم"}',
+                                      '${_subscriptionData!['subscription']?['plan_name'] ?? AppLocale.tr("الاشتراك", "Subscription")} • ${(_subscriptionData!['subscription']?['is_expired'] == true) ? AppLocale.tr("منتهي!", "Expired!") : AppLocale.tr("متبقي ${_subscriptionData!['subscription']?['remaining_days'] ?? 0} يوم", "${_subscriptionData!['subscription']?['remaining_days'] ?? 0} days left")}',
                                       style: TextStyle(
                                         color: (_subscriptionData!['subscription']?['is_expired'] == true)
                                             ? const Color(0xFFDC2626)
@@ -1581,8 +1627,8 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                         Expanded(
                           child: Text(
                             (_subscriptionData!['subscription']?['is_expired'] == true)
-                                ? '⚠️ تنبيه عاجل: لقد انتهت فترة اشتراك فندقكم في النظام (${_subscriptionData!['subscription']?['plan_name']}). يرجى التواصل مع إدارة النظام وتجديد الاشتراك فوراً لضمان عدم توقف الخدمات والمزامنة.'
-                                : '⚠️ تذكير بالاشتراك: اشتراككم في (${_subscriptionData!['subscription']?['plan_name']}) قارب على الانتهاء (متبقي ${_subscriptionData!['subscription']?['remaining_days']} يوماً فقط - تاريخ الانتهاء ${_subscriptionData!['subscription']?['end_date']}). يرجى المبادرة بالتجديد.',
+                                ? AppLocale.tr('⚠️ تنبيه عاجل: لقد انتهت فترة اشتراك فندقكم في النظام (${_subscriptionData!['subscription']?['plan_name']}). يرجى التواصل مع إدارة النظام وتجديد الاشتراك فوراً لضمان عدم توقف الخدمات والمزامنة.', '⚠️ Urgent: your hotel\'s subscription has expired (${_subscriptionData!['subscription']?['plan_name']}). Please contact system administration and renew now to avoid interruption of services and sync.')
+                                : AppLocale.tr('⚠️ تذكير بالاشتراك: اشتراككم في (${_subscriptionData!['subscription']?['plan_name']}) قارب على الانتهاء (متبقي ${_subscriptionData!['subscription']?['remaining_days']} يوماً فقط - تاريخ الانتهاء ${_subscriptionData!['subscription']?['end_date']}). يرجى المبادرة بالتجديد.', '⚠️ Subscription reminder: your plan (${_subscriptionData!['subscription']?['plan_name']}) is about to expire (only ${_subscriptionData!['subscription']?['remaining_days']} days left - end date ${_subscriptionData!['subscription']?['end_date']}). Please renew soon.'),
                             style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
                           ),
                         ),
@@ -1596,7 +1642,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
                           onPressed: () => _openSubscriptionDialog(context),
-                          child: const Text('تفاصيل وتجديد الاشتراك', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                          child: Text(AppLocale.tr('تفاصيل وتجديد الاشتراك', 'Subscription details and renewal'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                         ),
                       ],
                     ),
@@ -1814,7 +1860,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
   Widget _buildOverviewTab() {
     final data = _dashboardData;
     if (data == null) {
-      return const Center(child: Text('لا توجد بيانات متاحة حالياً.'));
+      return Center(child: Text(AppLocale.tr('لا توجد بيانات متاحة حالياً.', 'No data available at the moment.')));
     }
 
     final rooms = data['rooms'] ?? {};
@@ -1830,7 +1876,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
     final recentBookings = (data['recent_bookings'] as List?) ?? [];
 
     final monthsLabels = ((charts['months_labels'] as List?)?.cast<String>()) ??
-        ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+        [AppLocale.tr('يناير', 'January'), AppLocale.tr('فبراير', 'February'), AppLocale.tr('مارس', 'March'), AppLocale.tr('أبريل', 'April'), AppLocale.tr('مايو', 'May'), AppLocale.tr('يونيو', 'June'), AppLocale.tr('يوليو', 'July'), AppLocale.tr('أغسطس', 'August'), AppLocale.tr('سبتمبر', 'September'), AppLocale.tr('أكتوبر', 'October'), AppLocale.tr('نوفمبر', 'November'), AppLocale.tr('ديسمبر', 'December')];
     final sypRevenueList = ((charts['monthly_revenue_syp'] as List?)?.map((e) => (e as num).toDouble()).toList()) ??
         List.filled(12, 0.0);
     final usdRevenueList = ((charts['monthly_revenue_usd'] as List?)?.map((e) => (e as num).toDouble()).toList()) ??
@@ -1861,7 +1907,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
               ),
               child: Row(
                 children: [
-                  const Text('⚡ وصول سريع:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF475569))),
+                  Text(AppLocale.tr('⚡ وصول سريع:', '⚡ Quick access:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF475569))),
                   const SizedBox(width: 12),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
@@ -1871,7 +1917,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                     icon: const Icon(Icons.grid_view_rounded, size: 16),
-                    label: const Text('لوحة الغرف وحالتها اللحظية', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    label: Text(AppLocale.tr('لوحة الغرف وحالتها اللحظية', 'Live room board'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                     onPressed: () => _switchToTarget('room_rack'),
                   ),
                   const SizedBox(width: 8),
@@ -1883,7 +1929,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                     icon: const Icon(Icons.book_online_rounded, size: 16),
-                    label: const Text('إدارة الحجوزات', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    label: Text(AppLocale.tr('إدارة الحجوزات', 'Manage bookings'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                     onPressed: () => _switchToTarget('bookings'),
                   ),
                   const SizedBox(width: 8),
@@ -1895,7 +1941,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                     icon: const Icon(Icons.receipt_long_rounded, size: 16),
-                    label: const Text('الفواتير والمدفوعات', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    label: Text(AppLocale.tr('الفواتير والمدفوعات', 'Invoices and payments'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                     onPressed: () => _switchToTarget('invoices'),
                   ),
                   const SizedBox(width: 8),
@@ -1907,7 +1953,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                     icon: const Icon(Icons.menu_book_rounded, size: 16),
-                    label: const Text('دفتر اليومية والصندوق', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    label: Text(AppLocale.tr('دفتر اليومية والصندوق', 'Daily journal and cash box'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                     onPressed: () => _switchToTarget('accounts'),
                   ),
                 ],
@@ -1917,25 +1963,25 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
             Row(
               children: [
                 _buildKpiCard(
-                  'الغرف المتاحة حالياً',
+                  AppLocale.tr('الغرف المتاحة حالياً', 'Rooms available now'),
                   '${rooms['available'] ?? 0}',
-                  'من إجمالي ${rooms['total'] ?? 0} غرفة',
+                  AppLocale.tr('من إجمالي ${rooms['total'] ?? 0} غرفة', 'Out of ${rooms['total'] ?? 0} rooms'),
                   Icons.hotel,
                   const Color(0xFF10B981),
               ),
               const SizedBox(width: 16),
               _buildKpiCard(
-                'الغرف المشغولة',
+                AppLocale.tr('الغرف المشغولة', 'Occupied rooms'),
                 '${rooms['occupied'] ?? 0}',
-                'نسبة الإشغال: $occupancyRate%',
+                AppLocale.tr('نسبة الإشغال: $occupancyRate%', 'Occupancy: $occupancyRate%'),
                 Icons.pie_chart,
                 const Color(0xFF1D4ED8),
               ),
               const SizedBox(width: 16),
               _buildKpiCard(
-                'حجوزات اليوم الجديدة',
+                AppLocale.tr('حجوزات اليوم الجديدة', 'Today\'s new bookings'),
                 '${todayStats['today_bookings'] ?? 0}',
-                'حركة الحجز الفندقي',
+                AppLocale.tr('حركة الحجز الفندقي', 'Booking activity'),
                 Icons.calendar_today_outlined,
                 const Color(0xFFD97706),
               ),
@@ -1954,16 +2000,16 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('إيرادات الفندق اليوم', style: TextStyle(color: Color(0xFF64748B), fontSize: 13, fontWeight: FontWeight.bold)),
+                          Text(AppLocale.tr('إيرادات الفندق اليوم', 'Today\'s hotel revenue'), style: TextStyle(color: Color(0xFF64748B), fontSize: 13, fontWeight: FontWeight.bold)),
                           Text('💰', style: TextStyle(fontSize: 18)),
                         ],
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        '🇸🇾 ${_formatNumber(todayStats['today_revenue_syp'] ?? 0)} ل.س',
+                        AppLocale.tr('🇸🇾 ${_formatNumber(todayStats['today_revenue_syp'] ?? 0)} ل.س', '🇸🇾 ${_formatNumber(todayStats['today_revenue_syp'] ?? 0)} SYP'),
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
                       ),
                       const SizedBox(height: 2),
@@ -1972,7 +2018,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
                       ),
                       const SizedBox(height: 4),
-                      const Text('المبالغ المحصلة فعلياً', style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                      Text(AppLocale.tr('المبالغ المحصلة فعلياً', 'Amounts actually collected'), style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
                     ],
                   ),
                 ),
@@ -2001,18 +2047,18 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Row(
+                          Row(
                             children: [
                               Text('📊', style: TextStyle(fontSize: 18)),
                               SizedBox(width: 8),
-                              Text('الإيرادات الشهرية (مفصولة بالعملتين)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                              Text(AppLocale.tr('الإيرادات الشهرية (مفصولة بالعملتين)', 'Monthly revenue (by currency)'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                             ],
                           ),
                           Row(
                             children: [
                               Container(width: 10, height: 10, decoration: const BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle)),
                               const SizedBox(width: 4),
-                              const Text('ل.س', style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
+                              Text(AppLocale.tr('ل.س', 'SYP'), style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
                               const SizedBox(width: 10),
                               Container(width: 10, height: 10, decoration: const BoxDecoration(color: Color(0xFF2563EB), shape: BoxShape.circle)),
                               const SizedBox(width: 4),
@@ -2049,11 +2095,11 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
                           Text('📈', style: TextStyle(fontSize: 18)),
                           SizedBox(width: 8),
-                          Text('حركة الحجوزات الشهرية', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                          Text(AppLocale.tr('حركة الحجوزات الشهرية', 'Monthly booking activity'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                         ],
                       ),
                       const SizedBox(height: 16),
@@ -2083,11 +2129,11 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      const Row(
+                      Row(
                         children: [
                           Text('🥧', style: TextStyle(fontSize: 18)),
                           SizedBox(width: 8),
-                          Text('نسبة إشغال الفندق', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                          Text(AppLocale.tr('نسبة إشغال الفندق', 'Hotel occupancy'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                         ],
                       ),
                       const SizedBox(height: 12),
@@ -2108,12 +2154,12 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(8)),
-                            child: Text('مشغول: ${rooms['occupied'] ?? 0}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8))),
+                            child: Text(AppLocale.tr('مشغول: ${rooms['occupied'] ?? 0}', 'Occupied: ${rooms['occupied'] ?? 0}'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8))),
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(color: const Color(0xFFECFDF5), borderRadius: BorderRadius.circular(8)),
-                            child: Text('متاح: ${rooms['available'] ?? 0}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF059669))),
+                            child: Text(AppLocale.tr('متاح: ${rooms['available'] ?? 0}', 'Available: ${rooms['available'] ?? 0}'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF059669))),
                           ),
                         ],
                       ),
@@ -2162,9 +2208,9 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('سجل المحذوفات والرقابة الإدارية', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFFB91C1C))),
+                              Text(AppLocale.tr('سجل المحذوفات والرقابة الإدارية', 'Deletions log and audit'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFFB91C1C))),
                               const SizedBox(height: 2),
-                              const Text('توثيق مباشر لجميع الفواتير والحجوزات التي تم حذفها مع أسباب الحذف والمسؤولين عنها.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                              Text(AppLocale.tr('توثيق مباشر لجميع الفواتير والحجوزات التي تم حذفها مع أسباب الحذف والمسؤولين عنها.', 'A direct record of all deleted invoices and bookings, with reasons and who deleted them.'), style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                             ],
                           ),
                         ],
@@ -2179,7 +2225,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                               border: Border.all(color: const Color(0xFFFCA5A5)),
                             ),
                             child: Text(
-                              'المحذوفات: ${deletionSummary['count'] ?? 0} حركة',
+                              AppLocale.tr('المحذوفات: ${deletionSummary['count'] ?? 0} حركة', 'Deletions: ${deletionSummary['count'] ?? 0} entries'),
                               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFFB91C1C)),
                             ),
                           ),
@@ -2192,7 +2238,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                               border: Border.all(color: const Color(0xFFE2E8F0)),
                             ),
                             child: Text(
-                              '🇸🇾 ${_formatNumber(deletionSummary['total_syp'] ?? 0)} ل.س  |  🇺🇸 \$${_formatNumber(deletionSummary['total_usd'] ?? 0)} USD',
+                              AppLocale.tr('🇸🇾 ${_formatNumber(deletionSummary['total_syp'] ?? 0)} ل.س  |  🇺🇸 \$${_formatNumber(deletionSummary['total_usd'] ?? 0)} USD', '🇸🇾 ${_formatNumber(deletionSummary['total_syp'] ?? 0)} SYP  |  🇺🇸 \$${_formatNumber(deletionSummary['total_usd'] ?? 0)} USD'),
                               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF1E293B)),
                             ),
                           ),
@@ -2206,7 +2252,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                             ),
                             onPressed: () => _switchToTarget('deletion_logs'),
                             icon: const Icon(Icons.arrow_forward, size: 16),
-                            label: const Text('عرض كامل السجل', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                            label: Text(AppLocale.tr('عرض كامل السجل', 'View full log'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                           ),
                         ],
                       ),
@@ -2215,10 +2261,10 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                 ),
                 const Divider(height: 1, color: Color(0xFFFEE2E2)),
                 if (recentDeletions.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.all(32),
                     child: Center(
-                      child: Text('لا توجد عمليات حذف مسجلة. جميع الحركات المحذوفة ستظهر هنا فور تنفيذها مع أسبابها الموثقة.', style: TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+                      child: Text(AppLocale.tr('لا توجد عمليات حذف مسجلة. جميع الحركات المحذوفة ستظهر هنا فور تنفيذها مع أسبابها الموثقة.', 'No deletions recorded. Every deleted entry will appear here with its documented reason.'), style: TextStyle(color: Color(0xFF64748B), fontSize: 13)),
                     ),
                   )
                 else
@@ -2226,15 +2272,15 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                     scrollDirection: Axis.horizontal,
                     child: DataTable(
                       headingRowColor: WidgetStateProperty.all(const Color(0xFFFFF1F2)),
-                      columns: const [
-                        DataColumn(label: Text('نوع الحركة', style: TextStyle(fontWeight: FontWeight.bold))),
-                        DataColumn(label: Text('رقم المرجع', style: TextStyle(fontWeight: FontWeight.bold))),
-                        DataColumn(label: Text('النزيل / الغرفة', style: TextStyle(fontWeight: FontWeight.bold))),
-                        DataColumn(label: Text('القيمة المحذوفة', style: TextStyle(fontWeight: FontWeight.bold))),
-                        DataColumn(label: Text('سبب الحذف الموثق', style: TextStyle(fontWeight: FontWeight.bold))),
-                        DataColumn(label: Text('الموظف المسؤول', style: TextStyle(fontWeight: FontWeight.bold))),
-                        DataColumn(label: Text('تاريخ وتوقيت الحذف', style: TextStyle(fontWeight: FontWeight.bold))),
-                        DataColumn(label: Text('معاينة النسخة', style: TextStyle(fontWeight: FontWeight.bold))),
+                      columns: [
+                        DataColumn(label: Text(AppLocale.tr('نوع الحركة', 'Entry type'), style: TextStyle(fontWeight: FontWeight.bold))),
+                        DataColumn(label: Text(AppLocale.tr('رقم المرجع', 'Reference no.'), style: TextStyle(fontWeight: FontWeight.bold))),
+                        DataColumn(label: Text(AppLocale.tr('النزيل / الغرفة', 'Guest / Room'), style: TextStyle(fontWeight: FontWeight.bold))),
+                        DataColumn(label: Text(AppLocale.tr('القيمة المحذوفة', 'Deleted amount'), style: TextStyle(fontWeight: FontWeight.bold))),
+                        DataColumn(label: Text(AppLocale.tr('سبب الحذف الموثق', 'Documented reason'), style: TextStyle(fontWeight: FontWeight.bold))),
+                        DataColumn(label: Text(AppLocale.tr('الموظف المسؤول', 'Responsible employee'), style: TextStyle(fontWeight: FontWeight.bold))),
+                        DataColumn(label: Text(AppLocale.tr('تاريخ وتوقيت الحذف', 'Deleted at'), style: TextStyle(fontWeight: FontWeight.bold))),
+                        DataColumn(label: Text(AppLocale.tr('معاينة النسخة', 'View copy'), style: TextStyle(fontWeight: FontWeight.bold))),
                       ],
                       rows: recentDeletions.map((log) {
                         final isInvoice = log['record_type'] == 'invoice';
@@ -2247,7 +2293,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                isInvoice ? 'فاتورة' : 'حجز نزيل',
+                                isInvoice ? AppLocale.tr('فاتورة', 'Invoice') : AppLocale.tr('حجز نزيل', 'Guest booking'),
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
@@ -2263,7 +2309,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                             children: [
                               Text(log['guest_name'] ?? '—', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
                               if ((log['room_number'] ?? '').toString().isNotEmpty)
-                                Text('غرفة ${log['room_number']}', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                                Text(AppLocale.tr('غرفة ${log['room_number']}', 'Room ${log['room_number']}'), style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
                             ],
                           )),
                           DataCell(Text(
@@ -2281,7 +2327,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                               child: Text(log['reason'] ?? '', style: const TextStyle(fontSize: 11, color: Color(0xFF7F1D1D))),
                             ),
                           ),
-                          DataCell(Text(log['user_name'] ?? 'مدير الفندق', style: const TextStyle(fontSize: 12))),
+                          DataCell(Text(log['user_name'] ?? AppLocale.tr('مدير الفندق', 'Hotel manager'), style: const TextStyle(fontSize: 12))),
                           DataCell(Text(log['deleted_at'] ?? '', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)))),
                           DataCell(
                             OutlinedButton(
@@ -2295,7 +2341,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                                   builder: (ctx) => SnapshotPreviewDialog(log: log),
                                 );
                               },
-                              child: const Text('معاينة', style: TextStyle(fontSize: 11)),
+                              child: Text(AppLocale.tr('معاينة', 'View'), style: TextStyle(fontSize: 11)),
                             ),
                           ),
                         ]);
@@ -2325,11 +2371,11 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('🇸🇾 محفظة الليرة السورية (SYP)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                          Text(AppLocale.tr('🇸🇾 محفظة الليرة السورية (SYP)', '🇸🇾 Syrian pound wallet (SYP)'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(color: const Color(0xFFECFDF5), borderRadius: BorderRadius.circular(6)),
-                            child: const Text('ل.س', style: TextStyle(color: Color(0xFF059669), fontWeight: FontWeight.bold, fontSize: 11)),
+                            child: Text(AppLocale.tr('ل.س', 'SYP'), style: TextStyle(color: Color(0xFF059669), fontWeight: FontWeight.bold, fontSize: 11)),
                           ),
                         ],
                       ),
@@ -2343,7 +2389,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('الوارد (دخل)', style: TextStyle(color: Color(0xFF065F46), fontSize: 11)),
+                                  Text(AppLocale.tr('الوارد (دخل)', 'Incoming'), style: TextStyle(color: Color(0xFF065F46), fontSize: 11)),
                                   const SizedBox(height: 4),
                                   Text('+${_formatNumber(sypWallet['income'] ?? 0)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF059669), fontSize: 14)),
                                 ],
@@ -2358,7 +2404,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('الصادر (مصروف)', style: TextStyle(color: Color(0xFF991B1B), fontSize: 11)),
+                                  Text(AppLocale.tr('الصادر (مصروف)', 'Outgoing (expense)'), style: TextStyle(color: Color(0xFF991B1B), fontSize: 11)),
                                   const SizedBox(height: 4),
                                   Text('-${_formatNumber(sypWallet['expense'] ?? 0)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFDC2626), fontSize: 14)),
                                 ],
@@ -2373,7 +2419,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('صافي الأرباح', style: TextStyle(color: Color(0xFF1E40AF), fontSize: 11)),
+                                  Text(AppLocale.tr('صافي الأرباح', 'Net profit'), style: TextStyle(color: Color(0xFF1E40AF), fontSize: 11)),
                                   const SizedBox(height: 4),
                                   Text(_formatNumber(sypWallet['profit'] ?? 0), style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF2563EB), fontSize: 14)),
                                 ],
@@ -2403,7 +2449,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('🇺🇸 محفظة الدولار الأمريكي (USD)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                          Text(AppLocale.tr('🇺🇸 محفظة الدولار الأمريكي (USD)', '🇺🇸 US dollar wallet (USD)'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(6)),
@@ -2421,7 +2467,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('الوارد (دخل)', style: TextStyle(color: Color(0xFF065F46), fontSize: 11)),
+                                  Text(AppLocale.tr('الوارد (دخل)', 'Incoming'), style: TextStyle(color: Color(0xFF065F46), fontSize: 11)),
                                   const SizedBox(height: 4),
                                   Text('+\$${_formatNumber(usdWallet['income'] ?? 0)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF059669), fontSize: 14)),
                                 ],
@@ -2436,7 +2482,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('الصادر (مصروف)', style: TextStyle(color: Color(0xFF991B1B), fontSize: 11)),
+                                  Text(AppLocale.tr('الصادر (مصروف)', 'Outgoing (expense)'), style: TextStyle(color: Color(0xFF991B1B), fontSize: 11)),
                                   const SizedBox(height: 4),
                                   Text('-\$${_formatNumber(usdWallet['expense'] ?? 0)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFDC2626), fontSize: 14)),
                                 ],
@@ -2451,7 +2497,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('صافي الأرباح', style: TextStyle(color: Color(0xFF1E40AF), fontSize: 11)),
+                                  Text(AppLocale.tr('صافي الأرباح', 'Net profit'), style: TextStyle(color: Color(0xFF1E40AF), fontSize: 11)),
                                   const SizedBox(height: 4),
                                   Text('\$${_formatNumber(usdWallet['profit'] ?? 0)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF2563EB), fontSize: 14)),
                                 ],
@@ -2488,17 +2534,17 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text('📑 أحدث الفواتير والمدفوعات', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                            Text(AppLocale.tr('📑 أحدث الفواتير والمدفوعات', '📑 Latest invoices and payments'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                             TextButton(
                               onPressed: () => _switchToTarget('invoices'),
-                              child: const Text('عرض الفواتير ⬅️', style: TextStyle(fontSize: 12)),
+                              child: Text(AppLocale.tr('عرض الفواتير ⬅️', 'View invoices ➡️'), style: TextStyle(fontSize: 12)),
                             ),
                           ],
                         ),
                       ),
                       const Divider(height: 1),
                       if (recentInvoices.isEmpty)
-                        const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('لا توجد فواتير مسجلة مؤخراً.')))
+                        Padding(padding: EdgeInsets.all(24), child: Center(child: Text(AppLocale.tr('لا توجد فواتير مسجلة مؤخراً.', 'No recent invoices.'))))
                       else
                         ListView.separated(
                           shrinkWrap: true,
@@ -2518,7 +2564,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                                 children: [
                                   Text('${_formatNumber(inv['total'])} ${inv['currency']}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                                   Text(
-                                    isPaid ? 'مسددة' : 'غير مسددة',
+                                    isPaid ? AppLocale.tr('مسددة', 'Paid') : AppLocale.tr('غير مسددة', 'Unpaid'),
                                     style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: isPaid ? const Color(0xFF059669) : const Color(0xFFDC2626)),
                                   ),
                                 ],
@@ -2548,17 +2594,17 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text('📢 شكاوى النزلاء الجديدة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                            Text(AppLocale.tr('📢 شكاوى النزلاء الجديدة', '📢 New guest complaints'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                             TextButton(
                               onPressed: () => _switchToTarget('complaints'),
-                              child: const Text('إدارة الشكاوى ⬅️', style: TextStyle(fontSize: 12)),
+                              child: Text(AppLocale.tr('إدارة الشكاوى ⬅️', 'Manage complaints ➡️'), style: TextStyle(fontSize: 12)),
                             ),
                           ],
                         ),
                       ),
                       const Divider(height: 1),
                       if (recentComplaints.isEmpty)
-                        const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('لا توجد شكاوى جديدة مسجلة حالياً.')))
+                        Padding(padding: EdgeInsets.all(24), child: Center(child: Text(AppLocale.tr('لا توجد شكاوى جديدة مسجلة حالياً.', 'No new complaints.'))))
                       else
                         ListView.separated(
                           shrinkWrap: true,
@@ -2569,12 +2615,12 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                             final comp = recentComplaints[i];
                             return ListTile(
                               dense: true,
-                              title: Text(comp['title'] ?? 'شكوى', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                              title: Text(comp['title'] ?? AppLocale.tr('شكوى', 'Complaint'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                               subtitle: Text(comp['message'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
                               trailing: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(6)),
-                                child: const Text('جديدة', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF92400E))),
+                                child: Text(AppLocale.tr('جديدة', 'New'), style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF92400E))),
                               ),
                             );
                           },
@@ -2602,38 +2648,38 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('📋 أحدث الحجوزات المسجلة بالفندق', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      Text(AppLocale.tr('📋 أحدث الحجوزات المسجلة بالفندق', '📋 Latest hotel bookings'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                       TextButton(
                         onPressed: () => _switchToTarget('bookings'),
-                        child: const Text('إدارة كل الحجوزات ⬅️', style: TextStyle(fontSize: 12)),
+                        child: Text(AppLocale.tr('إدارة كل الحجوزات ⬅️', 'Manage all bookings ➡️'), style: TextStyle(fontSize: 12)),
                       ),
                     ],
                   ),
                 ),
                 const Divider(height: 1),
                 if (recentBookings.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.all(32),
-                    child: Center(child: Text('لا توجد حجوزات مسجلة حديثاً.')),
+                    child: Center(child: Text(AppLocale.tr('لا توجد حجوزات مسجلة حديثاً.', 'No recent bookings.'))),
                   )
                 else
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: DataTable(
-                      columns: const [
-                        DataColumn(label: Text('رقم الحجز')),
-                        DataColumn(label: Text('النزيل')),
-                        DataColumn(label: Text('الغرفة')),
-                        DataColumn(label: Text('تاريخ الوصول')),
-                        DataColumn(label: Text('تاريخ المغادرة')),
-                        DataColumn(label: Text('المبلغ الإجمالي')),
-                        DataColumn(label: Text('الحالة')),
+                      columns: [
+                        DataColumn(label: Text(AppLocale.tr('رقم الحجز', 'Booking no.'))),
+                        DataColumn(label: Text(AppLocale.tr('النزيل', 'Guest'))),
+                        DataColumn(label: Text(AppLocale.tr('الغرفة', 'Room'))),
+                        DataColumn(label: Text(AppLocale.tr('تاريخ الوصول', 'Arrival date'))),
+                        DataColumn(label: Text(AppLocale.tr('تاريخ المغادرة', 'Departure date'))),
+                        DataColumn(label: Text(AppLocale.tr('المبلغ الإجمالي', 'Total amount'))),
+                        DataColumn(label: Text(AppLocale.tr('الحالة', 'Status'))),
                       ],
                       rows: recentBookings.map((b) {
                         return DataRow(cells: [
                           DataCell(Text('#${b['id']}')),
                           DataCell(Text(b['guest_name'] ?? '—')),
-                          DataCell(Text('غرفة ${b['room_number']}')),
+                          DataCell(Text(AppLocale.tr('غرفة ${b['room_number']}', 'Room ${b['room_number']}'))),
                           DataCell(Text(b['check_in'] ?? '')),
                           DataCell(Text(b['check_out'] ?? '')),
                           DataCell(Text('${_formatNumber(b['total_price'])} ${b['currency']}')),
@@ -2644,7 +2690,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              b['status'] == 'confirmed' ? 'مؤكد' : b['status'],
+                              b['status'] == 'confirmed' ? AppLocale.tr('مؤكد', 'Confirmed') : b['status'],
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
@@ -2723,7 +2769,7 @@ class NativePrintAndSaveService {
         if (lines.isNotEmpty) return lines;
       }
     } catch (_) {}
-    return ['طابعة النظام الافتراضية (Default Printer)', 'Microsoft Print to PDF'];
+    return [AppLocale.tr('طابعة النظام الافتراضية (Default Printer)', 'System default printer (Default Printer)'), 'Microsoft Print to PDF'];
   }
 
   /// Find available browser executable (Edge or Chrome on Windows)
@@ -2743,15 +2789,16 @@ class NativePrintAndSaveService {
   /// Open Native Windows Save File Dialog via PowerShell
   static Future<String?> showSaveFileDialog({
     required String defaultFileName,
-    String filter = 'ملفات PDF (*.pdf)|*.pdf|ملفات HTML (*.html)|*.html|جميع الملفات (*.*)|*.*',
+    String? filter,
   }) async {
     try {
+      final dialogFilter = filter ?? AppLocale.tr('ملفات PDF (*.pdf)|*.pdf|ملفات HTML (*.html)|*.html|جميع الملفات (*.*)|*.*', 'PDF files (*.pdf)|*.pdf|HTML files (*.html)|*.html|All files (*.*)|*.*');
       final safeDefaultName = defaultFileName.replaceAll('"', '').replaceAll("'", '');
       final psScript = '''
 [System.Reflection.Assembly]::LoadWithPartialName("System.Windows.Forms") | Out-Null
 \$d = New-Object System.Windows.Forms.SaveFileDialog
 \$d.Title = "اختر مكان حفظ الملف"
-\$d.Filter = "$filter"
+\$d.Filter = "$dialogFilter"
 \$d.FileName = "$safeDefaultName"
 \$d.AddExtension = \$true
 \$d.DefaultExt = "pdf"
@@ -3351,14 +3398,14 @@ class _PrinterOptionsDialogState extends State<PrinterOptionsDialog> {
       if (mounted) {
         setState(() {
           _printers = list;
-          _selectedPrinter = list.isNotEmpty ? list.first : 'طابعة النظام الافتراضية';
+          _selectedPrinter = list.isNotEmpty ? list.first : AppLocale.tr('طابعة النظام الافتراضية', 'System default printer');
           _isLoadingPrinters = false;
         });
       }
     } catch (_) {
       if (mounted) {
         setState(() {
-          _printers = ['طابعة النظام الافتراضية (Default Printer)', 'Microsoft Print to PDF'];
+          _printers = [AppLocale.tr('طابعة النظام الافتراضية (Default Printer)', 'System default printer (Default Printer)'), 'Microsoft Print to PDF'];
           _selectedPrinter = _printers.first;
           _isLoadingPrinters = false;
         });
@@ -3373,7 +3420,7 @@ class _PrinterOptionsDialogState extends State<PrinterOptionsDialog> {
     } catch (e) {
       AppState.showGlobalErrorDialog(
         title: 'تنبيه أثناء إرسال أمر الطباعة',
-        message: 'حدث خطأ أثناء تشغيل نافذة الطباعة: $e',
+        message: AppLocale.tr('حدث خطأ أثناء تشغيل نافذة الطباعة: $e', 'An error occurred while opening the print window: $e'),
       );
     }
   }
@@ -3383,7 +3430,7 @@ class _PrinterOptionsDialogState extends State<PrinterOptionsDialog> {
       setState(() => _isSaving = true);
       final chosenPath = await NativePrintAndSaveService.showSaveFileDialog(
         defaultFileName: widget.defaultFileName,
-        filter: 'ملف PDF (*.pdf)|*.pdf|ملف HTML (*.html)|*.html',
+        filter: AppLocale.tr('ملف PDF (*.pdf)|*.pdf|ملف HTML (*.html)|*.html', 'PDF file (*.pdf)|*.pdf|HTML file (*.html)|*.html'),
       );
 
       if (chosenPath != null && chosenPath.isNotEmpty) {
@@ -3392,12 +3439,12 @@ class _PrinterOptionsDialogState extends State<PrinterOptionsDialog> {
           if (success) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('✓ تم حفظ المستند بنجاح في:\n$chosenPath'),
+                content: Text(AppLocale.tr('✓ تم حفظ المستند بنجاح في:\n$chosenPath', '✓ Document saved to:\n$chosenPath')),
                 backgroundColor: const Color(0xFF059669),
                 duration: const Duration(seconds: 6),
                 persist: false,
                 action: SnackBarAction(
-                  label: '📂 فتح الملف',
+                  label: AppLocale.tr('📂 فتح الملف', '📂 Open file'),
                   textColor: Colors.white,
                   onPressed: () => NativePrintAndSaveService.openFile(chosenPath),
                 ),
@@ -3406,7 +3453,7 @@ class _PrinterOptionsDialogState extends State<PrinterOptionsDialog> {
             Navigator.pop(context);
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('تعذر حفظ الملف، يرجى التحقق من أذونات المجلد.'), backgroundColor: Color(0xFFDC2626)),
+              SnackBar(content: Text(AppLocale.tr('تعذر حفظ الملف، يرجى التحقق من أذونات المجلد.', 'Could not save the file, check the folder permissions.')), backgroundColor: Color(0xFFDC2626)),
             );
           }
         }
@@ -3414,7 +3461,7 @@ class _PrinterOptionsDialogState extends State<PrinterOptionsDialog> {
     } catch (e) {
       AppState.showGlobalErrorDialog(
         title: 'تنبيه أثناء حفظ الملف',
-        message: 'حدث خطأ أثناء حفظ الملف: $e',
+        message: AppLocale.tr('حدث خطأ أثناء حفظ الملف: $e', 'Error while saving the file: $e'),
       );
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -3424,7 +3471,7 @@ class _PrinterOptionsDialogState extends State<PrinterOptionsDialog> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLocale.direction,
       child: AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
@@ -3454,12 +3501,12 @@ class _PrinterOptionsDialogState extends State<PrinterOptionsDialog> {
                   border: Border.all(color: const Color(0xFFCBD5E1)),
                 ),
                 child: Row(
-                  children: const [
+                  children: [
                     Icon(Icons.info_outline, size: 18, color: Color(0xFF1D4ED8)),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'عند الضغط على "طباعة الآن" ستظهر نافذة خيارات وإعدادات الطابعات المتصلة بالجهاز كما في الموقع تماماً.',
+                        AppLocale.tr('عند الضغط على "طباعة الآن" ستظهر نافذة خيارات وإعدادات الطابعات المتصلة بالجهاز كما في الموقع تماماً.', 'When you press "Print now", the options and settings window of the connected printers will appear, just like on the website.'),
                         style: TextStyle(fontSize: 11, color: Color(0xFF334155), height: 1.4),
                       ),
                     ),
@@ -3471,11 +3518,11 @@ class _PrinterOptionsDialogState extends State<PrinterOptionsDialog> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('الطابعات المتصلة بالجهاز حالياً:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF334155))),
+                  Text(AppLocale.tr('الطابعات المتصلة بالجهاز حالياً:', 'Printers currently connected:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF334155))),
                   TextButton.icon(
                     onPressed: _detectPrinters,
                     icon: const Icon(Icons.refresh, size: 14),
-                    label: const Text('تحديث القائمة', style: TextStyle(fontSize: 11)),
+                    label: Text(AppLocale.tr('تحديث القائمة', 'Refresh list'), style: TextStyle(fontSize: 11)),
                   ),
                 ],
               ),
@@ -3497,7 +3544,7 @@ class _PrinterOptionsDialogState extends State<PrinterOptionsDialog> {
               const SizedBox(height: 16),
 
               if (widget.documentType == 'invoice') ...[
-                const Text('نمط وتنسيق الورقة:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF334155))),
+                Text(AppLocale.tr('نمط وتنسيق الورقة:', 'Paper style and layout:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF334155))),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -3515,7 +3562,7 @@ class _PrinterOptionsDialogState extends State<PrinterOptionsDialog> {
                             children: [
                               Icon(_format == 'thermal' ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: const Color(0xFF1D4ED8), size: 16),
                               const SizedBox(width: 6),
-                              const Text('🧾 حراري 80mm', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              Text(AppLocale.tr('🧾 حراري 80mm', '🧾 80mm thermal'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                             ],
                           ),
                         ),
@@ -3536,7 +3583,7 @@ class _PrinterOptionsDialogState extends State<PrinterOptionsDialog> {
                             children: [
                               Icon(_format == 'a4' ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: const Color(0xFF1D4ED8), size: 16),
                               const SizedBox(width: 6),
-                              const Text('📄 ورقة A4 قياسية', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              Text(AppLocale.tr('📄 ورقة A4 قياسية', '📄 Standard A4 paper'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                             ],
                           ),
                         ),
@@ -3549,7 +3596,7 @@ class _PrinterOptionsDialogState extends State<PrinterOptionsDialog> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               foregroundColor: const Color(0xFF0F172A),
@@ -3558,7 +3605,7 @@ class _PrinterOptionsDialogState extends State<PrinterOptionsDialog> {
             ),
             onPressed: _isSaving ? null : _savePdf,
             icon: _isSaving ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save_alt, size: 16),
-            label: const Text('💾 اختيار مكان الحفظ وحفظ PDF', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+            label: Text(AppLocale.tr('💾 اختيار مكان الحفظ وحفظ PDF', '💾 Choose location and save PDF'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
           ),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
@@ -3569,7 +3616,7 @@ class _PrinterOptionsDialogState extends State<PrinterOptionsDialog> {
             ),
             onPressed: _printNow,
             icon: const Icon(Icons.print, size: 16),
-            label: const Text('🖨️ طباعة الآن (نافذة الطابعات)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+            label: Text(AppLocale.tr('🖨️ طباعة الآن (نافذة الطابعات)', '🖨️ Print now (printer window)'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
           ),
         ],
       ),
@@ -3861,7 +3908,7 @@ class _NotificationsCenterDialogState extends State<NotificationsCenterDialog> {
             n['is_read'] = true;
           }
         });
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديد كافة الإشعارات كمقروءة.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocale.tr('تم تحديد كافة الإشعارات كمقروءة.', 'All notifications were marked as read.'))));
       }
     } catch (_) {}
   }
@@ -3924,7 +3971,7 @@ class _NotificationsCenterDialogState extends State<NotificationsCenterDialog> {
     final isOwner = AppState.isReadOnlyOwner();
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLocale.direction,
       child: Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
@@ -3958,7 +4005,7 @@ class _NotificationsCenterDialogState extends State<NotificationsCenterDialog> {
                           children: [
                             Row(
                               children: [
-                                const Text('مركز الإشعارات والتنبيهات الفندقية', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                                Text(AppLocale.tr('مركز الإشعارات والتنبيهات الفندقية', 'Hotel notification center'), style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
                                 const SizedBox(width: 8),
                                 if (_unreadCount > 0)
                                   Container(
@@ -4028,7 +4075,7 @@ class _NotificationsCenterDialogState extends State<NotificationsCenterDialog> {
                       TextButton.icon(
                         onPressed: _markAllRead,
                         icon: const Icon(Icons.done_all, size: 16, color: Color(0xFF1D4ED8)),
-                        label: const Text('تحديد الكل كمقروء', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8))),
+                        label: Text(AppLocale.tr('تحديد الكل كمقروء', 'Mark all as read'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8))),
                       ),
                   ],
                 ),
@@ -4042,10 +4089,10 @@ class _NotificationsCenterDialogState extends State<NotificationsCenterDialog> {
                         ? Center(
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
-                              children: const [
+                              children: [
                                 Icon(Icons.notifications_none, size: 48, color: Color(0xFFCBD5E1)),
                                 SizedBox(height: 12),
-                                Text('لا توجد إشعارات مسجلة ضمن هذا التصنيف', style: TextStyle(color: Color(0xFF64748B), fontSize: 14)),
+                                Text(AppLocale.tr('لا توجد إشعارات مسجلة ضمن هذا التصنيف', 'No notifications in this category'), style: TextStyle(color: Color(0xFF64748B), fontSize: 14)),
                               ],
                             ),
                           )
@@ -4106,7 +4153,7 @@ class _NotificationsCenterDialogState extends State<NotificationsCenterDialog> {
                                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                                 children: [
                                                   Text(
-                                                    notif['title'] ?? 'إشعار فندقي',
+                                                    notif['title'] ?? AppLocale.tr('إشعار فندقي', 'Hotel notification'),
                                                     style: TextStyle(
                                                       fontWeight: isRead ? FontWeight.bold : FontWeight.w900,
                                                       fontSize: 13,
@@ -4142,8 +4189,8 @@ class _NotificationsCenterDialogState extends State<NotificationsCenterDialog> {
                                               if (notif['link'] != null) ...[
                                                 const SizedBox(height: 6),
                                                 Row(
-                                                  children: const [
-                                                    Text('انقر هنا للمعاينة والانتقال للقسم مباشرة', style: TextStyle(fontSize: 11, color: Color(0xFF1D4ED8), fontWeight: FontWeight.bold)),
+                                                  children: [
+                                                    Text(AppLocale.tr('انقر هنا للمعاينة والانتقال للقسم مباشرة', 'Click to view and go to the section'), style: TextStyle(fontSize: 11, color: Color(0xFF1D4ED8), fontWeight: FontWeight.bold)),
                                                     SizedBox(width: 4),
                                                     Icon(Icons.arrow_back, size: 12, color: Color(0xFF1D4ED8)),
                                                   ],
@@ -4200,12 +4247,12 @@ class _BroadcastNotificationDialogState extends State<BroadcastNotificationDialo
   bool _isSending = false;
 
   final List<Map<String, String>> _targets = [
-    {'id': 'everyone', 'label': '👥 الجميع (كافة الموظفين، المدراء، والنزلاء)'},
-    {'id': 'staff', 'label': '👔 جميع موظفي الفندق والإدارة'},
-    {'id': 'reception', 'label': '🛎️ قسم الاستقبال والتسكين فقط'},
-    {'id': 'cleaner', 'label': '🧹 قسم النظافة والتدبير الفندقي فقط'},
-    {'id': 'maintenance', 'label': '🔧 قسم الصيانة والدعم الفني فقط'},
-    {'id': 'guest', 'label': '🧳 النزلاء المقيمون فقط'},
+    {'id': 'everyone', 'label': AppLocale.tr('👥 الجميع (كافة الموظفين، المدراء، والنزلاء)', '👥 Everyone (all staff, managers and guests)')},
+    {'id': 'staff', 'label': AppLocale.tr('👔 جميع موظفي الفندق والإدارة', '👔 All hotel staff and management')},
+    {'id': 'reception', 'label': AppLocale.tr('🛎️ قسم الاستقبال والتسكين فقط', '🛎️ Reception only')},
+    {'id': 'cleaner', 'label': AppLocale.tr('🧹 قسم النظافة والتدبير الفندقي فقط', '🧹 Housekeeping only')},
+    {'id': 'maintenance', 'label': AppLocale.tr('🔧 قسم الصيانة والدعم الفني فقط', '🔧 Maintenance and technical support only')},
+    {'id': 'guest', 'label': AppLocale.tr('🧳 النزلاء المقيمون فقط', '🧳 Staying guests only')},
   ];
 
   final List<String> _icons = ['📢', '⚠️', '🏨', '🛎️', '🧹', '🔧', '💵', '🎉', 'ℹ️'];
@@ -4221,7 +4268,7 @@ class _BroadcastNotificationDialogState extends State<BroadcastNotificationDialo
     final title = _titleCtrl.text.trim();
     final message = _messageCtrl.text.trim();
     if (title.isEmpty || message.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('يرجى ملء عنوان ونص الإشعار.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocale.tr('يرجى ملء عنوان ونص الإشعار.', 'Please fill in the notification title and text.'))));
       return;
     }
 
@@ -4241,17 +4288,17 @@ class _BroadcastNotificationDialogState extends State<BroadcastNotificationDialo
       final body = jsonDecode(res.body);
       if (res.statusCode == 200 && body['status'] == 'success') {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(body['message'] ?? 'تم إرسال الإشعار بنجاح.'), backgroundColor: const Color(0xFF059669)),
+          SnackBar(content: Text(body['message'] ?? AppLocale.tr('تم إرسال الإشعار بنجاح.', 'Notification sent successfully.')), backgroundColor: const Color(0xFF059669)),
         );
         widget.onSent();
         Navigator.pop(context);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(body['message'] ?? 'تعذر إرسال الإشعار.'), backgroundColor: const Color(0xFFDC2626)),
+          SnackBar(content: Text(body['message'] ?? AppLocale.tr('تعذر إرسال الإشعار.', 'Could not send the notification.')), backgroundColor: const Color(0xFFDC2626)),
         );
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('خطأ بالاتصال: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocale.tr('خطأ بالاتصال: $e', 'Connection error: $e'))));
     }
     if (mounted) setState(() => _isSending = false);
   }
@@ -4259,14 +4306,14 @@ class _BroadcastNotificationDialogState extends State<BroadcastNotificationDialo
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLocale.direction,
       child: AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
-          children: const [
+          children: [
             Icon(Icons.campaign, color: Color(0xFF1D4ED8)),
             SizedBox(width: 8),
-            Text('📢 إرسال إشعار / تعميم للجميع', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text(AppLocale.tr('📢 إرسال إشعار / تعميم للجميع', '📢 Send a notification / announcement'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           ],
         ),
         content: SizedBox(
@@ -4276,7 +4323,7 @@ class _BroadcastNotificationDialogState extends State<BroadcastNotificationDialo
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('الفئة المستهدفة بالإشعار:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF334155))),
+                Text(AppLocale.tr('الفئة المستهدفة بالإشعار:', 'Target audience:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF334155))),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
                   initialValue: _target,
@@ -4289,7 +4336,7 @@ class _BroadcastNotificationDialogState extends State<BroadcastNotificationDialo
                 ),
                 const SizedBox(height: 14),
 
-                const Text('أيقونة الإشعار:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF334155))),
+                Text(AppLocale.tr('أيقونة الإشعار:', 'Notification icon:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF334155))),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
@@ -4312,25 +4359,25 @@ class _BroadcastNotificationDialogState extends State<BroadcastNotificationDialo
                 ),
                 const SizedBox(height: 14),
 
-                const Text('عنوان الإشعار:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF334155))),
+                Text(AppLocale.tr('عنوان الإشعار:', 'Notification title:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF334155))),
                 const SizedBox(height: 6),
                 TextField(
                   controller: _titleCtrl,
                   decoration: InputDecoration(
-                    hintText: 'مثال: تنبيه هام لجميع موظفي الاستقبال / موعد الصيانة...',
+                    hintText: AppLocale.tr('مثال: تنبيه هام لجميع موظفي الاستقبال / موعد الصيانة...', 'Example: important notice to all reception staff / maintenance time...'),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   ),
                 ),
                 const SizedBox(height: 14),
 
-                const Text('نص الإشعار والتفاصيل:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF334155))),
+                Text(AppLocale.tr('نص الإشعار والتفاصيل:', 'Notification text and details:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF334155))),
                 const SizedBox(height: 6),
                 TextField(
                   controller: _messageCtrl,
                   maxLines: 4,
                   decoration: InputDecoration(
-                    hintText: 'اكتب تفاصيل التنبيه أو التعليمات هنا...',
+                    hintText: AppLocale.tr('اكتب تفاصيل التنبيه أو التعليمات هنا...', 'Write the notice or instructions here...'),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   ),
@@ -4340,7 +4387,7 @@ class _BroadcastNotificationDialogState extends State<BroadcastNotificationDialo
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF1D4ED8),
@@ -4350,7 +4397,7 @@ class _BroadcastNotificationDialogState extends State<BroadcastNotificationDialo
             ),
             onPressed: _isSending ? null : _send,
             icon: _isSending ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.send, size: 16),
-            label: const Text('إرسال وتعميم الإشعار', style: TextStyle(fontWeight: FontWeight.bold)),
+            label: Text(AppLocale.tr('إرسال وتعميم الإشعار', 'Send notification'), style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -4387,11 +4434,11 @@ class _SubscriptionDetailsDialogState extends State<SubscriptionDetailsDialog> {
     final isExpired = sub['is_expired'] == true;
     final isExpiringSoon = sub['is_expiring_soon'] == true;
     final remainingDays = (sub['remaining_days'] is num) ? (sub['remaining_days'] as num).toInt() : 0;
-    final planName = sub['plan_name'] ?? 'الباقة القياسية';
-    final statusLabel = sub['status_label'] ?? (isExpired ? 'منتهي' : 'نشط');
+    final planName = sub['plan_name'] ?? AppLocale.tr('الباقة القياسية', 'Standard plan');
+    final statusLabel = sub['status_label'] ?? (isExpired ? AppLocale.tr('منتهي', 'Expired') : AppLocale.tr('نشط', 'Active'));
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLocale.direction,
       child: Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
@@ -4421,12 +4468,12 @@ class _SubscriptionDetailsDialogState extends State<SubscriptionDetailsDialog> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'ترخيص واشتراك فندقك في النظام',
+                          Text(
+                            AppLocale.tr('ترخيص واشتراك فندقك في النظام', 'Your hotel\'s license and subscription'),
                             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
                           ),
                           Text(
-                            'الفندق: ${hotel['name'] ?? ''} • رقم المنشأة: #${hotel['id'] ?? ''}',
+                            AppLocale.tr('الفندق: ${hotel['name'] ?? ''} • رقم المنشأة: #${hotel['id'] ?? ''}', 'Hotel: ${hotel['name'] ?? ''} • Property no.: #${hotel['id'] ?? ''}'),
                             style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                           ),
                         ],
@@ -4457,12 +4504,12 @@ class _SubscriptionDetailsDialogState extends State<SubscriptionDetailsDialog> {
                             border: Border.all(color: const Color(0xFFFCA5A5)),
                           ),
                           child: Row(
-                            children: const [
+                            children: [
                               Icon(Icons.error_outline, color: Color(0xFFDC2626), size: 24),
                               SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  'تحذير: انتهت صلاحية اشتراك فندقكم! يرجى تجديد الاشتراك فوراً أو التواصل مع الدعم الفني لاستمرار مزامنة البيانات.',
+                                  AppLocale.tr('تحذير: انتهت صلاحية اشتراك فندقكم! يرجى تجديد الاشتراك فوراً أو التواصل مع الدعم الفني لاستمرار مزامنة البيانات.', 'Warning: your hotel\'s subscription has expired! Please renew now or contact support to keep data syncing.'),
                                   style: TextStyle(color: Color(0xFF991B1B), fontWeight: FontWeight.bold, fontSize: 13),
                                 ),
                               ),
@@ -4484,7 +4531,7 @@ class _SubscriptionDetailsDialogState extends State<SubscriptionDetailsDialog> {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  'تنبيه: اشتراككم قارب على الانتهاء! متبقي $remainingDays يوماً فقط. يرجى تجديد الاشتراك لضمان عدم انقطاع الخدمة.',
+                                  AppLocale.tr('تنبيه: اشتراككم قارب على الانتهاء! متبقي $remainingDays يوماً فقط. يرجى تجديد الاشتراك لضمان عدم انقطاع الخدمة.', 'Notice: your subscription is about to expire! Only $remainingDays days left. Please renew to avoid interruption.'),
                                   style: const TextStyle(color: Color(0xFF92400E), fontWeight: FontWeight.bold, fontSize: 13),
                                 ),
                               ),
@@ -4545,10 +4592,10 @@ class _SubscriptionDetailsDialogState extends State<SubscriptionDetailsDialog> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceAround,
                               children: [
-                                _statItem('الأيام المتبقية', isExpired ? '0 يوم' : '$remainingDays يوم', Icons.calendar_today_rounded),
-                                _statItem('تاريخ البداية', sub['start_date'] ?? 'غير محدد', Icons.play_circle_outline),
-                                _statItem('تاريخ الانتهاء', sub['end_date'] ?? 'غير محدد', Icons.event_busy_rounded),
-                                _statItem('سعة الغرف', sub['max_rooms'] != null && sub['max_rooms'] > 0 ? '${sub['max_rooms']} غرفة' : 'غير محدود', Icons.hotel_rounded),
+                                _statItem(AppLocale.tr('الأيام المتبقية', 'Days remaining'), isExpired ? AppLocale.tr('0 يوم', '0 days') : AppLocale.tr('$remainingDays يوم', '$remainingDays days'), Icons.calendar_today_rounded),
+                                _statItem(AppLocale.tr('تاريخ البداية', 'Start date'), sub['start_date'] ?? AppLocale.tr('غير محدد', 'Not set'), Icons.play_circle_outline),
+                                _statItem(AppLocale.tr('تاريخ الانتهاء', 'End date'), sub['end_date'] ?? AppLocale.tr('غير محدد', 'Not set'), Icons.event_busy_rounded),
+                                _statItem(AppLocale.tr('سعة الغرف', 'Room capacity'), sub['max_rooms'] != null && sub['max_rooms'] > 0 ? AppLocale.tr('${sub['max_rooms']} غرفة', '${sub['max_rooms']} rooms') : AppLocale.tr('غير محدود', 'Unlimited'), Icons.hotel_rounded),
                               ],
                             ),
                           ],
@@ -4557,8 +4604,8 @@ class _SubscriptionDetailsDialogState extends State<SubscriptionDetailsDialog> {
                       const SizedBox(height: 24),
 
                       // Available Plans for Upgrades
-                      const Text(
-                        'الباقات والخطط المتاحة في النظام:',
+                      Text(
+                        AppLocale.tr('الباقات والخطط المتاحة في النظام:', 'Available plans:'),
                         style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
                       ),
                       const SizedBox(height: 12),
@@ -4596,18 +4643,18 @@ class _SubscriptionDetailsDialogState extends State<SubscriptionDetailsDialog> {
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                         decoration: BoxDecoration(color: const Color(0xFF1D4ED8), borderRadius: BorderRadius.circular(6)),
-                                        child: const Text('باقتك الحالية', style: TextStyle(color: Colors.white, fontSize: 10)),
+                                        child: Text(AppLocale.tr('باقتك الحالية', 'Your current plan'), style: TextStyle(color: Colors.white, fontSize: 10)),
                                       ),
                                   ],
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  '${p['price']} ${p['currency'] ?? "USD"} / ${p['billing_interval'] == "yearly" ? "سنوياً" : "شهرياً"}',
+                                  '${p['price']} ${p['currency'] ?? "USD"} / ${p['billing_interval'] == "yearly" ? AppLocale.tr("سنوياً", "Yearly") : AppLocale.tr("شهرياً", "Monthly")}',
                                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  '🚪 السعة: ${p['max_rooms'] != null && p['max_rooms'] > 0 ? "${p['max_rooms']} غرفة" : "غرف غير محدودة"}',
+                                  AppLocale.tr('🚪 السعة: ${p['max_rooms'] != null && p['max_rooms'] > 0 ? "${p['max_rooms']} غرفة" : "غرف غير محدودة"}', '🚪 Capacity: ${p['max_rooms'] != null && p['max_rooms'] > 0 ? "${p['max_rooms']} rooms" : "unlimited rooms"}'),
                                   style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
                                 ),
                                 const SizedBox(height: 4),
@@ -4638,7 +4685,7 @@ class _SubscriptionDetailsDialogState extends State<SubscriptionDetailsDialog> {
                       if (mounted) setState(() => _isLoading = false);
                     },
                     icon: _isLoading ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.refresh, size: 16),
-                    label: const Text('تحديث بيانات الترخيص'),
+                    label: Text(AppLocale.tr('تحديث بيانات الترخيص', 'Refresh license data')),
                   ),
                   Row(
                     children: [
@@ -4657,12 +4704,12 @@ class _SubscriptionDetailsDialogState extends State<SubscriptionDetailsDialog> {
                           );
                         },
                         icon: const Icon(Icons.support_agent_rounded, size: 18),
-                        label: const Text('طلب تجديد أو ترقية الاشتراك (تذكرة دعم)'),
+                        label: Text(AppLocale.tr('طلب تجديد أو ترقية الاشتراك (تذكرة دعم)', 'Request renewal or upgrade (support ticket)')),
                       ),
                       const SizedBox(width: 8),
                       TextButton(
                         onPressed: () => Navigator.pop(context),
-                        child: const Text('إغلاق'),
+                        child: Text(AppLocale.tr('إغلاق', 'Close')),
                       ),
                     ],
                   ),
@@ -4741,7 +4788,7 @@ class _SupportCenterDialogState extends State<SupportCenterDialog> {
     final sub = _subjectCtrl.text.trim();
     final msg = _messageCtrl.text.trim();
     if (sub.isEmpty || msg.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('يرجى كتابة عنوان التذكرة وتفاصيل الرسالة.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocale.tr('يرجى كتابة عنوان التذكرة وتفاصيل الرسالة.', 'Please enter the ticket title and message.'))));
       return;
     }
 
@@ -4770,19 +4817,19 @@ class _SupportCenterDialogState extends State<SupportCenterDialog> {
         _fetchTickets();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(body['message'] ?? 'تم إرسال التذكرة بنجاح!'),
+            content: Text(body['message'] ?? AppLocale.tr('تم إرسال التذكرة بنجاح!', 'Ticket sent successfully!')),
             backgroundColor: Colors.green,
           ));
         }
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(body['message'] ?? 'فشل إرسال التذكرة.'),
+          content: Text(body['message'] ?? AppLocale.tr('فشل إرسال التذكرة.', 'Failed to send the ticket.')),
           backgroundColor: Colors.red,
         ));
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('خطأ في الاتصال بالخادم.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocale.tr('خطأ في الاتصال بالخادم.', 'Could not connect to the server.'))));
       }
     }
     if (mounted) setState(() => _isSubmitting = false);
@@ -4798,7 +4845,7 @@ class _SupportCenterDialogState extends State<SupportCenterDialog> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLocale.direction,
       child: Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
@@ -4827,13 +4874,13 @@ class _SupportCenterDialogState extends State<SupportCenterDialog> {
                       const SizedBox(width: 14),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
+                        children: [
                           Text(
-                            'مركز الدعم الفني وتذاكر المساعدة 🎧',
+                            AppLocale.tr('مركز الدعم الفني وتذاكر المساعدة 🎧', 'Support center and help tickets 🎧'),
                             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
                           ),
                           Text(
-                            'تواصل مباشر مع فريق إدارة النظام، الفوترة، والتطوير البرمجي',
+                            AppLocale.tr('تواصل مباشر مع فريق إدارة النظام، الفوترة، والتطوير البرمجي', 'Contact the system, billing and development team directly'),
                             style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                           ),
                         ],
@@ -4851,7 +4898,7 @@ class _SupportCenterDialogState extends State<SupportCenterDialog> {
                         ),
                         onPressed: () => setState(() => _isCreating = !_isCreating),
                         icon: Icon(_isCreating ? Icons.list_rounded : Icons.add_rounded, size: 18),
-                        label: Text(_isCreating ? 'عرض التذاكر السابقة' : 'فتح تذكرة جديدة'),
+                        label: Text(_isCreating ? AppLocale.tr('عرض التذاكر السابقة', 'View previous tickets') : AppLocale.tr('فتح تذكرة جديدة', 'Open a new ticket')),
                       ),
                       const SizedBox(width: 8),
                       IconButton(
@@ -4887,13 +4934,13 @@ class _SupportCenterDialogState extends State<SupportCenterDialog> {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: const Color(0xFFBFDBFE)),
             ),
-            child: const Row(
+            child: Row(
               children: [
                 Icon(Icons.info_outline, color: Color(0xFF1D4ED8), size: 20),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'قم بتعبئة النموذج وسيقوم فريق الدعم الفني بالرد المباشر عليك عبر النظام.',
+                    AppLocale.tr('قم بتعبئة النموذج وسيقوم فريق الدعم الفني بالرد المباشر عليك عبر النظام.', 'Fill in the form and the support team will reply to you in the system.'),
                     style: TextStyle(color: Color(0xFF1E40AF), fontSize: 12),
                   ),
                 ),
@@ -4906,16 +4953,16 @@ class _SupportCenterDialogState extends State<SupportCenterDialog> {
                 child: DropdownButtonFormField<String>(
                   value: _department,
                   decoration: InputDecoration(
-                    labelText: 'القسم المعني',
+                    labelText: AppLocale.tr('القسم المعني', 'Department'),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   ),
-                  items: const [
-                    DropdownMenuItem(value: 'technical', child: Text('🛠️ الدعم الفني والتقني')),
-                    DropdownMenuItem(value: 'billing', child: Text('💳 الاشتراكات والفوترة')),
-                    DropdownMenuItem(value: 'sales', child: Text('💼 المبيعات والتراخيص')),
-                    DropdownMenuItem(value: 'feature_request', child: Text('💡 اقتراحات وميزات مطلوبة')),
-                    DropdownMenuItem(value: 'general', child: Text('❓ استفسار عام')),
+                  items: [
+                    DropdownMenuItem(value: 'technical', child: Text(AppLocale.tr('🛠️ الدعم الفني والتقني', '🛠️ Technical support'))),
+                    DropdownMenuItem(value: 'billing', child: Text(AppLocale.tr('💳 الاشتراكات والفوترة', '💳 Subscriptions and billing'))),
+                    DropdownMenuItem(value: 'sales', child: Text(AppLocale.tr('💼 المبيعات والتراخيص', '💼 Sales and licensing'))),
+                    DropdownMenuItem(value: 'feature_request', child: Text(AppLocale.tr('💡 اقتراحات وميزات مطلوبة', '💡 Suggestions and feature requests'))),
+                    DropdownMenuItem(value: 'general', child: Text(AppLocale.tr('❓ استفسار عام', '❓ General question'))),
                   ],
                   onChanged: (val) => setState(() => _department = val ?? 'technical'),
                 ),
@@ -4925,15 +4972,15 @@ class _SupportCenterDialogState extends State<SupportCenterDialog> {
                 child: DropdownButtonFormField<String>(
                   value: _priority,
                   decoration: InputDecoration(
-                    labelText: 'الأولوية والأهمية',
+                    labelText: AppLocale.tr('الأولوية والأهمية', 'Priority'),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   ),
-                  items: const [
-                    DropdownMenuItem(value: 'low', child: Text('🟢 عادي')),
-                    DropdownMenuItem(value: 'medium', child: Text('🟡 متوسط')),
-                    DropdownMenuItem(value: 'high', child: Text('🟠 عاجل ومهم')),
-                    DropdownMenuItem(value: 'urgent', child: Text('🔴 حرج جداً (توقف عمل)')),
+                  items: [
+                    DropdownMenuItem(value: 'low', child: Text(AppLocale.tr('🟢 عادي', '🟢 Normal'))),
+                    DropdownMenuItem(value: 'medium', child: Text(AppLocale.tr('🟡 متوسط', '🟡 Medium'))),
+                    DropdownMenuItem(value: 'high', child: Text(AppLocale.tr('🟠 عاجل ومهم', '🟠 Urgent'))),
+                    DropdownMenuItem(value: 'urgent', child: Text(AppLocale.tr('🔴 حرج جداً (توقف عمل)', '🔴 Critical (work stopped)'))),
                   ],
                   onChanged: (val) => setState(() => _priority = val ?? 'medium'),
                 ),
@@ -4944,8 +4991,8 @@ class _SupportCenterDialogState extends State<SupportCenterDialog> {
           TextField(
             controller: _subjectCtrl,
             decoration: InputDecoration(
-              labelText: 'عنوان التذكرة أو المشكلة',
-              hintText: 'مثال: مشكلة في طباعة الفواتير الحرارية / استفسار عن تجديد الباقة',
+              labelText: AppLocale.tr('عنوان التذكرة أو المشكلة', 'Ticket title or problem'),
+              hintText: AppLocale.tr('مثال: مشكلة في طباعة الفواتير الحرارية / استفسار عن تجديد الباقة', 'Example: problem printing thermal invoices / question about renewal'),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             ),
@@ -4955,8 +5002,8 @@ class _SupportCenterDialogState extends State<SupportCenterDialog> {
             controller: _messageCtrl,
             maxLines: 5,
             decoration: InputDecoration(
-              labelText: 'تفاصيل المشكلة أو الطلب',
-              hintText: 'اشرح المشكلة أو الاستفسار بالتفصيل هنا...',
+              labelText: AppLocale.tr('تفاصيل المشكلة أو الطلب', 'Details of the problem or request'),
+              hintText: AppLocale.tr('اشرح المشكلة أو الاستفسار بالتفصيل هنا...', 'Describe the problem or question in detail...'),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             ),
@@ -4971,7 +5018,7 @@ class _SupportCenterDialogState extends State<SupportCenterDialog> {
             ),
             onPressed: _isSubmitting ? null : _submitNewTicket,
             icon: _isSubmitting ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) : const Icon(Icons.send_rounded, size: 18),
-            label: const Text('إرسال تذكرة الدعم الفني', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+            label: Text(AppLocale.tr('إرسال تذكرة الدعم الفني', 'Send support ticket'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
           ),
         ],
       ),
@@ -4989,11 +5036,11 @@ class _SupportCenterDialogState extends State<SupportCenterDialog> {
           children: [
             const Icon(Icons.mark_email_read_outlined, size: 54, color: Color(0xFF94A3B8)),
             const SizedBox(height: 12),
-            const Text('لا توجد تذاكر دعم فني مسجلة حتى الآن.', style: TextStyle(color: Color(0xFF64748B), fontSize: 14, fontWeight: FontWeight.bold)),
+            Text(AppLocale.tr('لا توجد تذاكر دعم فني مسجلة حتى الآن.', 'No support tickets yet.'), style: TextStyle(color: Color(0xFF64748B), fontSize: 14, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             ElevatedButton(
               onPressed: () => setState(() => _isCreating = true),
-              child: const Text('فتح تذكرة الآن'),
+              child: Text(AppLocale.tr('فتح تذكرة الآن', 'Open a ticket now')),
             ),
           ],
         ),
@@ -5012,16 +5059,16 @@ class _SupportCenterDialogState extends State<SupportCenterDialog> {
         String statusText;
         if (status == 'closed') {
           statusColor = const Color(0xFF64748B);
-          statusText = 'مغلقة';
+          statusText = AppLocale.tr('مغلقة', 'Closed');
         } else if (status == 'answered') {
           statusColor = const Color(0xFF16A34A);
-          statusText = 'تم الرد من الدعم';
+          statusText = AppLocale.tr('تم الرد من الدعم', 'Answered by support');
         } else if (status == 'in_progress') {
           statusColor = const Color(0xFFD97706);
-          statusText = 'جاري المعالجة';
+          statusText = AppLocale.tr('جاري المعالجة', 'In progress');
         } else {
           statusColor = const Color(0xFF1D4ED8);
-          statusText = 'مفتوحة';
+          statusText = AppLocale.tr('مفتوحة', 'Open');
         }
 
         return Container(
@@ -5061,12 +5108,12 @@ class _SupportCenterDialogState extends State<SupportCenterDialog> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          '• الأولوية: ${_getPriorityLabel(priority)}',
+                          AppLocale.tr('• الأولوية: ${_getPriorityLabel(priority)}', '• Priority: ${_getPriorityLabel(priority)}'),
                           style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          '• القسم: ${_getDepartmentLabel(t['department'])}',
+                          AppLocale.tr('• القسم: ${_getDepartmentLabel(t['department'])}', '• Department: ${_getDepartmentLabel(t['department'])}'),
                           style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                         ),
                       ],
@@ -5078,7 +5125,7 @@ class _SupportCenterDialogState extends State<SupportCenterDialog> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'آخر تحديث: ${t['updated_at'] ?? ""}',
+                      AppLocale.tr('آخر تحديث: ${t['updated_at'] ?? ""}', 'Last update: ${t['updated_at'] ?? ""}'),
                       style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
                     ),
                   ],
@@ -5094,7 +5141,7 @@ class _SupportCenterDialogState extends State<SupportCenterDialog> {
                 ),
                 onPressed: () => _openThread(t['id']),
                 icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16),
-                label: const Text('المحادثة والرد'),
+                label: Text(AppLocale.tr('المحادثة والرد', 'Conversation and reply')),
               ),
             ],
           ),
@@ -5105,20 +5152,20 @@ class _SupportCenterDialogState extends State<SupportCenterDialog> {
 
   String _getPriorityLabel(String? p) {
     switch (p) {
-      case 'urgent': return '🔴 حرج';
-      case 'high': return '🟠 عاجل';
-      case 'medium': return '🟡 متوسط';
-      default: return '🟢 عادي';
+      case 'urgent': return AppLocale.tr('🔴 حرج', '🔴 Critical');
+      case 'high': return AppLocale.tr('🟠 عاجل', '🟠 Urgent');
+      case 'medium': return AppLocale.tr('🟡 متوسط', '🟡 Medium');
+      default: return AppLocale.tr('🟢 عادي', '🟢 Normal');
     }
   }
 
   String _getDepartmentLabel(String? d) {
     switch (d) {
-      case 'billing': return 'الاشتراكات والفوترة';
-      case 'sales': return 'المبيعات';
-      case 'feature_request': return 'اقتراحات ومميزات';
-      case 'general': return 'عام';
-      default: return 'الدعم الفني والتقني';
+      case 'billing': return AppLocale.tr('الاشتراكات والفوترة', 'Subscriptions and billing');
+      case 'sales': return AppLocale.tr('المبيعات', 'Sales');
+      case 'feature_request': return AppLocale.tr('اقتراحات ومميزات', 'Suggestions and features');
+      case 'general': return AppLocale.tr('عام', 'General');
+      default: return AppLocale.tr('الدعم الفني والتقني', 'Technical support');
     }
   }
 }
@@ -5190,7 +5237,7 @@ class _SupportTicketThreadDialogState extends State<SupportTicketThreadDialog> {
         _replyCtrl.clear();
         await _fetch();
       } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? 'فشل إرسال الرد.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? AppLocale.tr('فشل إرسال الرد.', 'Failed to send the reply.'))));
       }
     } catch (_) {}
     if (mounted) setState(() => _isSending = false);
@@ -5201,7 +5248,7 @@ class _SupportTicketThreadDialogState extends State<SupportTicketThreadDialog> {
     final messages = (_ticket?['messages'] as List?) ?? [];
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLocale.direction,
       child: Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
@@ -5254,7 +5301,7 @@ class _SupportTicketThreadDialogState extends State<SupportTicketThreadDialog> {
                         itemBuilder: (ctx, idx) {
                           final m = messages[idx];
                           final isSupportReply = m['is_staff_reply'] == true;
-                          final senderName = m['sender']?['name'] ?? (isSupportReply ? 'فريق الدعم الفني' : 'موظف الفندق');
+                          final senderName = m['sender']?['name'] ?? (isSupportReply ? AppLocale.tr('فريق الدعم الفني', 'Support team') : AppLocale.tr('موظف الفندق', 'Hotel employee'));
 
                           return Align(
                             alignment: isSupportReply ? Alignment.centerRight : Alignment.centerLeft,
@@ -5317,7 +5364,7 @@ class _SupportTicketThreadDialogState extends State<SupportTicketThreadDialog> {
                     child: TextField(
                       controller: _replyCtrl,
                       decoration: InputDecoration(
-                        hintText: 'اكتب ردك على التذكرة هنا...',
+                        hintText: AppLocale.tr('اكتب ردك على التذكرة هنا...', 'Write your reply here...'),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       ),
@@ -5333,7 +5380,7 @@ class _SupportTicketThreadDialogState extends State<SupportTicketThreadDialog> {
                     ),
                     onPressed: _isSending ? null : _sendReply,
                     icon: _isSending ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) : const Icon(Icons.send_rounded, size: 16),
-                    label: const Text('إرسال الرد'),
+                    label: Text(AppLocale.tr('إرسال الرد', 'Send reply')),
                   ),
                 ],
               ),
@@ -5374,7 +5421,7 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
       if (mounted) {
         AppState.showGlobalErrorDialog(
           title: 'تنبيه أثناء طباعة الفاتورة',
-          message: 'تعذر تشغيل نافذة الطباعة: $e\nيمكنك حفظ الفاتورة كملف PDF كخيار بديل ومضمون.',
+          message: AppLocale.tr('تعذر تشغيل نافذة الطباعة: $e\nيمكنك حفظ الفاتورة كملف PDF كخيار بديل ومضمون.', 'Could not open the print window: $e\nYou can save the invoice as a PDF instead.'),
         );
       }
     }
@@ -5385,11 +5432,11 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
       setState(() => _isSaving = true);
       final inv = AppState.safeMap(widget.invoice);
       final invoiceNum = AppState.safeString(inv['invoice_number'], '#${inv['id'] ?? ''}').replaceAll('#', '');
-      final defaultFileName = 'فاتورة_${invoiceNum}_${mode == 'thermal' ? 'حراري' : 'A4'}.pdf';
+      final defaultFileName = AppLocale.tr('فاتورة_${invoiceNum}_${mode == 'thermal' ? 'حراري' : 'A4'}.pdf', 'invoice_${invoiceNum}_${mode == 'thermal' ? 'thermal' : 'A4'}.pdf');
 
       final chosenPath = await NativePrintAndSaveService.showSaveFileDialog(
         defaultFileName: defaultFileName,
-        filter: 'ملفات PDF (*.pdf)|*.pdf|ملفات HTML (*.html)|*.html|جميع الملفات (*.*)|*.*',
+        filter: AppLocale.tr('ملفات PDF (*.pdf)|*.pdf|ملفات HTML (*.html)|*.html|جميع الملفات (*.*)|*.*', 'PDF files (*.pdf)|*.pdf|HTML files (*.html)|*.html|All files (*.*)|*.*'),
       );
 
       if (chosenPath != null && chosenPath.isNotEmpty) {
@@ -5399,12 +5446,12 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
           if (success) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('✓ تم حفظ الفاتورة بنجاح في:\n$chosenPath'),
+                content: Text(AppLocale.tr('✓ تم حفظ الفاتورة بنجاح في:\n$chosenPath', '✓ Invoice saved to:\n$chosenPath')),
                 backgroundColor: const Color(0xFF059669),
                 duration: const Duration(seconds: 6),
                 persist: false,
                 action: SnackBarAction(
-                  label: '📂 فتح الملف',
+                  label: AppLocale.tr('📂 فتح الملف', '📂 Open file'),
                   textColor: Colors.white,
                   onPressed: () => NativePrintAndSaveService.openFile(chosenPath),
                 ),
@@ -5412,7 +5459,7 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
             );
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('تعذر حفظ الفاتورة، يرجى التحقق من أذونات المجلد.'), backgroundColor: Color(0xFFDC2626)),
+              SnackBar(content: Text(AppLocale.tr('تعذر حفظ الفاتورة، يرجى التحقق من أذونات المجلد.', 'Could not save the invoice, check the folder permissions.')), backgroundColor: Color(0xFFDC2626)),
             );
           }
         }
@@ -5421,7 +5468,7 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
       if (mounted) {
         AppState.showGlobalErrorDialog(
           title: 'تنبيه أثناء حفظ الفاتورة',
-          message: 'حدث خطأ أثناء حفظ الفاتورة: $e',
+          message: AppLocale.tr('حدث خطأ أثناء حفظ الفاتورة: $e', 'Error while saving the invoice: $e'),
         );
       }
     } finally {
@@ -5441,13 +5488,13 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
           documentType: 'invoice',
           defaultFormat: _viewMode,
           htmlContent: html,
-          defaultFileName: 'فاتورة_${invoiceNum.replaceAll('#', '')}.pdf',
+          defaultFileName: AppLocale.tr('فاتورة_${invoiceNum.replaceAll('#', '')}.pdf', 'invoice_${invoiceNum.replaceAll('#', '')}.pdf'),
         ),
       );
     } catch (e) {
       AppState.showGlobalErrorDialog(
         title: 'تنبيه في خيارات الطباعة',
-        message: 'تعذر فتح نافذة خيارات الطباعة: $e',
+        message: AppLocale.tr('تعذر فتح نافذة خيارات الطباعة: $e', 'Could not open the print options window: $e'),
       );
     }
   }
@@ -5480,7 +5527,7 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
       final cashier = AppState.safeString(AppState.currentUser?['name'], 'موظف الاستقبال');
 
       return Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Row(
@@ -5494,13 +5541,13 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
                     child: const Icon(Icons.print_outlined, color: Color(0xFF1D4ED8), size: 22),
                   ),
                   const SizedBox(width: 10),
-                  Text('فاتورة وإيصال سداد رقم $invoiceNum', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text(AppLocale.tr('فاتورة وإيصال سداد رقم $invoiceNum', 'Invoice and receipt no. $invoiceNum'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                 ],
               ),
               Row(
                 children: [
                   ChoiceChip(
-                    label: const Text('🧾 إيصال حراري 80mm'),
+                    label: Text(AppLocale.tr('🧾 إيصال حراري 80mm', '🧾 80mm thermal receipt')),
                     selected: _viewMode == 'thermal',
                     onSelected: (val) {
                       if (val) setState(() => _viewMode = 'thermal');
@@ -5508,7 +5555,7 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
                   ),
                   const SizedBox(width: 8),
                   ChoiceChip(
-                    label: const Text('📄 فاتورة رسمية A4'),
+                    label: Text(AppLocale.tr('📄 فاتورة رسمية A4', '📄 Official A4 invoice')),
                     selected: _viewMode == 'a4',
                     onSelected: (val) {
                       if (val) setState(() => _viewMode = 'a4');
@@ -5522,7 +5569,7 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
             width: _viewMode == 'thermal' ? 400 : 620,
             child: SingleChildScrollView(
               child: _viewMode == 'thermal'
-                  ? _buildThermalView(
+                  ? Directionality(textDirection: TextDirection.rtl, child: _buildThermalView(
                       hotelName: hotelName,
                       invoiceNum: invoiceNum,
                       dateStr: dateStr,
@@ -5538,8 +5585,8 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
                       total: total,
                       currency: currency,
                       isPaid: isPaid,
-                    )
-                  : _buildA4View(
+                    ))
+                  : Directionality(textDirection: TextDirection.rtl, child: _buildA4View(
                       hotelName: hotelName,
                       invoiceNum: invoiceNum,
                       dateStr: dateStr,
@@ -5555,15 +5602,15 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
                       total: total,
                       currency: currency,
                       isPaid: isPaid,
-                    ),
+                    )),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق')),
+            TextButton(onPressed: () => Navigator.pop(context), child: Text(AppLocale.tr('إغلاق', 'Close'))),
             FilledButton.icon(
               onPressed: () => openInvoiceWithHotelTemplate(context, inv['id']),
               icon: const Icon(Icons.palette_outlined, size: 16),
-              label: const Text('🖨️ طباعة بقالب الفندق'),
+              label: Text(AppLocale.tr('🖨️ طباعة بقالب الفندق', '🖨️ Print with hotel template')),
             ),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
@@ -5572,7 +5619,7 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
               ),
               onPressed: _openPrinterOptions,
               icon: const Icon(Icons.settings, size: 16),
-              label: const Text('⚙️ خيارات الطابعة'),
+              label: Text(AppLocale.tr('⚙️ خيارات الطابعة', '⚙️ Printer options')),
             ),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
@@ -5583,7 +5630,7 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
               icon: _isSaving
                   ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.save_alt, size: 16),
-              label: const Text('💾 حفظ PDF (اختيار المكان)'),
+              label: Text(AppLocale.tr('💾 حفظ PDF (اختيار المكان)', '💾 Save PDF (choose location)')),
             ),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
@@ -5592,7 +5639,7 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
               ),
               onPressed: () => _handlePrint(_viewMode),
               icon: const Icon(Icons.print, size: 16),
-              label: Text(_viewMode == 'thermal' ? '🖨️ طباعة حرارية (نافذة الطابعات)' : '🖨️ طباعة A4 (نافذة الطابعات)'),
+              label: Text(_viewMode == 'thermal' ? AppLocale.tr('🖨️ طباعة حرارية (نافذة الطابعات)', '🖨️ Thermal print (printer window)') : AppLocale.tr('🖨️ طباعة A4 (نافذة الطابعات)', '🖨️ A4 print (printer window)')),
             ),
           ],
         ),
@@ -5600,21 +5647,21 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
     } catch (e, stack) {
       debugPrint('Error building InvoicePrintReceiptDialog: $e\n$stack');
       return Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Row(
-            children: const [
+            children: [
               Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 28),
               SizedBox(width: 8),
-              Text('تنبيه في تجهيز الفاتورة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              Text(AppLocale.tr('تنبيه في تجهيز الفاتورة', 'Problem preparing the invoice'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             ],
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('تم اعتراض خطأ أثناء تجهيز بيانات الفاتورة لمنع ظهور شاشة بيضاء:'),
+              Text(AppLocale.tr('تم اعتراض خطأ أثناء تجهيز بيانات الفاتورة لمنع ظهور شاشة بيضاء:', 'An error was caught while preparing the invoice data, to avoid a blank screen:')),
               const SizedBox(height: 8),
               Container(
                 width: double.infinity,
@@ -5627,15 +5674,15 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
           actions: [
             TextButton(
               onPressed: () => exit(0),
-              child: const Text('إغلاق البرنامج', style: TextStyle(color: Colors.red)),
+              child: Text(AppLocale.tr('إغلاق البرنامج', 'Close program'), style: TextStyle(color: Colors.red)),
             ),
             OutlinedButton(
               onPressed: () => setState(() {}),
-              child: const Text('انتظار / إعادة المحاولة'),
+              child: Text(AppLocale.tr('انتظار / إعادة المحاولة', 'Wait / Retry')),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('موافق (إغلاق الفاتورة)'),
+              child: Text(AppLocale.tr('موافق (إغلاق الفاتورة)', 'OK (close invoice)')),
             ),
           ],
         ),
@@ -5861,7 +5908,7 @@ class _InvoicePrintReceiptDialogState extends State<InvoicePrintReceiptDialog> {
                   border: Border.all(color: boolPaid ? const Color(0xFF86EFAC) : const Color(0xFFFCA5A5)),
                 ),
                 child: Text(
-                  boolPaid ? 'مدفوعة بالكامل ✓' : 'غير مسددة',
+                  boolPaid ? 'مدفوعة بالكامل ✓' : AppLocale.tr('غير مسددة', 'Unpaid'),
                   style: TextStyle(color: boolPaid ? const Color(0xFF166534) : const Color(0xFFDC2626), fontWeight: FontWeight.bold, fontSize: 13),
                 ),
               ),
@@ -6020,19 +6067,19 @@ Future<String?> askBillingStart(BuildContext context) async {
   return showDialog<String>(
     context: context,
     builder: (ctx) => Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLocale.direction,
       child: AlertDialog(
-        title: const Text('بداية احتساب الإقامة'),
-        content: const Text('الوصول قبل الساعة 12 ظهراً. من أي يوم يبدأ الحساب؟'),
+        title: Text(AppLocale.tr('بداية احتساب الإقامة', 'Start of stay billing')),
+        content: Text(AppLocale.tr('الوصول قبل الساعة 12 ظهراً. من أي يوم يبدأ الحساب؟', 'Arrival before 12 noon. From which day should billing start?')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
           TextButton(
             onPressed: () => Navigator.pop(ctx, iso(DateTime(now.year, now.month, now.day - 1))),
-            child: const Text('من أمس (تُحسب ليلة أمس)'),
+            child: Text(AppLocale.tr('من أمس (تُحسب ليلة أمس)', 'From yesterday (last night is charged)')),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, iso(now)),
-            child: const Text('من اليوم'),
+            child: Text(AppLocale.tr('من اليوم', 'From today')),
           ),
         ],
       ),
@@ -6130,7 +6177,7 @@ class _CheckoutBookingDialogState extends State<CheckoutBookingDialog> {
     final b = AppState.safeMap(widget.booking);
     final r = AppState.safeMap(widget.room ?? b['room']);
     final guest = AppState.safeMap(b['guest']);
-    final guestName = AppState.safeString(b['guest_name'] ?? guest['name'], 'نزيل');
+    final guestName = AppState.safeString(b['guest_name'] ?? guest['name'], AppLocale.tr('نزيل', 'Guest'));
     final roomNumber = AppState.safeString(r['room_number'] ?? b['room_number'], '—');
     final roomType = AppState.safeString(
       r['room_type'] ?? r['type'] ?? b['room_type'],
@@ -6147,7 +6194,7 @@ class _CheckoutBookingDialogState extends State<CheckoutBookingDialog> {
     final isAlreadyPaid = existingInvoice != null && existingInvoice['status'] == 'paid';
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLocale.direction,
       child: AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
@@ -6158,7 +6205,7 @@ class _CheckoutBookingDialogState extends State<CheckoutBookingDialog> {
               child: const Icon(Icons.logout, color: Color(0xFFDC2626), size: 22),
             ),
             const SizedBox(width: 10),
-            const Text('تسجيل مغادرة النزيل وسداد الفاتورة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+            Text(AppLocale.tr('تسجيل مغادرة النزيل وسداد الفاتورة', 'Guest check-out and invoice payment'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
           ],
         ),
         content: SizedBox(
@@ -6181,16 +6228,16 @@ class _CheckoutBookingDialogState extends State<CheckoutBookingDialog> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('👤 النزيل: $guestName', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                          Text('🚪 غرفة $roomNumber ($roomType)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1D4ED8))),
+                          Text(AppLocale.tr('👤 النزيل: $guestName', '👤 Guest: $guestName'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                          Text(AppLocale.tr('🚪 غرفة $roomNumber ($roomType)', '🚪 Room $roomNumber ($roomType)'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1D4ED8))),
                         ],
                       ),
                       const Divider(height: 18),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('فترة الحجز: ${b['check_in']} ⬅️ ${b['check_out']}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                          Text('أجرة الإقامة: ${_formatNumber(basePrice)} $currency', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F172A))),
+                          Text(AppLocale.tr('فترة الحجز: ${b['check_in']} ⬅️ ${b['check_out']}', 'Booking period: ${b['check_in']} ➡️ ${b['check_out']}'), style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                          Text(AppLocale.tr('أجرة الإقامة: ${_formatNumber(basePrice)} $currency', 'Accommodation: ${_formatNumber(basePrice)} $currency'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F172A))),
                         ],
                       ),
                     ],
@@ -6212,7 +6259,7 @@ class _CheckoutBookingDialogState extends State<CheckoutBookingDialog> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'دورة اليوم الفندقي: 12:00 ظهراً - 12:00 ظهراً. تم احتساب $days أيام تلقائياً، ويمكنك تعديل الأيام وسعر الليلة يدوياً.',
+                          AppLocale.tr('دورة اليوم الفندقي: 12:00 ظهراً - 12:00 ظهراً. تم احتساب $days أيام تلقائياً، ويمكنك تعديل الأيام وسعر الليلة يدوياً.', 'Hotel day: 12:00 noon - 12:00 noon. $days days were calculated automatically; you can edit the days and nightly price.'),
                           style: const TextStyle(fontSize: 11, color: Color(0xFF1E40AF), fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -6230,7 +6277,7 @@ class _CheckoutBookingDialogState extends State<CheckoutBookingDialog> {
                         controller: _daysCtrl,
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(
-                          labelText: 'عدد الأيام المحتسبة',
+                          labelText: AppLocale.tr('عدد الأيام المحتسبة', 'Number of days charged'),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         onChanged: (_) => setState(() {}),
@@ -6243,7 +6290,7 @@ class _CheckoutBookingDialogState extends State<CheckoutBookingDialog> {
                         controller: _nightlyRateCtrl,
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(
-                          labelText: 'سعر الليلة ($currency)',
+                          labelText: AppLocale.tr('سعر الليلة ($currency)', 'Nightly price ($currency)'),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         onChanged: (_) => setState(() {}),
@@ -6268,7 +6315,7 @@ class _CheckoutBookingDialogState extends State<CheckoutBookingDialog> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'الفاتورة مسددة مسبقاً بقيمة ${_formatNumber(existingInvoice['total'])} $currency. سيتم تسجيل المغادرة، إرسال الغرفة للتنظيف، وطباعة الإيصال.',
+                            AppLocale.tr('الفاتورة مسددة مسبقاً بقيمة ${_formatNumber(existingInvoice['total'])} $currency. سيتم تسجيل المغادرة، إرسال الغرفة للتنظيف، وطباعة الإيصال.', 'The invoice is already paid (${_formatNumber(existingInvoice['total'])} $currency). Check-out will be recorded, the room sent to cleaning, and the receipt printed.'),
                             style: const TextStyle(color: Color(0xFF166534), fontSize: 12, fontWeight: FontWeight.bold),
                           ),
                         ),
@@ -6285,12 +6332,12 @@ class _CheckoutBookingDialogState extends State<CheckoutBookingDialog> {
                       border: Border.all(color: const Color(0xFFFCD34D)),
                     ),
                     child: Row(
-                      children: const [
+                      children: [
                         Icon(Icons.info_outline, color: Color(0xFFD97706), size: 20),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'سيتم إصدار وسداد الفاتورة تلقائياً، قيد الإيراد في دفتر اليومية، وتحويل الغرفة لقسم التنظيف.',
+                            AppLocale.tr('سيتم إصدار وسداد الفاتورة تلقائياً، قيد الإيراد في دفتر اليومية، وتحويل الغرفة لقسم التنظيف.', 'The invoice will be issued and paid automatically, the revenue recorded in the journal, and the room sent to cleaning.'),
                             style: TextStyle(color: Color(0xFF92400E), fontSize: 12),
                           ),
                         ),
@@ -6298,7 +6345,7 @@ class _CheckoutBookingDialogState extends State<CheckoutBookingDialog> {
                     ),
                   ),
 
-                const Text('الخدمات الإضافية أثناء الإقامة (ميني بار، غسيل، مطعم...):', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF334155))),
+                Text(AppLocale.tr('الخدمات الإضافية أثناء الإقامة (ميني بار، غسيل، مطعم...):', 'Extra services during the stay (minibar, laundry, restaurant...):'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF334155))),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -6308,7 +6355,7 @@ class _CheckoutBookingDialogState extends State<CheckoutBookingDialog> {
                         controller: _serviceAmountCtrl,
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(
-                          labelText: 'مبلغ الخدمات الإضافية ($currency)',
+                          labelText: AppLocale.tr('مبلغ الخدمات الإضافية ($currency)', 'Extra services amount ($currency)'),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         onChanged: (_) => setState(() {}),
@@ -6320,8 +6367,8 @@ class _CheckoutBookingDialogState extends State<CheckoutBookingDialog> {
                       child: TextField(
                         controller: _serviceDescCtrl,
                         decoration: InputDecoration(
-                          labelText: 'وصف الخدمات المضافة',
-                          hintText: 'مثال: ميني بار ومغسلة',
+                          labelText: AppLocale.tr('وصف الخدمات المضافة', 'Description of added services'),
+                          hintText: AppLocale.tr('مثال: ميني بار ومغسلة', 'Example: minibar and laundry'),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
@@ -6330,24 +6377,24 @@ class _CheckoutBookingDialogState extends State<CheckoutBookingDialog> {
                 ),
                 const SizedBox(height: 16),
 
-                const Text('طريقة تحصيل وسداد الفاتورة:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF334155))),
+                Text(AppLocale.tr('طريقة تحصيل وسداد الفاتورة:', 'Payment method:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF334155))),
                 const SizedBox(height: 8),
                 Row(
                   children: [
                     ChoiceChip(
-                      label: const Text('💵 نقداً (كاش)'),
+                      label: Text(AppLocale.tr('💵 نقداً (كاش)', '💵 Cash')),
                       selected: _paymentMethod == 'cash',
                       onSelected: (val) => setState(() => _paymentMethod = 'cash'),
                     ),
                     const SizedBox(width: 8),
                     ChoiceChip(
-                      label: const Text('💳 بطاقة بنكية (POS)'),
+                      label: Text(AppLocale.tr('💳 بطاقة بنكية (POS)', '💳 Bank card (POS)')),
                       selected: _paymentMethod == 'card',
                       onSelected: (val) => setState(() => _paymentMethod = 'card'),
                     ),
                     const SizedBox(width: 8),
                     ChoiceChip(
-                      label: const Text('🏦 تحويل بنكي'),
+                      label: Text(AppLocale.tr('🏦 تحويل بنكي', '🏦 Bank transfer')),
                       selected: _paymentMethod == 'bank',
                       onSelected: (val) => setState(() => _paymentMethod = 'bank'),
                     ),
@@ -6366,7 +6413,7 @@ class _CheckoutBookingDialogState extends State<CheckoutBookingDialog> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('المبلغ الإجمالي النهائي للسداد:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1E293B))),
+                      Text(AppLocale.tr('المبلغ الإجمالي النهائي للسداد:', 'Final total to pay:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1E293B))),
                       Text(
                         '${_formatNumber(grandTotal)} $currency',
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Color(0xFF1D4ED8)),
@@ -6379,7 +6426,7 @@ class _CheckoutBookingDialogState extends State<CheckoutBookingDialog> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF16A34A),
@@ -6417,7 +6464,7 @@ class _CheckoutBookingDialogState extends State<CheckoutBookingDialog> {
                         Navigator.pop(context, body);
                         widget.onComplete();
                       } else if (mounted) {
-                        final msg = (body is Map && body['message'] != null) ? body['message'].toString() : 'فشل تسجيل المغادرة.';
+                        final msg = (body is Map && body['message'] != null) ? body['message'].toString() : AppLocale.tr('فشل تسجيل المغادرة.', 'Check-out failed.');
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text(msg), backgroundColor: Colors.red),
                         );
@@ -6426,7 +6473,7 @@ class _CheckoutBookingDialogState extends State<CheckoutBookingDialog> {
                       if (mounted) {
                         AppState.showGlobalErrorDialog(
                           title: 'تنبيه أثناء تسجيل المغادرة',
-                          message: 'حدث خطأ أثناء إتمام عملية تسجيل المغادرة والسداد: $e',
+                          message: AppLocale.tr('حدث خطأ أثناء إتمام عملية تسجيل المغادرة والسداد: $e', 'Error while completing check-out and payment: $e'),
                         );
                       }
                     } finally {
@@ -6434,7 +6481,7 @@ class _CheckoutBookingDialogState extends State<CheckoutBookingDialog> {
                     }
                   },
             icon: _isSubmitting ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) : const Icon(Icons.check, size: 18),
-            label: const Text('تأكيد تسجيل المغادرة وسداد الفاتورة', style: TextStyle(fontWeight: FontWeight.bold)),
+            label: Text(AppLocale.tr('تأكيد تسجيل المغادرة وسداد الفاتورة', 'Confirm check-out and pay invoice'), style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -6527,14 +6574,14 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
     final totalPrice = roomPrice * nights;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLocale.direction,
       child: AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.person_add_alt_1, color: Color(0xFF1D4ED8)),
             SizedBox(width: 8),
-            Text('إنشاء حجز فندقي وتسجيل النزيل', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+            Text(AppLocale.tr('إنشاء حجز فندقي وتسجيل النزيل', 'New hotel booking and guest registration'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
           ],
         ),
         content: SizedBox(
@@ -6544,7 +6591,7 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('بيانات النزيل (تُحفظ تلقائياً في سجل النزلاء):', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1E293B))),
+                Text(AppLocale.tr('بيانات النزيل (تُحفظ تلقائياً في سجل النزلاء):', 'Guest details (saved automatically to the guest directory):'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1E293B))),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -6553,7 +6600,7 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                       child: TextField(
                         controller: _guestNameCtrl,
                         decoration: InputDecoration(
-                          labelText: 'اسم النزيل الكامل *',
+                          labelText: AppLocale.tr('اسم النزيل الكامل *', 'Guest full name *'),
                           prefixIcon: const Icon(Icons.badge_outlined),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -6566,7 +6613,7 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                       child: TextField(
                         controller: _guestFatherNameCtrl,
                         decoration: InputDecoration(
-                          labelText: 'اسم الأب',
+                          labelText: AppLocale.tr('اسم الأب', 'Father\'s name'),
                           prefixIcon: const Icon(Icons.family_restroom_outlined),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -6582,7 +6629,7 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                       child: TextField(
                         controller: _guestPhoneCtrl,
                         decoration: InputDecoration(
-                          labelText: 'الهاتف / واتساب *',
+                          labelText: AppLocale.tr('الهاتف / واتساب *', 'Phone / WhatsApp *'),
                           prefixIcon: const Icon(Icons.phone_outlined),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -6594,7 +6641,7 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                       child: TextField(
                         controller: _guestNationalityCtrl,
                         decoration: InputDecoration(
-                          labelText: 'الجنسية',
+                          labelText: AppLocale.tr('الجنسية', 'Nationality'),
                           prefixIcon: const Icon(Icons.flag_outlined),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -6607,14 +6654,14 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                 TextField(
                   controller: _guestNationalIdCtrl,
                   decoration: InputDecoration(
-                    labelText: 'الرقم الوطني / رقم جواز السفر',
+                    labelText: AppLocale.tr('الرقم الوطني / رقم جواز السفر', 'National ID / passport number'),
                     prefixIcon: const Icon(Icons.credit_card_outlined),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text('اختيار الغرفة الفندقية:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1E293B))),
+                Text(AppLocale.tr('اختيار الغرفة الفندقية:', 'Choose a room:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1E293B))),
                 const SizedBox(height: 8),
                 if (_isLoadingRooms)
                   const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()))
@@ -6622,7 +6669,7 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(10)),
-                    child: const Text('⚠️ لا توجد غرف متاحة حالياً. يرجى مراجعة إدارة الغرف أو تفريغ غرفة.', style: TextStyle(color: Colors.red, fontSize: 12)),
+                    child: Text(AppLocale.tr('⚠️ لا توجد غرف متاحة حالياً. يرجى مراجعة إدارة الغرف أو تفريغ غرفة.', '⚠️ No rooms available. Check room management or free a room.'), style: TextStyle(color: Colors.red, fontSize: 12)),
                   )
                 else
                   DropdownButtonFormField<int>(
@@ -6634,7 +6681,7 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                     items: _availableRooms.map<DropdownMenuItem<int>>((r) {
                       return DropdownMenuItem<int>(
                         value: r['id'],
-                        child: Text('غرفة ${r['room_number']} (${r['room_type']}) - \$${r['price_usd']} / ${r['price_syp']} ل.س'),
+                        child: Text(AppLocale.tr('غرفة ${r['room_number']} (${r['room_type']}) - \$${r['price_usd']} / ${r['price_syp']} ل.س', 'Room ${r['room_number']} (${r['room_type']}) - \$${r['price_usd']} / ${r['price_syp']} SYP')),
                       );
                     }).toList(),
                     onChanged: (val) {
@@ -6648,7 +6695,7 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('تاريخ الوصول:'),
+                          Text(AppLocale.tr('تاريخ الوصول:', 'Arrival date:')),
                           const SizedBox(height: 4),
                           OutlinedButton.icon(
                             onPressed: () async {
@@ -6678,7 +6725,7 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('تاريخ المغادرة:'),
+                          Text(AppLocale.tr('تاريخ المغادرة:', 'Departure date:')),
                           const SizedBox(height: 4),
                           OutlinedButton.icon(
                             onPressed: () async {
@@ -6703,16 +6750,16 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    const Text('عملة الحساب والفاتورة: ', style: TextStyle(fontWeight: FontWeight.bold)),
+                    Text(AppLocale.tr('عملة الحساب والفاتورة: ', 'Account and invoice currency: '), style: TextStyle(fontWeight: FontWeight.bold)),
                     const SizedBox(width: 8),
                     ChoiceChip(
-                      label: const Text('دولار أمريكي (USD)'),
+                      label: Text(AppLocale.tr('دولار أمريكي (USD)', 'US dollar (USD)')),
                       selected: _currency == 'USD',
                       onSelected: (val) => setState(() => _currency = 'USD'),
                     ),
                     const SizedBox(width: 8),
                     ChoiceChip(
-                      label: const Text('ليرة سورية (SYP)'),
+                      label: Text(AppLocale.tr('ليرة سورية (SYP)', 'Syrian pound (SYP)')),
                       selected: _currency == 'SYP',
                       onSelected: (val) => setState(() => _currency = 'SYP'),
                     ),
@@ -6731,8 +6778,8 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                     children: [
                       RadioListTile<bool>(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('تسجيل دخول وتسكين فوري (النزيل متواجد الآن في الاستقبال)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                        subtitle: const Text('تصبح حالة الغرفة: 🔴 مسكونة فوراً', style: TextStyle(fontSize: 11, color: Color(0xFFDC2626))),
+                        title: Text(AppLocale.tr('تسجيل دخول وتسكين فوري (النزيل متواجد الآن في الاستقبال)', 'Immediate check-in (the guest is at reception now)'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                        subtitle: Text(AppLocale.tr('تصبح حالة الغرفة: 🔴 مسكونة فوراً', 'Room status becomes: 🔴 occupied immediately'), style: TextStyle(fontSize: 11, color: Color(0xFFDC2626))),
                         value: true,
                         groupValue: _immediateCheckIn,
                         activeColor: const Color(0xFFDC2626),
@@ -6740,8 +6787,8 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                       ),
                       RadioListTile<bool>(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('حجز مسبق قبل الوصول (في انتظار قدوم النزيل)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                        subtitle: const Text('تصبح حالة الغرفة: 🔵 محجوزة، وتتحول لمسكونة عند وصوله وتسجيل الدخول', style: TextStyle(fontSize: 11, color: Color(0xFF2563EB))),
+                        title: Text(AppLocale.tr('حجز مسبق قبل الوصول (في انتظار قدوم النزيل)', 'Advance booking (waiting for the guest to arrive)'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                        subtitle: Text(AppLocale.tr('تصبح حالة الغرفة: 🔵 محجوزة، وتتحول لمسكونة عند وصوله وتسجيل الدخول', 'Room status becomes: 🔵 reserved, then occupied at check-in'), style: TextStyle(fontSize: 11, color: Color(0xFF2563EB))),
                         value: false,
                         groupValue: _immediateCheckIn,
                         activeColor: const Color(0xFF2563EB),
@@ -6757,8 +6804,8 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('عدد الليالي: $nights ليلة', style: const TextStyle(fontWeight: FontWeight.bold)),
-                      Text('الإجمالي: $totalPrice $_currency', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF1D4ED8))),
+                      Text(AppLocale.tr('عدد الليالي: $nights ليلة', 'Nights: $nights'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                      Text(AppLocale.tr('الإجمالي: $totalPrice $_currency', 'Total: $totalPrice $_currency'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF1D4ED8))),
                     ],
                   ),
                 ),
@@ -6767,7 +6814,7 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: _immediateCheckIn ? const Color(0xFFDC2626) : const Color(0xFF1D4ED8),
@@ -6805,17 +6852,17 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                       final body = jsonDecode(res.body);
                       if (res.statusCode == 200 && mounted) {
                         Navigator.pop(context);
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? 'تم الحجز بنجاح.'), backgroundColor: Colors.green));
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? AppLocale.tr('تم الحجز بنجاح.', 'Booking created successfully.')), backgroundColor: Colors.green));
                         widget.onBookingCreated();
                       } else if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? 'فشل إنشاء الحجز.'), backgroundColor: Colors.red));
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? AppLocale.tr('فشل إنشاء الحجز.', 'Failed to create the booking.')), backgroundColor: Colors.red));
                       }
                     } catch (_) {}
                     if (mounted) setState(() => _isSubmitting = false);
                   },
             child: _isSubmitting
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                : Text(_immediateCheckIn ? 'تأكيد وتسكين فوري 🔴' : 'تأكيد الحجز المسبق 🔵'),
+                : Text(_immediateCheckIn ? AppLocale.tr('تأكيد وتسكين فوري 🔴', 'Confirm and check in now 🔴') : AppLocale.tr('تأكيد الحجز المسبق 🔵', 'Confirm advance booking 🔵')),
           ),
         ],
       ),
@@ -6900,9 +6947,9 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
       initialDate: _checkInDate,
       firstDate: DateTime(2020),
       lastDate: DateTime(2035),
-      helpText: 'اختر تاريخ الوصول الجديد',
-      confirmText: 'تحديد',
-      cancelText: 'إلغاء',
+      helpText: AppLocale.tr('اختر تاريخ الوصول الجديد', 'Choose the new arrival date'),
+      confirmText: AppLocale.tr('تحديد', 'Select'),
+      cancelText: AppLocale.tr('إلغاء', 'Cancel'),
     );
     if (picked != null) {
       setState(() {
@@ -6920,9 +6967,9 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
       initialDate: _checkOutDate.isAfter(_checkInDate) ? _checkOutDate : _checkInDate.add(const Duration(days: 1)),
       firstDate: _checkInDate.add(const Duration(days: 1)),
       lastDate: DateTime(2035),
-      helpText: 'اختر تاريخ المغادرة الجديد',
-      confirmText: 'تحديد',
-      cancelText: 'إلغاء',
+      helpText: AppLocale.tr('اختر تاريخ المغادرة الجديد', 'Choose the new departure date'),
+      confirmText: AppLocale.tr('تحديد', 'Select'),
+      cancelText: AppLocale.tr('إلغاء', 'Cancel'),
     );
     if (picked != null) {
       setState(() {
@@ -6960,7 +7007,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(body['message'] ?? 'تم تحديث بيانات الحجز بنجاح.'),
+            content: Text(body['message'] ?? AppLocale.tr('تم تحديث بيانات الحجز بنجاح.', 'Booking updated successfully.')),
             backgroundColor: Colors.green,
           ),
         );
@@ -6968,7 +7015,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(body['message'] ?? 'فشل تحديث الحجز.'),
+            content: Text(body['message'] ?? AppLocale.tr('فشل تحديث الحجز.', 'Failed to update the booking.')),
             backgroundColor: Colors.red,
           ),
         );
@@ -6984,14 +7031,14 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
     final roomNumber = AppState.safeString(room['room_number'], '—');
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLocale.direction,
       child: AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
             const Icon(Icons.edit_calendar_rounded, color: Color(0xFF1D4ED8)),
             const SizedBox(width: 8),
-            Text('تعديل الحجز #${b['id']} (غرفة $roomNumber)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text(AppLocale.tr('تعديل الحجز #${b['id']} (غرفة $roomNumber)', 'Edit booking #${b['id']} (room $roomNumber)'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           ],
         ),
         content: SizedBox(
@@ -7007,7 +7054,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                       child: TextField(
                         controller: _guestNameCtrl,
                         decoration: InputDecoration(
-                          labelText: 'اسم النزيل',
+                          labelText: AppLocale.tr('اسم النزيل', 'Guest name'),
                           prefixIcon: const Icon(Icons.person),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
@@ -7018,7 +7065,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                       child: TextField(
                         controller: _guestPhoneCtrl,
                         decoration: InputDecoration(
-                          labelText: 'رقم الهاتف',
+                          labelText: AppLocale.tr('رقم الهاتف', 'Phone number'),
                           prefixIcon: const Icon(Icons.phone),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
@@ -7047,7 +7094,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text('تاريخ الوصول', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                                    Text(AppLocale.tr('تاريخ الوصول', 'Arrival date'), style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
                                     const SizedBox(height: 4),
                                     Row(
                                       children: [
@@ -7073,7 +7120,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text('تاريخ المغادرة', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                                    Text(AppLocale.tr('تاريخ المغادرة', 'Departure date'), style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
                                     const SizedBox(height: 4),
                                     Row(
                                       children: [
@@ -7090,7 +7137,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      Text('إجمالي فترة الإقامة: $_nights ليالٍ', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8), fontSize: 12)),
+                      Text(AppLocale.tr('إجمالي فترة الإقامة: $_nights ليالٍ', 'Total stay: $_nights nights'), style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8), fontSize: 12)),
                     ],
                   ),
                 ),
@@ -7103,7 +7150,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                         controller: _priceCtrl,
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(
-                          labelText: 'المبلغ الإجمالي',
+                          labelText: AppLocale.tr('المبلغ الإجمالي', 'Total amount'),
                           prefixIcon: const Icon(Icons.payments_outlined),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
@@ -7115,12 +7162,12 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                       child: DropdownButtonFormField<String>(
                         value: _currency,
                         decoration: InputDecoration(
-                          labelText: 'العملة',
+                          labelText: AppLocale.tr('العملة', 'Currency'),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
-                        items: const [
+                        items: [
                           DropdownMenuItem(value: 'USD', child: Text('USD (\$)')),
-                          DropdownMenuItem(value: 'SYP', child: Text('SYP (ل.س)')),
+                          DropdownMenuItem(value: 'SYP', child: Text(AppLocale.tr('SYP (ل.س)', 'SYP'))),
                         ],
                         onChanged: (val) {
                           if (val != null) setState(() => _currency = val);
@@ -7133,15 +7180,15 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                 DropdownButtonFormField<String>(
                   value: _status,
                   decoration: InputDecoration(
-                    labelText: 'حالة الحجز',
+                    labelText: AppLocale.tr('حالة الحجز', 'Booking status'),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                  items: const [
-                    DropdownMenuItem(value: 'pending', child: Text('قيد الانتظار (Pending)')),
-                    DropdownMenuItem(value: 'confirmed', child: Text('حجز مؤكد (Confirmed)')),
-                    DropdownMenuItem(value: 'checked_in', child: Text('مقيم حالياً (Checked-in)')),
-                    DropdownMenuItem(value: 'checked_out', child: Text('غادر الفندق (Checked-out)')),
-                    DropdownMenuItem(value: 'cancelled', child: Text('ملغى (Cancelled)')),
+                  items: [
+                    DropdownMenuItem(value: 'pending', child: Text(AppLocale.tr('قيد الانتظار (Pending)', 'Pending'))),
+                    DropdownMenuItem(value: 'confirmed', child: Text(AppLocale.tr('حجز مؤكد (Confirmed)', 'Confirmed booking'))),
+                    DropdownMenuItem(value: 'checked_in', child: Text(AppLocale.tr('مقيم حالياً (Checked-in)', 'Staying now (Checked-in)'))),
+                    DropdownMenuItem(value: 'checked_out', child: Text(AppLocale.tr('غادر الفندق (Checked-out)', 'Left the hotel (Checked-out)'))),
+                    DropdownMenuItem(value: 'cancelled', child: Text(AppLocale.tr('ملغى (Cancelled)', 'Cancelled'))),
                   ],
                   onChanged: (val) {
                     if (val != null) setState(() => _status = val);
@@ -7152,7 +7199,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                   controller: _notesCtrl,
                   maxLines: 2,
                   decoration: InputDecoration(
-                    labelText: 'ملاحظات وتفاصيل إضافية للحجز',
+                    labelText: AppLocale.tr('ملاحظات وتفاصيل إضافية للحجز', 'Notes and extra booking details'),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
@@ -7161,13 +7208,13 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D4ED8), foregroundColor: Colors.white),
             onPressed: _isSubmitting ? null : _submitUpdate,
             child: _isSubmitting
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                : const Text('حفظ التعديلات'),
+                : Text(AppLocale.tr('حفظ التعديلات', 'Save changes')),
           ),
         ],
       ),
@@ -7238,13 +7285,13 @@ class _RoomRackTabState extends State<RoomRackTab> {
       final body = jsonDecode(res.body);
       if (res.statusCode == 200 && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(body['message'] ?? 'تم تسجيل دخول وتسكين النزيل بنجاح.'),
+          content: Text(body['message'] ?? AppLocale.tr('تم تسجيل دخول وتسكين النزيل بنجاح.', 'Guest checked in successfully.')),
           backgroundColor: Colors.green,
         ));
         _fetchRooms();
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(body['message'] ?? 'فشل تسجيل الدخول.'),
+          content: Text(body['message'] ?? AppLocale.tr('فشل تسجيل الدخول.', 'Check-in failed.')),
           backgroundColor: Colors.red,
         ));
       }
@@ -7260,7 +7307,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
       );
       final body = jsonDecode(res.body);
       if (res.statusCode == 200) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? 'تم إتمام التنظيف وتجهيز الغرفة.'), backgroundColor: Colors.green));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? AppLocale.tr('تم إتمام التنظيف وتجهيز الغرفة.', 'Cleaning completed, the room is ready.')), backgroundColor: Colors.green));
         _fetchRooms();
       }
     } catch (_) {}
@@ -7275,7 +7322,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
         body: jsonEncode({'status': 'available', 'needs_cleaning': false}),
       );
       if (res.statusCode == 200) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إنهاء الصيانة وإعادة الغرفة لحالة المتاحة.'), backgroundColor: Colors.green));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocale.tr('تم إنهاء الصيانة وإعادة الغرفة لحالة المتاحة.', 'Maintenance finished, the room is available again.')), backgroundColor: Colors.green));
         _fetchRooms();
       }
     } catch (_) {}
@@ -7332,10 +7379,10 @@ class _RoomRackTabState extends State<RoomRackTab> {
               children: [
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text('🗂️ لوحة الغرف وحالتها اللحظية (Room Rack)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                  children: [
+                    Text(AppLocale.tr('🗂️ لوحة الغرف وحالتها اللحظية (Room Rack)', '🗂️ Live room board (Room Rack)'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
                     SizedBox(height: 4),
-                    Text('مراقبة حالة كل غرفة: متوفرة، محجوزة مسبقاً (في انتظار الوصول)، مسكونة، تنظيف، صيانة', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                    Text(AppLocale.tr('مراقبة حالة كل غرفة: متوفرة، محجوزة مسبقاً (في انتظار الوصول)، مسكونة، تنظيف، صيانة', 'Status of every room: available, reserved, occupied, cleaning, maintenance'), style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                   ],
                 ),
                 Row(
@@ -7348,7 +7395,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                       icon: const Icon(Icons.add, size: 18),
-                      label: const Text('حجز جديد / تسكين (+)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                      label: Text(AppLocale.tr('حجز جديد / تسكين (+)', 'New booking / check-in (+)'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                       onPressed: () {
                         showDialog(
                           context: context,
@@ -7360,7 +7407,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                     IconButton(
                       onPressed: _fetchRooms,
                       icon: const Icon(Icons.refresh, color: Color(0xFF64748B)),
-                      tooltip: 'تحديث حالة الغرف',
+                      tooltip: AppLocale.tr('تحديث حالة الغرف', 'Refresh room status'),
                     ),
                   ],
                 ),
@@ -7375,12 +7422,12 @@ class _RoomRackTabState extends State<RoomRackTab> {
                   spacing: 10,
                   runSpacing: 10,
                   children: [
-                    _buildRackKpiItem('إجمالي الغرف', '$totalCount', Icons.domain, const Color(0xFF64748B), const Color(0xFFF1F5F9)),
-                    _buildRackKpiItem('متوفرة (أخضر)', '$availableCount', Icons.check_circle_outline, const Color(0xFF059669), const Color(0xFFDCFCE7)),
-                    _buildRackKpiItem('محجوزة (أزرق)', '$bookedCount', Icons.event_available_outlined, const Color(0xFF2563EB), const Color(0xFFDBEAFE)),
-                    _buildRackKpiItem('مسكونة (أحمر)', '$occupiedCount', Icons.person_pin, const Color(0xFFDC2626), const Color(0xFFFEE2E2)),
-                    _buildRackKpiItem('تنظيف (أصفر)', '$cleaningCount', Icons.cleaning_services_outlined, const Color(0xFFD97706), const Color(0xFFFEF3C7)),
-                    _buildRackKpiItem('صيانة (برتقالي)', '$maintenanceCount', Icons.build_outlined, const Color(0xFFEA580C), const Color(0xFFFFEDD5)),
+                    _buildRackKpiItem(AppLocale.tr('إجمالي الغرف', 'Total rooms'), '$totalCount', Icons.domain, const Color(0xFF64748B), const Color(0xFFF1F5F9)),
+                    _buildRackKpiItem(AppLocale.tr('متوفرة (أخضر)', 'Available (green)'), '$availableCount', Icons.check_circle_outline, const Color(0xFF059669), const Color(0xFFDCFCE7)),
+                    _buildRackKpiItem(AppLocale.tr('محجوزة (أزرق)', 'Reserved (blue)'), '$bookedCount', Icons.event_available_outlined, const Color(0xFF2563EB), const Color(0xFFDBEAFE)),
+                    _buildRackKpiItem(AppLocale.tr('مسكونة (أحمر)', 'Occupied (red)'), '$occupiedCount', Icons.person_pin, const Color(0xFFDC2626), const Color(0xFFFEE2E2)),
+                    _buildRackKpiItem(AppLocale.tr('تنظيف (أصفر)', 'Cleaning (yellow)'), '$cleaningCount', Icons.cleaning_services_outlined, const Color(0xFFD97706), const Color(0xFFFEF3C7)),
+                    _buildRackKpiItem(AppLocale.tr('صيانة (برتقالي)', 'Maintenance (orange)'), '$maintenanceCount', Icons.build_outlined, const Color(0xFFEA580C), const Color(0xFFFFEDD5)),
                   ],
                 );
               },
@@ -7403,32 +7450,32 @@ class _RoomRackTabState extends State<RoomRackTab> {
                       runSpacing: 6,
                       children: [
                         ChoiceChip(
-                          label: Text('الكل ($totalCount)'),
+                          label: Text(AppLocale.tr('الكل ($totalCount)', 'All ($totalCount)')),
                           selected: _statusFilter == 'all',
                           onSelected: (val) => setState(() => _statusFilter = 'all'),
                         ),
                         ChoiceChip(
-                          label: Text('🟢 متوفرة ($availableCount)'),
+                          label: Text(AppLocale.tr('🟢 متوفرة ($availableCount)', '🟢 Available ($availableCount)')),
                           selected: _statusFilter == 'available',
                           onSelected: (val) => setState(() => _statusFilter = 'available'),
                         ),
                         ChoiceChip(
-                          label: Text('🔵 محجوزة ($bookedCount)'),
+                          label: Text(AppLocale.tr('🔵 محجوزة ($bookedCount)', '🔵 Reserved ($bookedCount)')),
                           selected: _statusFilter == 'booked',
                           onSelected: (val) => setState(() => _statusFilter = 'booked'),
                         ),
                         ChoiceChip(
-                          label: Text('🔴 مسكونة ($occupiedCount)'),
+                          label: Text(AppLocale.tr('🔴 مسكونة ($occupiedCount)', '🔴 Occupied ($occupiedCount)')),
                           selected: _statusFilter == 'occupied',
                           onSelected: (val) => setState(() => _statusFilter = 'occupied'),
                         ),
                         ChoiceChip(
-                          label: Text('🟡 تنظيف ($cleaningCount)'),
+                          label: Text(AppLocale.tr('🟡 تنظيف ($cleaningCount)', '🟡 Cleaning ($cleaningCount)')),
                           selected: _statusFilter == 'cleaning',
                           onSelected: (val) => setState(() => _statusFilter = 'cleaning'),
                         ),
                         ChoiceChip(
-                          label: Text('🟠 صيانة ($maintenanceCount)'),
+                          label: Text(AppLocale.tr('🟠 صيانة ($maintenanceCount)', '🟠 Maintenance ($maintenanceCount)')),
                           selected: _statusFilter == 'maintenance',
                           onSelected: (val) => setState(() => _statusFilter = 'maintenance'),
                         ),
@@ -7442,7 +7489,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                     child: TextField(
                       controller: _searchCtrl,
                       decoration: InputDecoration(
-                        hintText: 'بحث برقم الغرفة أو اسم النزيل...',
+                        hintText: AppLocale.tr('بحث برقم الغرفة أو اسم النزيل...', 'Search by room number or guest name...'),
                         prefixIcon: const Icon(Icons.search, size: 18),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -7462,8 +7509,8 @@ class _RoomRackTabState extends State<RoomRackTab> {
               Container(
                 padding: const EdgeInsets.all(40),
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-                child: const Center(
-                  child: Text('لا توجد غرف مطابقة لمعايير الفلترة المحددة.', style: TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+                child: Center(
+                  child: Text(AppLocale.tr('لا توجد غرف مطابقة لمعايير الفلترة المحددة.', 'No rooms match the selected filter.'), style: TextStyle(color: Color(0xFF64748B), fontSize: 13)),
                 ),
               )
             else
@@ -7535,27 +7582,27 @@ class _RoomRackTabState extends State<RoomRackTab> {
       borderColor = const Color(0xFF10B981);
       bgColor = const Color(0xFFF0FDF4);
       badgeColor = const Color(0xFF059669);
-      badgeText = '🟢 متوفرة جاهزة';
+      badgeText = AppLocale.tr('🟢 متوفرة جاهزة', '🟢 Available and ready');
     } else if (isBooked) {
       borderColor = const Color(0xFF2563EB);
       bgColor = const Color(0xFFEFF6FF);
       badgeColor = const Color(0xFF1D4ED8);
-      badgeText = '🔵 محجوزة (في انتظار الوصول)';
+      badgeText = AppLocale.tr('🔵 محجوزة (في انتظار الوصول)', '🔵 Reserved (awaiting arrival)');
     } else if (isOccupied) {
       borderColor = const Color(0xFFDC2626);
       bgColor = const Color(0xFFFEF2F2);
       badgeColor = const Color(0xFFB91C1C);
-      badgeText = '🔴 مسكونة حالياً';
+      badgeText = AppLocale.tr('🔴 مسكونة حالياً', '🔴 Occupied now');
     } else if (isCleaning) {
       borderColor = const Color(0xFFF59E0B);
       bgColor = const Color(0xFFFFFBEB);
       badgeColor = const Color(0xFFD97706);
-      badgeText = '🟡 قيد التنظيف والتعقيم';
+      badgeText = AppLocale.tr('🟡 قيد التنظيف والتعقيم', '🟡 Being cleaned');
     } else {
       borderColor = const Color(0xFFEA580C);
       bgColor = const Color(0xFFFFF7ED);
       badgeColor = const Color(0xFFC2410C);
-      badgeText = '🟠 قيد الصيانة';
+      badgeText = AppLocale.tr('🟠 قيد الصيانة', '🟠 Under maintenance');
     }
 
     final b = room['active_booking'];
@@ -7589,7 +7636,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                     const Text('🚪', style: TextStyle(fontSize: 16)),
                     const SizedBox(width: 6),
                     Text(
-                      'غرفة ${room['room_number']}',
+                      AppLocale.tr('غرفة ${room['room_number']}', 'Room ${room['room_number']}'),
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF0F172A)),
                     ),
                   ],
@@ -7620,10 +7667,10 @@ class _RoomRackTabState extends State<RoomRackTab> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(6)),
-                        child: Text(room['room_type'] ?? 'قياسي', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+                        child: Text(room['room_type'] ?? AppLocale.tr('قياسي', 'Standard'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
                       ),
                       Text(
-                        '\$${_formatNumber(room['price_usd'])} / ${_formatNumber(room['price_syp'])} ل.س',
+                        AppLocale.tr('\$${_formatNumber(room['price_usd'])} / ${_formatNumber(room['price_syp'])} ل.س', '\$${_formatNumber(room['price_usd'])} / ${_formatNumber(room['price_syp'])} SYP'),
                         style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0F766E)),
                       ),
                     ],
@@ -7637,7 +7684,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            b['guest_name'] ?? 'نزيل حاجز',
+                            b['guest_name'] ?? AppLocale.tr('نزيل حاجز', 'Reserving guest'),
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F172A)),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -7647,7 +7694,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                     const SizedBox(height: 4),
                     Text('📞 ${b['guest_phone'] ?? '—'}', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
                     const SizedBox(height: 4),
-                    Text('🗓️ الوصول: ${b['check_in']} ⬅️ المغادرة: ${b['check_out']}', style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
+                    Text(AppLocale.tr('🗓️ الوصول: ${b['check_in']} ⬅️ المغادرة: ${b['check_out']}', '🗓️ Arrival: ${b['check_in']} ➡️ Departure: ${b['check_out']}'), style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -7662,7 +7709,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
-                              'حجز مسبق مؤكد (${_formatNumber(b['total_price'])} ${b['currency']})',
+                              AppLocale.tr('حجز مسبق مؤكد (${_formatNumber(b['total_price'])} ${b['currency']})', 'Confirmed advance booking (${_formatNumber(b['total_price'])} ${b['currency']})'),
                               style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8)),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -7677,7 +7724,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            b['guest_name'] ?? 'نزيل مقيم',
+                            b['guest_name'] ?? AppLocale.tr('نزيل مقيم', 'Staying guest'),
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F172A)),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -7687,7 +7734,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                     const SizedBox(height: 4),
                     Text('📞 ${b['guest_phone'] ?? '—'}', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
                     const SizedBox(height: 4),
-                    Text('🗓️ الدخول: ${b['check_in']} ⬅️ المغادرة: ${b['check_out']}', style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
+                    Text(AppLocale.tr('🗓️ الدخول: ${b['check_in']} ⬅️ المغادرة: ${b['check_out']}', '🗓️ Check-in: ${b['check_in']} ➡️ Departure: ${b['check_out']}'), style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
                     const SizedBox(height: 8),
                     // Invoice pill
                     Container(
@@ -7705,8 +7752,8 @@ class _RoomRackTabState extends State<RoomRackTab> {
                           Expanded(
                             child: Text(
                               isInvPaid
-                                  ? 'الفاتورة: مسددة (${_formatNumber(inv['total'])} ${inv['currency']})'
-                                  : 'الفاتورة: غير مسددة (${_formatNumber(b['total_price'])} ${b['currency']})',
+                                  ? AppLocale.tr('الفاتورة: مسددة (${_formatNumber(inv['total'])} ${inv['currency']})', 'Invoice: paid (${_formatNumber(inv['total'])} ${inv['currency']})')
+                                  : AppLocale.tr('الفاتورة: غير مسددة (${_formatNumber(b['total_price'])} ${b['currency']})', 'Invoice: unpaid (${_formatNumber(b['total_price'])} ${b['currency']})'),
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
@@ -7722,10 +7769,10 @@ class _RoomRackTabState extends State<RoomRackTab> {
                     const Spacer(),
                     Center(
                       child: Column(
-                        children: const [
+                        children: [
                           Icon(Icons.hotel_outlined, size: 32, color: Color(0xFF10B981)),
                           SizedBox(height: 6),
-                          Text('الغرفة شاغرة ونظيفة، جاهزة لاستقبال وتسجيل دخول النزيل فوراً.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Color(0xFF059669))),
+                          Text(AppLocale.tr('الغرفة شاغرة ونظيفة، جاهزة لاستقبال وتسجيل دخول النزيل فوراً.', 'The room is vacant and clean, ready for check-in.'), textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Color(0xFF059669))),
                         ],
                       ),
                     ),
@@ -7734,10 +7781,10 @@ class _RoomRackTabState extends State<RoomRackTab> {
                     const Spacer(),
                     Center(
                       child: Column(
-                        children: const [
+                        children: [
                           Icon(Icons.cleaning_services_outlined, size: 32, color: Color(0xFFD97706)),
                           SizedBox(height: 6),
-                          Text('⚠️ الغرفة غير جاهزة: قيد أعمال التنظيف، التعقيم، وتبديل الشراشف.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Color(0xFF92400E))),
+                          Text(AppLocale.tr('⚠️ الغرفة غير جاهزة: قيد أعمال التنظيف، التعقيم، وتبديل الشراشف.', '⚠️ Room not ready: being cleaned, disinfected and linen changed.'), textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Color(0xFF92400E))),
                         ],
                       ),
                     ),
@@ -7750,7 +7797,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                           const Icon(Icons.build_circle_outlined, size: 32, color: Color(0xFFEA580C)),
                           const SizedBox(height: 6),
                           Text(
-                            '🔧 صيانة: ${room['maintenance_notes'] ?? 'يوجد بلاغ صيانة مفتوح'}',
+                            AppLocale.tr('🔧 صيانة: ${room['maintenance_notes'] ?? 'يوجد بلاغ صيانة مفتوح'}', '🔧 Maintenance: ${room['maintenance_notes'] ?? 'there is an open maintenance report'}'),
                             textAlign: TextAlign.center,
                             style: const TextStyle(fontSize: 11, color: Color(0xFF9A3412)),
                           ),
@@ -7782,7 +7829,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                     ),
                     onPressed: () => _checkInBooking(b['id']),
                     icon: const Icon(Icons.login_rounded, size: 16),
-                    label: const Text('تسجيل دخول وتسكين النزيل الآن ✓', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    label: Text(AppLocale.tr('تسجيل دخول وتسكين النزيل الآن ✓', 'Check in the guest now ✓'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                   )
                 : isOccupied && b != null
                     ? Row(
@@ -7807,7 +7854,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                                 if (res != null && mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text(res['message'] ?? 'تم تسجيل المغادرة، سداد الفاتورة، وترحيل الإيراد بنجاح.'),
+                                      content: Text(res['message'] ?? AppLocale.tr('تم تسجيل المغادرة، سداد الفاتورة، وترحيل الإيراد بنجاح.', 'Check-out recorded, invoice paid and revenue posted.')),
                                       backgroundColor: Colors.green,
                                     ),
                                   );
@@ -7828,7 +7875,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                                 }
                               },
                               icon: const Icon(Icons.logout, size: 14),
-                              label: const Text('تسجيل مغادرة وسداد', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                              label: Text(AppLocale.tr('تسجيل مغادرة وسداد', 'Check-out and payment'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -7859,7 +7906,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                               );
                             },
                             icon: const Icon(Icons.print_outlined, size: 16, color: Color(0xFF1D4ED8)),
-                            tooltip: 'معاينة وطباعة الفاتورة',
+                            tooltip: AppLocale.tr('معاينة وطباعة الفاتورة', 'View and print invoice'),
                           ),
                         ],
                       )
@@ -7881,7 +7928,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                               );
                             },
                             icon: const Icon(Icons.person_add_alt_1, size: 16),
-                            label: const Text('حجز وتسجيل دخول (+)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            label: Text(AppLocale.tr('حجز وتسجيل دخول (+)', 'Book and check in (+)'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                           )
                         : isCleaning
                             ? ElevatedButton.icon(
@@ -7893,7 +7940,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                                 ),
                                 onPressed: () => _completeCleaning(room['id']),
                                 icon: const Icon(Icons.check, size: 16),
-                                label: const Text('إتمام التنظيف وجعلها متاحة ✓', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                label: Text(AppLocale.tr('إتمام التنظيف وجعلها متاحة ✓', 'Finish cleaning and mark available ✓'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                               )
                             : ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
@@ -7904,7 +7951,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                                 ),
                                 onPressed: () => _endMaintenance(room['id']),
                                 icon: const Icon(Icons.build, size: 16),
-                                label: const Text('إنهاء الصيانة وجعلها متاحة', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                label: Text(AppLocale.tr('إنهاء الصيانة وجعلها متاحة', 'Finish maintenance and mark available'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                               ),
           ),
         ],
@@ -7979,7 +8026,7 @@ class _GuestsTabState extends State<GuestsTab> {
 
   Future<void> _openGuestStaysDialog(Map<String, dynamic> guest) async {
     final guestId = guest['id'];
-    final guestName = guest['name'] ?? 'النزيل';
+    final guestName = guest['name'] ?? AppLocale.tr('النزيل', 'Guest');
 
     showDialog(
       context: context,
@@ -8002,10 +8049,10 @@ class _GuestsTabState extends State<GuestsTab> {
                 ),
               );
             } else if (snapshot.hasError || !snapshot.hasData || snapshot.data!.statusCode != 200) {
-              body = const Center(
+              body = Center(
                 child: Padding(
                   padding: EdgeInsets.all(30),
-                  child: Text('تعذر تحميل سجل الإقامات، يرجى المحاولة لاحقاً.', style: TextStyle(color: Colors.red)),
+                  child: Text(AppLocale.tr('تعذر تحميل سجل الإقامات، يرجى المحاولة لاحقاً.', 'Could not load the stay history, try again later.'), style: TextStyle(color: Colors.red)),
                 ),
               );
             } else {
@@ -8013,10 +8060,10 @@ class _GuestsTabState extends State<GuestsTab> {
               final List stays = json['stays'] ?? [];
 
               if (stays.isEmpty) {
-                body = const Center(
+                body = Center(
                   child: Padding(
                     padding: EdgeInsets.all(30),
-                    child: Text('لا توجد إقامات مسجلة لهذا النزيل حتى الآن.', style: TextStyle(color: Color(0xFF64748B))),
+                    child: Text(AppLocale.tr('لا توجد إقامات مسجلة لهذا النزيل حتى الآن.', 'This guest has no recorded stays yet.'), style: TextStyle(color: Color(0xFF64748B))),
                   ),
                 );
               } else {
@@ -8027,9 +8074,9 @@ class _GuestsTabState extends State<GuestsTab> {
                   itemBuilder: (_, idx) {
                     final s = stays[idx];
                     final isUsd = s['currency'] == 'USD';
-                    final rate = isUsd ? '\$${_formatNumber(s['nightly_rate'])} USD' : '${_formatNumber(s['nightly_rate'])} ل.س';
-                    final total = isUsd ? '\$${_formatNumber(s['invoice_total'])} USD' : '${_formatNumber(s['invoice_total'])} ل.س';
-                    final paid = isUsd ? '\$${_formatNumber(s['actual_paid'])} USD' : '${_formatNumber(s['actual_paid'])} ل.س';
+                    final rate = isUsd ? '\$${_formatNumber(s['nightly_rate'])} USD' : AppLocale.tr('${_formatNumber(s['nightly_rate'])} ل.س', '${_formatNumber(s['nightly_rate'])} SYP');
+                    final total = isUsd ? '\$${_formatNumber(s['invoice_total'])} USD' : AppLocale.tr('${_formatNumber(s['invoice_total'])} ل.س', '${_formatNumber(s['invoice_total'])} SYP');
+                    final paid = isUsd ? '\$${_formatNumber(s['actual_paid'])} USD' : AppLocale.tr('${_formatNumber(s['actual_paid'])} ل.س', '${_formatNumber(s['actual_paid'])} SYP');
                     final isPaid = s['is_paid'] == true;
 
                     return Padding(
@@ -8046,7 +8093,7 @@ class _GuestsTabState extends State<GuestsTab> {
                                   borderRadius: BorderRadius.circular(6),
                                   border: Border.all(color: const Color(0xFFBFDBFE)),
                                 ),
-                                child: Text('غرفة ${s['room_number']}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF1D4ED8))),
+                                child: Text(AppLocale.tr('غرفة ${s['room_number']}', 'Room ${s['room_number']}'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF1D4ED8))),
                               ),
                               const SizedBox(width: 8),
                               Text('${s['room_type']}', style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
@@ -8059,7 +8106,7 @@ class _GuestsTabState extends State<GuestsTab> {
                                   border: Border.all(color: isPaid ? const Color(0xFF86EFAC) : const Color(0xFFFCA5A5)),
                                 ),
                                 child: Text(
-                                  isPaid ? 'مسدد بالكامل ✔' : 'غير مسدد',
+                                  isPaid ? AppLocale.tr('مسدد بالكامل ✔', 'Paid in full ✔') : AppLocale.tr('غير مسدد', 'Unpaid'),
                                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: isPaid ? const Color(0xFF166534) : const Color(0xFF991B1B)),
                                 ),
                               ),
@@ -8070,7 +8117,7 @@ class _GuestsTabState extends State<GuestsTab> {
                             children: [
                               const Icon(Icons.calendar_today, size: 13, color: Color(0xFF64748B)),
                               const SizedBox(width: 4),
-                              Text('${s['check_in']} ⬅️ ${s['check_out']} (${s['nights']} ليالٍ)', style: const TextStyle(fontSize: 12, color: Color(0xFF334155))),
+                              Text(AppLocale.tr('${s['check_in']} ⬅️ ${s['check_out']} (${s['nights']} ليالٍ)', '${s['check_in']} ➡️ ${s['check_out']} (${s['nights']} nights)'), style: const TextStyle(fontSize: 12, color: Color(0xFF334155))),
                             ],
                           ),
                           const SizedBox(height: 6),
@@ -8086,13 +8133,13 @@ class _GuestsTabState extends State<GuestsTab> {
                               children: [
                                 Row(
                                   children: [
-                                    const Text('سعر الليلة الفعلي: ', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                                    Text(AppLocale.tr('سعر الليلة الفعلي: ', 'Actual nightly price: '), style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                                     Text(rate, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: isUsd ? const Color(0xFF047857) : const Color(0xFF1D4ED8))),
                                   ],
                                 ),
                                 Row(
                                   children: [
-                                    const Text('المسدد فعلاً: ', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                                    Text(AppLocale.tr('المسدد فعلاً: ', 'Actually paid: '), style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                                     Text(paid, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
                                     Text(' / $total', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
                                   ],
@@ -8116,7 +8163,7 @@ class _GuestsTabState extends State<GuestsTab> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'سجل إقامات النزيل: $guestName',
+                      AppLocale.tr('سجل إقامات النزيل: $guestName', 'Stay history: $guestName'),
                       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -8130,7 +8177,7 @@ class _GuestsTabState extends State<GuestsTab> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text('إغلاق'),
+                  child: Text(AppLocale.tr('إغلاق', 'Close')),
                 ),
               ],
             );
@@ -8158,14 +8205,14 @@ class _GuestsTabState extends State<GuestsTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppLocale.direction,
           child: AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: const Row(
+            title: Row(
               children: [
                 Icon(Icons.person_add_rounded, color: Color(0xFF1D4ED8)),
                 SizedBox(width: 8),
-                Text('تسجيل نزيل جديد في الدليل', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                Text(AppLocale.tr('تسجيل نزيل جديد في الدليل', 'Register a new guest'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
               ],
             ),
             content: SizedBox(
@@ -8181,7 +8228,7 @@ class _GuestsTabState extends State<GuestsTab> {
                           child: TextField(
                             controller: nameCtrl,
                             decoration: InputDecoration(
-                              labelText: 'اسم النزيل الكامل *',
+                              labelText: AppLocale.tr('اسم النزيل الكامل *', 'Guest full name *'),
                               prefixIcon: const Icon(Icons.badge_outlined),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -8194,7 +8241,7 @@ class _GuestsTabState extends State<GuestsTab> {
                           child: TextField(
                             controller: fatherNameCtrl,
                             decoration: InputDecoration(
-                              labelText: 'اسم الأب',
+                              labelText: AppLocale.tr('اسم الأب', 'Father\'s name'),
                               prefixIcon: const Icon(Icons.family_restroom_outlined),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -8210,7 +8257,7 @@ class _GuestsTabState extends State<GuestsTab> {
                           child: TextField(
                             controller: phoneCtrl,
                             decoration: InputDecoration(
-                              labelText: 'رقم الهاتف / واتساب *',
+                              labelText: AppLocale.tr('رقم الهاتف / واتساب *', 'Phone / WhatsApp number *'),
                               prefixIcon: const Icon(Icons.phone_outlined),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -8222,7 +8269,7 @@ class _GuestsTabState extends State<GuestsTab> {
                           child: TextField(
                             controller: nationalityCtrl,
                             decoration: InputDecoration(
-                              labelText: 'الجنسية',
+                              labelText: AppLocale.tr('الجنسية', 'Nationality'),
                               prefixIcon: const Icon(Icons.flag_outlined),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -8239,15 +8286,15 @@ class _GuestsTabState extends State<GuestsTab> {
                           child: DropdownButtonFormField<String>(
                             value: idType,
                             decoration: InputDecoration(
-                              labelText: 'نوع الوثيقة',
+                              labelText: AppLocale.tr('نوع الوثيقة', 'Document type'),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                             ),
-                            items: const [
-                              DropdownMenuItem(value: 'national_id', child: Text('بطاقة شخصية / هوية')),
-                              DropdownMenuItem(value: 'passport', child: Text('جواز سفر')),
-                              DropdownMenuItem(value: 'residence', child: Text('إقامة')),
-                              DropdownMenuItem(value: 'driver_license', child: Text('شهادة قيادة')),
+                            items: [
+                              DropdownMenuItem(value: 'national_id', child: Text(AppLocale.tr('بطاقة شخصية / هوية', 'National ID card'))),
+                              DropdownMenuItem(value: 'passport', child: Text(AppLocale.tr('جواز سفر', 'Passport'))),
+                              DropdownMenuItem(value: 'residence', child: Text(AppLocale.tr('إقامة', 'Residency permit'))),
+                              DropdownMenuItem(value: 'driver_license', child: Text(AppLocale.tr('شهادة قيادة', 'Driving license'))),
                             ],
                             onChanged: (val) {
                               if (val != null) setDlgState(() => idType = val);
@@ -8260,7 +8307,7 @@ class _GuestsTabState extends State<GuestsTab> {
                           child: TextField(
                             controller: idNumberCtrl,
                             decoration: InputDecoration(
-                              labelText: 'رقم الوثيقة / الرقم الوطني',
+                              labelText: AppLocale.tr('رقم الوثيقة / الرقم الوطني', 'Document / national ID number'),
                               prefixIcon: const Icon(Icons.credit_card_outlined),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -8276,7 +8323,7 @@ class _GuestsTabState extends State<GuestsTab> {
                           child: TextField(
                             controller: emailCtrl,
                             decoration: InputDecoration(
-                              labelText: 'البريد الإلكتروني',
+                              labelText: AppLocale.tr('البريد الإلكتروني', 'Email'),
                               prefixIcon: const Icon(Icons.email_outlined),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -8288,7 +8335,7 @@ class _GuestsTabState extends State<GuestsTab> {
                           child: TextField(
                             controller: birthDateCtrl,
                             decoration: InputDecoration(
-                              labelText: 'تاريخ الميلاد (YYYY-MM-DD)',
+                              labelText: AppLocale.tr('تاريخ الميلاد (YYYY-MM-DD)', 'Date of birth (YYYY-MM-DD)'),
                               prefixIcon: const Icon(Icons.cake_outlined),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -8301,7 +8348,7 @@ class _GuestsTabState extends State<GuestsTab> {
                     TextField(
                       controller: addressCtrl,
                       decoration: InputDecoration(
-                        labelText: 'العنوان ومحل الإقامة',
+                        labelText: AppLocale.tr('العنوان ومحل الإقامة', 'Address'),
                         prefixIcon: const Icon(Icons.home_outlined),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -8312,7 +8359,7 @@ class _GuestsTabState extends State<GuestsTab> {
                       controller: notesCtrl,
                       maxLines: 2,
                       decoration: InputDecoration(
-                        labelText: 'ملاحظات إضافية حول النزيل',
+                        labelText: AppLocale.tr('ملاحظات إضافية حول النزيل', 'Extra notes about the guest'),
                         prefixIcon: const Icon(Icons.notes_outlined),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -8323,7 +8370,7 @@ class _GuestsTabState extends State<GuestsTab> {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D4ED8), foregroundColor: Colors.white),
                 onPressed: () async {
@@ -8353,12 +8400,12 @@ class _GuestsTabState extends State<GuestsTab> {
                     );
                     final body = jsonDecode(res.body);
                     if (res.statusCode == 200 && mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? 'تم إضافة النزيل بنجاح.'), backgroundColor: Colors.green));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? AppLocale.tr('تم إضافة النزيل بنجاح.', 'Guest added successfully.')), backgroundColor: Colors.green));
                       _fetchGuests();
                     }
                   } catch (_) {}
                 },
-                child: const Text('حفظ وتسجيل النزيل'),
+                child: Text(AppLocale.tr('حفظ وتسجيل النزيل', 'Save guest')),
               ),
             ],
           ),
@@ -8385,14 +8432,14 @@ class _GuestsTabState extends State<GuestsTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppLocale.direction,
           child: AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Row(
               children: [
                 const Icon(Icons.edit_note_rounded, color: Color(0xFF1D4ED8)),
                 const SizedBox(width: 8),
-                Text('تعديل بيانات النزيل: ${guest['name']}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                Text(AppLocale.tr('تعديل بيانات النزيل: ${guest['name']}', 'Edit guest: ${guest['name']}'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
               ],
             ),
             content: SizedBox(
@@ -8408,7 +8455,7 @@ class _GuestsTabState extends State<GuestsTab> {
                           child: TextField(
                             controller: nameCtrl,
                             decoration: InputDecoration(
-                              labelText: 'اسم النزيل الكامل *',
+                              labelText: AppLocale.tr('اسم النزيل الكامل *', 'Guest full name *'),
                               prefixIcon: const Icon(Icons.badge_outlined),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -8421,7 +8468,7 @@ class _GuestsTabState extends State<GuestsTab> {
                           child: TextField(
                             controller: fatherNameCtrl,
                             decoration: InputDecoration(
-                              labelText: 'اسم الأب',
+                              labelText: AppLocale.tr('اسم الأب', 'Father\'s name'),
                               prefixIcon: const Icon(Icons.family_restroom_outlined),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -8437,7 +8484,7 @@ class _GuestsTabState extends State<GuestsTab> {
                           child: TextField(
                             controller: phoneCtrl,
                             decoration: InputDecoration(
-                              labelText: 'رقم الهاتف / واتساب *',
+                              labelText: AppLocale.tr('رقم الهاتف / واتساب *', 'Phone / WhatsApp number *'),
                               prefixIcon: const Icon(Icons.phone_outlined),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -8449,7 +8496,7 @@ class _GuestsTabState extends State<GuestsTab> {
                           child: TextField(
                             controller: nationalityCtrl,
                             decoration: InputDecoration(
-                              labelText: 'الجنسية',
+                              labelText: AppLocale.tr('الجنسية', 'Nationality'),
                               prefixIcon: const Icon(Icons.flag_outlined),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -8466,15 +8513,15 @@ class _GuestsTabState extends State<GuestsTab> {
                           child: DropdownButtonFormField<String>(
                             value: idType,
                             decoration: InputDecoration(
-                              labelText: 'نوع الوثيقة',
+                              labelText: AppLocale.tr('نوع الوثيقة', 'Document type'),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                             ),
-                            items: const [
-                              DropdownMenuItem(value: 'national_id', child: Text('بطاقة شخصية / هوية')),
-                              DropdownMenuItem(value: 'passport', child: Text('جواز سفر')),
-                              DropdownMenuItem(value: 'residence', child: Text('إقامة')),
-                              DropdownMenuItem(value: 'driver_license', child: Text('شهادة قيادة')),
+                            items: [
+                              DropdownMenuItem(value: 'national_id', child: Text(AppLocale.tr('بطاقة شخصية / هوية', 'National ID card'))),
+                              DropdownMenuItem(value: 'passport', child: Text(AppLocale.tr('جواز سفر', 'Passport'))),
+                              DropdownMenuItem(value: 'residence', child: Text(AppLocale.tr('إقامة', 'Residency permit'))),
+                              DropdownMenuItem(value: 'driver_license', child: Text(AppLocale.tr('شهادة قيادة', 'Driving license'))),
                             ],
                             onChanged: (val) {
                               if (val != null) setDlgState(() => idType = val);
@@ -8487,7 +8534,7 @@ class _GuestsTabState extends State<GuestsTab> {
                           child: TextField(
                             controller: idNumberCtrl,
                             decoration: InputDecoration(
-                              labelText: 'رقم الوثيقة / الرقم الوطني',
+                              labelText: AppLocale.tr('رقم الوثيقة / الرقم الوطني', 'Document / national ID number'),
                               prefixIcon: const Icon(Icons.credit_card_outlined),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -8503,7 +8550,7 @@ class _GuestsTabState extends State<GuestsTab> {
                           child: TextField(
                             controller: emailCtrl,
                             decoration: InputDecoration(
-                              labelText: 'البريد الإلكتروني',
+                              labelText: AppLocale.tr('البريد الإلكتروني', 'Email'),
                               prefixIcon: const Icon(Icons.email_outlined),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -8515,7 +8562,7 @@ class _GuestsTabState extends State<GuestsTab> {
                           child: TextField(
                             controller: birthDateCtrl,
                             decoration: InputDecoration(
-                              labelText: 'تاريخ الميلاد (YYYY-MM-DD)',
+                              labelText: AppLocale.tr('تاريخ الميلاد (YYYY-MM-DD)', 'Date of birth (YYYY-MM-DD)'),
                               prefixIcon: const Icon(Icons.cake_outlined),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -8528,7 +8575,7 @@ class _GuestsTabState extends State<GuestsTab> {
                     TextField(
                       controller: addressCtrl,
                       decoration: InputDecoration(
-                        labelText: 'العنوان ومحل الإقامة',
+                        labelText: AppLocale.tr('العنوان ومحل الإقامة', 'Address'),
                         prefixIcon: const Icon(Icons.home_outlined),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -8539,7 +8586,7 @@ class _GuestsTabState extends State<GuestsTab> {
                       controller: notesCtrl,
                       maxLines: 2,
                       decoration: InputDecoration(
-                        labelText: 'ملاحظات إضافية حول النزيل',
+                        labelText: AppLocale.tr('ملاحظات إضافية حول النزيل', 'Extra notes about the guest'),
                         prefixIcon: const Icon(Icons.notes_outlined),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -8550,7 +8597,7 @@ class _GuestsTabState extends State<GuestsTab> {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D4ED8), foregroundColor: Colors.white),
                 onPressed: () async {
@@ -8580,14 +8627,14 @@ class _GuestsTabState extends State<GuestsTab> {
                     );
                     final body = jsonDecode(res.body);
                     if (res.statusCode == 200 && mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? 'تم تحديث بيانات النزيل.'), backgroundColor: Colors.green));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? AppLocale.tr('تم تحديث بيانات النزيل.', 'Guest details updated.')), backgroundColor: Colors.green));
                       _fetchGuests();
                     } else if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? 'فشل التحديث.'), backgroundColor: Colors.red));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? AppLocale.tr('فشل التحديث.', 'Update failed.')), backgroundColor: Colors.red));
                     }
                   } catch (_) {}
                 },
-                child: const Text('تحديث البيانات'),
+                child: Text(AppLocale.tr('تحديث البيانات', 'Update details')),
               ),
             ],
           ),
@@ -8602,13 +8649,13 @@ class _GuestsTabState extends State<GuestsTab> {
     showDialog(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text('تأكيد حذف النزيل', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-          content: Text('هل أنت متأكد من حذف بيانات النزيل "${guest['name']}" من السجل؟\nلا يمكن التراجع عن هذه الخطوة.'),
+          title: Text(AppLocale.tr('تأكيد حذف النزيل', 'Confirm guest deletion'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          content: Text(AppLocale.tr('هل أنت متأكد من حذف بيانات النزيل "${guest['name']}" من السجل؟\nلا يمكن التراجع عن هذه الخطوة.', 'Delete the details of guest "${guest['name']}" from the directory?\nThis cannot be undone.')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
               onPressed: () async {
@@ -8620,14 +8667,14 @@ class _GuestsTabState extends State<GuestsTab> {
                   );
                   final body = jsonDecode(res.body);
                   if (res.statusCode == 200 && mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? 'تم حذف النزيل.'), backgroundColor: Colors.green));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? AppLocale.tr('تم حذف النزيل.', 'Guest deleted.')), backgroundColor: Colors.green));
                     _fetchGuests();
                   } else if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? 'تعذر الحذف.'), backgroundColor: Colors.red));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? AppLocale.tr('تعذر الحذف.', 'Could not delete.')), backgroundColor: Colors.red));
                   }
                 } catch (_) {}
               },
-              child: const Text('نعم، تأكيد الحذف'),
+              child: Text(AppLocale.tr('نعم، تأكيد الحذف', 'Yes, delete')),
             ),
           ],
         ),
@@ -8654,9 +8701,9 @@ class _GuestsTabState extends State<GuestsTab> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('👤 دليل وسجل النزلاء (Guests Directory)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                    Text(AppLocale.tr('👤 دليل وسجل النزلاء (Guests Directory)', '👤 Guest directory'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
                     const SizedBox(height: 4),
-                    Text('إجمالي النزلاء المسجلين: ${_guests.length} نزيل · بطاقات بيانات كاملة، إمكانية التعديل والحجز السريع', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                    Text(AppLocale.tr('إجمالي النزلاء المسجلين: ${_guests.length} نزيل · بطاقات بيانات كاملة، إمكانية التعديل والحجز السريع', 'Registered guests: ${_guests.length} · full data cards, editing and quick booking'), style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                   ],
                 ),
                 Row(
@@ -8669,7 +8716,7 @@ class _GuestsTabState extends State<GuestsTab> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                       icon: const Icon(Icons.add, size: 18),
-                      label: const Text('تسجيل نزيل جديد (+)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                      label: Text(AppLocale.tr('تسجيل نزيل جديد (+)', 'Register new guest (+)'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                       onPressed: _openAddGuestDialog,
                     ),
                     const SizedBox(width: 8),
@@ -8690,7 +8737,7 @@ class _GuestsTabState extends State<GuestsTab> {
                     child: TextField(
                       controller: _searchCtrl,
                       decoration: InputDecoration(
-                        hintText: 'البحث باسم النزيل، اسم الأب، رقم الهاتف، أو رقم الهوية / الجواز...',
+                        hintText: AppLocale.tr('البحث باسم النزيل، اسم الأب، رقم الهاتف، أو رقم الهوية / الجواز...', 'Search by guest name, father\'s name, phone, or ID / passport number...'),
                         prefixIcon: const Icon(Icons.search, size: 20),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -8702,7 +8749,7 @@ class _GuestsTabState extends State<GuestsTab> {
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D4ED8), foregroundColor: Colors.white),
                     onPressed: () => _fetchGuests(),
-                    child: const Text('بحث'),
+                    child: Text(AppLocale.tr('بحث', 'Search')),
                   ),
                 ],
               ),
@@ -8715,14 +8762,14 @@ class _GuestsTabState extends State<GuestsTab> {
               Container(
                 padding: const EdgeInsets.all(40),
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-                child: const Center(
+                child: Center(
                   child: Column(
                     children: [
                       Icon(Icons.people_outline, size: 48, color: Color(0xFF94A3B8)),
                       SizedBox(height: 12),
-                      Text('لا توجد بيانات نزلاء مسجلة تطابق البحث.', style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
+                      Text(AppLocale.tr('لا توجد بيانات نزلاء مسجلة تطابق البحث.', 'No guests match your search.'), style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
                       SizedBox(height: 4),
-                      Text('يمكنك إضافة نزيل جديد عبر الزر أعلاه أو يتم إدراجه تلقائياً عند إنشاء أي حجز.', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
+                      Text(AppLocale.tr('يمكنك إضافة نزيل جديد عبر الزر أعلاه أو يتم إدراجه تلقائياً عند إنشاء أي حجز.', 'Add a new guest with the button above, or one is added automatically with any booking.'), style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
                     ],
                   ),
                 ),
@@ -8751,7 +8798,7 @@ class _GuestsTabState extends State<GuestsTab> {
   }
 
   Widget _buildGuestCard(Map<String, dynamic> g) {
-    final name = g['name'] ?? 'نزيل';
+    final name = g['name'] ?? AppLocale.tr('نزيل', 'Guest');
     final fatherName = g['father_name'];
     final nationality = g['nationality'] ?? 'سوري';
     final phone = g['phone'] ?? '';
@@ -8760,10 +8807,10 @@ class _GuestsTabState extends State<GuestsTab> {
     final idType = g['id_type'] ?? 'national_id';
     final staysCount = g['bookings_count'] ?? 0;
 
-    String idTypeLabel = 'هوية وطنية';
-    if (idType == 'passport') idTypeLabel = 'جواز سفر';
-    if (idType == 'residence') idTypeLabel = 'إقامة';
-    if (idType == 'driver_license') idTypeLabel = 'رخصة قيادة';
+    String idTypeLabel = AppLocale.tr('هوية وطنية', 'National ID');
+    if (idType == 'passport') idTypeLabel = AppLocale.tr('جواز سفر', 'Passport');
+    if (idType == 'residence') idTypeLabel = AppLocale.tr('إقامة', 'Residency permit');
+    if (idType == 'driver_license') idTypeLabel = AppLocale.tr('رخصة قيادة', 'Driving license');
 
     return Container(
       decoration: BoxDecoration(
@@ -8806,7 +8853,7 @@ class _GuestsTabState extends State<GuestsTab> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       if (fatherName != null && fatherName.toString().isNotEmpty)
-                        Text('الأب: $fatherName', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                        Text(AppLocale.tr('الأب: $fatherName', 'Father: $fatherName'), style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
                     ],
                   ),
                 ),
@@ -8857,7 +8904,7 @@ class _GuestsTabState extends State<GuestsTab> {
                           phone.isNotEmpty ? phone : '—',
                           style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
                           textDirection: TextDirection.ltr,
-                          textAlign: TextAlign.right,
+                          textAlign: AppLocale.isArabic ? TextAlign.right : TextAlign.left,
                         ),
                       ),
                     ],
@@ -8897,7 +8944,7 @@ class _GuestsTabState extends State<GuestsTab> {
                         children: [
                           const Icon(Icons.hotel, size: 12, color: Color(0xFF166534)),
                           const SizedBox(width: 4),
-                          Text('$staysCount إقامة فندقية', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF166534))),
+                          Text(AppLocale.tr('$staysCount إقامة فندقية', '$staysCount hotel stays'), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF166534))),
                           const SizedBox(width: 2),
                           const Icon(Icons.arrow_drop_down, size: 14, color: Color(0xFF166534)),
                         ],
@@ -8929,7 +8976,7 @@ class _GuestsTabState extends State<GuestsTab> {
                     ),
                     onPressed: () => _openEditGuestDialog(g),
                     icon: const Icon(Icons.edit, size: 13),
-                    label: const Text('تعديل', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    label: Text(AppLocale.tr('تعديل', 'Edit'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -8952,7 +8999,7 @@ class _GuestsTabState extends State<GuestsTab> {
                       );
                     },
                     icon: const Icon(Icons.add, size: 13),
-                    label: const Text('حجز جديد', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    label: Text(AppLocale.tr('حجز جديد', 'New booking'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -8966,7 +9013,7 @@ class _GuestsTabState extends State<GuestsTab> {
                   ),
                   onPressed: () => _deleteGuest(g),
                   icon: const Icon(Icons.delete_outline, size: 15, color: Color(0xFFDC2626)),
-                  tooltip: 'حذف النزيل',
+                  tooltip: AppLocale.tr('حذف النزيل', 'Delete guest'),
                 ),
               ],
             ),
@@ -9039,7 +9086,7 @@ class _BookingsTabState extends State<BookingsTab> {
       );
       final body = jsonDecode(res.body);
       if (res.statusCode == 200) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? 'تم تسجيل الدخول بنجاح.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? AppLocale.tr('تم تسجيل الدخول بنجاح.', 'Checked in successfully.'))));
         _fetchBookings();
       }
     } catch (_) {}
@@ -9065,7 +9112,7 @@ class _BookingsTabState extends State<BookingsTab> {
       if (res.statusCode == 200 && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(body['message'] ?? 'تم تأكيد الحجز بنجاح.'),
+            content: Text(body['message'] ?? AppLocale.tr('تم تأكيد الحجز بنجاح.', 'Booking confirmed successfully.')),
             backgroundColor: Colors.green,
           ),
         );
@@ -9096,23 +9143,23 @@ class _BookingsTabState extends State<BookingsTab> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Row(
+          title: Row(
             children: [
               Icon(Icons.warning_amber_rounded, color: Colors.red),
               SizedBox(width: 8),
-              Text('إلغاء الحجز'),
+              Text(AppLocale.tr('إلغاء الحجز', 'Cancel booking')),
             ],
           ),
-          content: Text('هل أنت متأكد من رغبتك في إلغاء الحجز رقم #$id؟\nسيتم إرجاع الغرفة لحالة المتاحة.'),
+          content: Text(AppLocale.tr('هل أنت متأكد من رغبتك في إلغاء الحجز رقم #$id؟\nسيتم إرجاع الغرفة لحالة المتاحة.', 'Cancel booking #$id?\nThe room will become available again.')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('تراجع')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocale.tr('تراجع', 'Back'))),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('نعم، إلغاء الحجز'),
+              child: Text(AppLocale.tr('نعم، إلغاء الحجز', 'Yes, cancel booking')),
             ),
           ],
         ),
@@ -9126,7 +9173,7 @@ class _BookingsTabState extends State<BookingsTab> {
         headers: {'Authorization': 'Bearer ${AppState.token}', 'Accept': 'application/json'},
       );
       if (res.statusCode == 200 && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إلغاء الحجز بنجاح.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocale.tr('تم إلغاء الحجز بنجاح.', 'Booking cancelled.'))));
         _fetchBookings();
       }
     } catch (_) {}
@@ -9134,7 +9181,7 @@ class _BookingsTabState extends State<BookingsTab> {
 
   void _showOwnerWarning() {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('عذراً: حساب مالك الفندق مخصص للاطلاع والمعاينة فقط دون صلاحية الكتابة والتعديل.')),
+      SnackBar(content: Text(AppLocale.tr('عذراً: حساب مالك الفندق مخصص للاطلاع والمعاينة فقط دون صلاحية الكتابة والتعديل.', 'Sorry: the hotel owner account is view-only and cannot make changes.'))),
     );
   }
 
@@ -9180,18 +9227,18 @@ class _BookingsTabState extends State<BookingsTab> {
                     ),
                     onPressed: _openCreateBookingDialog,
                     icon: const Icon(Icons.add, size: 20),
-                    label: const Text('حجز جديد لزبون (Walk-in)', style: TextStyle(fontWeight: FontWeight.bold)),
+                    label: Text(AppLocale.tr('حجز جديد لزبون (Walk-in)', 'New walk-in booking'), style: TextStyle(fontWeight: FontWeight.bold)),
                   ),
                   const SizedBox(width: 16),
                   DropdownButton<String>(
                     value: _statusFilter,
                     underline: const SizedBox(),
-                    items: const [
-                      DropdownMenuItem(value: 'all', child: Text('جميع الحالات')),
-                      DropdownMenuItem(value: 'confirmed', child: Text('المؤكدة')),
-                      DropdownMenuItem(value: 'checked_in', child: Text('المسكنة حالياً (Checked-in)')),
-                      DropdownMenuItem(value: 'checked_out', child: Text('المغادرة')),
-                      DropdownMenuItem(value: 'cancelled', child: Text('الملغاة')),
+                    items: [
+                      DropdownMenuItem(value: 'all', child: Text(AppLocale.tr('جميع الحالات', 'All statuses'))),
+                      DropdownMenuItem(value: 'confirmed', child: Text(AppLocale.tr('المؤكدة', 'Confirmed'))),
+                      DropdownMenuItem(value: 'checked_in', child: Text(AppLocale.tr('المسكنة حالياً (Checked-in)', 'Checked in'))),
+                      DropdownMenuItem(value: 'checked_out', child: Text(AppLocale.tr('المغادرة', 'Checked out'))),
+                      DropdownMenuItem(value: 'cancelled', child: Text(AppLocale.tr('الملغاة', 'Cancelled'))),
                     ],
                     onChanged: (val) {
                       if (val != null) {
@@ -9202,7 +9249,7 @@ class _BookingsTabState extends State<BookingsTab> {
                   ),
                 ],
               ),
-              IconButton(onPressed: _fetchBookings, icon: const Icon(Icons.refresh), tooltip: 'تحديث الحجوزات'),
+              IconButton(onPressed: _fetchBookings, icon: const Icon(Icons.refresh), tooltip: AppLocale.tr('تحديث الحجوزات', 'Refresh bookings')),
             ],
           ),
           const SizedBox(height: 20),
@@ -9224,16 +9271,16 @@ class _BookingsTabState extends State<BookingsTab> {
                 child: DataTable(
                   columnSpacing: 14,
                   horizontalMargin: 12,
-                  columns: const [
-                    DataColumn(label: Text('رقم الحجز')),
-                    DataColumn(label: Text('اسم النزيل')),
-                    DataColumn(label: Text('رقم الهاتف')),
-                    DataColumn(label: Text('الغرفة والنوع')),
-                    DataColumn(label: Text('تاريخ الوصول')),
-                    DataColumn(label: Text('تاريخ المغادرة')),
-                    DataColumn(label: Text('المبلغ الإجمالي')),
-                    DataColumn(label: Text('الحالة')),
-                    DataColumn(label: Text('الإجراءات')),
+                  columns: [
+                    DataColumn(label: Text(AppLocale.tr('رقم الحجز', 'Booking no.'))),
+                    DataColumn(label: Text(AppLocale.tr('اسم النزيل', 'Guest name'))),
+                    DataColumn(label: Text(AppLocale.tr('رقم الهاتف', 'Phone number'))),
+                    DataColumn(label: Text(AppLocale.tr('الغرفة والنوع', 'Room and type'))),
+                    DataColumn(label: Text(AppLocale.tr('تاريخ الوصول', 'Arrival date'))),
+                    DataColumn(label: Text(AppLocale.tr('تاريخ المغادرة', 'Departure date'))),
+                    DataColumn(label: Text(AppLocale.tr('المبلغ الإجمالي', 'Total amount'))),
+                    DataColumn(label: Text(AppLocale.tr('الحالة', 'Status'))),
+                    DataColumn(label: Text(AppLocale.tr('الإجراءات', 'Actions'))),
                   ],
                 rows: _bookings.map((b) {
                   final status = b['status'] ?? '';
@@ -9241,23 +9288,23 @@ class _BookingsTabState extends State<BookingsTab> {
                   String statusLabel = status;
                   if (status == 'confirmed') {
                     statusColor = Colors.blue;
-                    statusLabel = 'حجز مؤكد';
+                    statusLabel = AppLocale.tr('حجز مؤكد', 'Confirmed booking');
                   } else if (status == 'checked_in') {
                     statusColor = Colors.green;
-                    statusLabel = 'مقيم حالياً';
+                    statusLabel = AppLocale.tr('مقيم حالياً', 'Staying now');
                   } else if (status == 'checked_out') {
                     statusColor = Colors.teal;
-                    statusLabel = 'غادر الفندق';
+                    statusLabel = AppLocale.tr('غادر الفندق', 'Left the hotel');
                   } else if (status == 'cancelled') {
                     statusColor = Colors.red;
-                    statusLabel = 'ملغى';
+                    statusLabel = AppLocale.tr('ملغى', 'Cancelled');
                   }
 
                   return DataRow(cells: [
                     DataCell(Text('#${b['id']}', style: const TextStyle(fontWeight: FontWeight.bold))),
                     DataCell(Text(b['guest']?['name'] ?? '—', style: const TextStyle(fontWeight: FontWeight.bold))),
                     DataCell(Text(b['guest']?['phone'] ?? '—')),
-                    DataCell(Text('غرفة ${b['room']?['room_number'] ?? '—'} (${b['room']?['room_type']?['name'] ?? ''})')),
+                    DataCell(Text(AppLocale.tr('غرفة ${b['room']?['room_number'] ?? '—'} (${b['room']?['room_type']?['name'] ?? ''})', 'Room ${b['room']?['room_number'] ?? '—'} (${b['room']?['room_type']?['name'] ?? ''})'))),
                     DataCell(Text(b['check_in'] ?? '')),
                     DataCell(Text(b['check_out'] ?? '')),
                     DataCell(Text('${b['total_price']} ${b['currency']}', style: const TextStyle(fontWeight: FontWeight.bold))),
@@ -9280,13 +9327,13 @@ class _BookingsTabState extends State<BookingsTab> {
                               ),
                               onPressed: () => _performConfirm(b['id']),
                               icon: const Icon(Icons.check_circle_outline, size: 14),
-                              label: const Text('تأكيد الحجز', style: TextStyle(fontSize: 11)),
+                              label: Text(AppLocale.tr('تأكيد الحجز', 'Confirm booking'), style: TextStyle(fontSize: 11)),
                             ),
                             const SizedBox(width: 6),
                           ],
                           IconButton(
                             icon: const Icon(Icons.edit_note_rounded, color: Color(0xFF0F766E), size: 22),
-                            tooltip: 'تعديل الحجز والتواريخ',
+                            tooltip: AppLocale.tr('تعديل الحجز والتواريخ', 'Edit booking and dates'),
                             onPressed: () => _openEditBookingDialog(b),
                           ),
                           if (status == 'confirmed') ...[
@@ -9300,7 +9347,7 @@ class _BookingsTabState extends State<BookingsTab> {
                               ),
                               onPressed: () => _performCheckIn(b['id']),
                               icon: const Icon(Icons.login, size: 14),
-                              label: const Text('تسجيل دخول (Check-in)', style: TextStyle(fontSize: 11)),
+                              label: Text(AppLocale.tr('تسجيل دخول (Check-in)', 'Check-in'), style: TextStyle(fontSize: 11)),
                             ),
                           ],
                           if (status == 'checked_in') ...[
@@ -9324,7 +9371,7 @@ class _BookingsTabState extends State<BookingsTab> {
                                 if (res != null && mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text(res['message'] ?? 'تم تسجيل المغادرة، سداد الفاتورة، وترحيل الإيراد بنجاح.'),
+                                      content: Text(res['message'] ?? AppLocale.tr('تم تسجيل المغادرة، سداد الفاتورة، وترحيل الإيراد بنجاح.', 'Check-out recorded, invoice paid and revenue posted.')),
                                       backgroundColor: Colors.green,
                                     ),
                                   );
@@ -9345,14 +9392,14 @@ class _BookingsTabState extends State<BookingsTab> {
                                 }
                               },
                               icon: const Icon(Icons.logout, size: 14),
-                              label: const Text('تسجيل مغادرة وسداد (Check-out)', style: TextStyle(fontSize: 11)),
+                              label: Text(AppLocale.tr('تسجيل مغادرة وسداد (Check-out)', 'Check-out and payment'), style: TextStyle(fontSize: 11)),
                             ),
                           ],
                           if (b['invoices'] != null && (b['invoices'] as List).isNotEmpty) ...[
                             const SizedBox(width: 4),
                             IconButton(
                               icon: const Icon(Icons.receipt_long, color: Color(0xFF1D4ED8), size: 18),
-                              tooltip: 'معاينة وطباعة الفاتورة',
+                              tooltip: AppLocale.tr('معاينة وطباعة الفاتورة', 'View and print invoice'),
                               onPressed: () {
                                 final inv = (b['invoices'] as List).first;
                                 showDialog(
@@ -9371,7 +9418,7 @@ class _BookingsTabState extends State<BookingsTab> {
                             IconButton(
                               onPressed: () => _performCancel(b['id']),
                               icon: const Icon(Icons.cancel_outlined, color: Colors.red, size: 18),
-                              tooltip: 'إلغاء الحجز',
+                              tooltip: AppLocale.tr('إلغاء الحجز', 'Cancel booking'),
                             ),
                           ],
                         ],
@@ -9439,7 +9486,7 @@ class _RoomsTabState extends State<RoomsTab> {
   void _showRoomDialog([Map<String, dynamic>? room]) {
     if (AppState.isReadOnlyOwner()) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('وضع مالك الفندق مخصص للاطلاع فقط.')),
+        SnackBar(content: Text(AppLocale.tr('وضع مالك الفندق مخصص للاطلاع فقط.', 'Hotel owner mode is view-only.'))),
       );
       return;
     }
@@ -9455,14 +9502,14 @@ class _RoomsTabState extends State<RoomsTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDState) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppLocale.direction,
           child: AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Row(
               children: [
                 Icon(isEdit ? Icons.edit : Icons.add_home_work, color: const Color(0xFF1D4ED8)),
                 const SizedBox(width: 8),
-                Text(isEdit ? 'تعديل بيانات الغرفة' : 'إنشاء غرفة فندقية جديدة', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                Text(isEdit ? AppLocale.tr('تعديل بيانات الغرفة', 'Edit room') : AppLocale.tr('إنشاء غرفة فندقية جديدة', 'Create a new room'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
               ],
             ),
             content: SizedBox(
@@ -9474,7 +9521,7 @@ class _RoomsTabState extends State<RoomsTab> {
                     TextField(
                       controller: numCtrl,
                       decoration: InputDecoration(
-                        labelText: 'رقم الغرفة (مثل 101, 204B) *',
+                        labelText: AppLocale.tr('رقم الغرفة (مثل 101, 204B) *', 'Room number (e.g. 101, 204B) *'),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                     ),
@@ -9483,7 +9530,7 @@ class _RoomsTabState extends State<RoomsTab> {
                       DropdownButtonFormField<int>(
                         initialValue: typeId,
                         decoration: InputDecoration(
-                          labelText: 'نوع الغرفة',
+                          labelText: AppLocale.tr('نوع الغرفة', 'Room type'),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         items: _roomTypes.map<DropdownMenuItem<int>>((t) {
@@ -9502,7 +9549,7 @@ class _RoomsTabState extends State<RoomsTab> {
                             controller: usdCtrl,
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
-                              labelText: 'السعر بالدولار (\$)',
+                              labelText: AppLocale.tr('السعر بالدولار (\$)', 'Price in dollars (\$)'),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                             ),
                           ),
@@ -9513,7 +9560,7 @@ class _RoomsTabState extends State<RoomsTab> {
                             controller: sypCtrl,
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
-                              labelText: 'السعر بالليرة (ل.س)',
+                              labelText: AppLocale.tr('السعر بالليرة (ل.س)', 'Price in Syrian pounds (SYP)'),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                             ),
                           ),
@@ -9524,14 +9571,14 @@ class _RoomsTabState extends State<RoomsTab> {
                     DropdownButtonFormField<String>(
                       initialValue: status,
                       decoration: InputDecoration(
-                        labelText: 'حالة الغرفة التشغيلية',
+                        labelText: AppLocale.tr('حالة الغرفة التشغيلية', 'Room operating status'),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       ),
-                      items: const [
-                        DropdownMenuItem(value: 'available', child: Text('🟢 متاح للاستقبال')),
-                        DropdownMenuItem(value: 'occupied', child: Text('🔴 مشغولة بنزيل')),
-                        DropdownMenuItem(value: 'cleaning', child: Text('🟠 تحت التنظيف')),
-                        DropdownMenuItem(value: 'maintenance', child: Text('🟣 تحت الصيانة')),
+                      items: [
+                        DropdownMenuItem(value: 'available', child: Text(AppLocale.tr('🟢 متاح للاستقبال', '🟢 Available'))),
+                        DropdownMenuItem(value: 'occupied', child: Text(AppLocale.tr('🔴 مشغولة بنزيل', '🔴 Occupied'))),
+                        DropdownMenuItem(value: 'cleaning', child: Text(AppLocale.tr('🟠 تحت التنظيف', '🟠 Being cleaned'))),
+                        DropdownMenuItem(value: 'maintenance', child: Text(AppLocale.tr('🟣 تحت الصيانة', '🟣 Under maintenance'))),
                       ],
                       onChanged: (val) {
                         if (val != null) setDState(() => status = val);
@@ -9542,7 +9589,7 @@ class _RoomsTabState extends State<RoomsTab> {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D4ED8), foregroundColor: Colors.white),
                 onPressed: () async {
@@ -9573,14 +9620,14 @@ class _RoomsTabState extends State<RoomsTab> {
 
                     final body = jsonDecode(res.body);
                     if (res.statusCode == 200) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? 'تم حفظ الغرفة بنجاح.'), backgroundColor: Colors.green));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? AppLocale.tr('تم حفظ الغرفة بنجاح.', 'Room saved successfully.')), backgroundColor: Colors.green));
                       _fetchRooms();
                     } else {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? 'فشل حفظ الغرفة.'), backgroundColor: Colors.red));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? AppLocale.tr('فشل حفظ الغرفة.', 'Failed to save the room.')), backgroundColor: Colors.red));
                     }
                   } catch (_) {}
                 },
-                child: Text(isEdit ? 'حفظ التعديلات' : 'إضافة الغرفة'),
+                child: Text(isEdit ? AppLocale.tr('حفظ التعديلات', 'Save changes') : AppLocale.tr('إضافة الغرفة', 'Add room')),
               ),
             ],
           ),
@@ -9598,10 +9645,10 @@ class _RoomsTabState extends State<RoomsTab> {
       );
       final body = jsonDecode(res.body);
       if (res.statusCode == 200) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حذف الغرفة بنجاح.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocale.tr('تم حذف الغرفة بنجاح.', 'Room deleted successfully.'))));
         _fetchRooms();
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? 'تعذر الحذف.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? AppLocale.tr('تعذر الحذف.', 'Could not delete.'))));
       }
     } catch (_) {}
   }
@@ -9633,9 +9680,9 @@ class _RoomsTabState extends State<RoomsTab> {
                   ),
                   onPressed: () => _showRoomDialog(),
                   icon: const Icon(Icons.add, size: 20),
-                  label: const Text('إنشاء غرفة جديدة', style: TextStyle(fontWeight: FontWeight.bold)),
+                  label: Text(AppLocale.tr('إنشاء غرفة جديدة', 'Create new room'), style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
-                IconButton(onPressed: _fetchRooms, icon: const Icon(Icons.refresh), tooltip: 'تحديث الغرف'),
+                IconButton(onPressed: _fetchRooms, icon: const Icon(Icons.refresh), tooltip: AppLocale.tr('تحديث الغرف', 'Refresh rooms')),
               ],
             ),
             const SizedBox(height: 20),
@@ -9652,16 +9699,16 @@ class _RoomsTabState extends State<RoomsTab> {
             itemBuilder: (ctx, i) {
               final r = _rooms[i];
               Color statusColor = Colors.green;
-              String statusText = 'متاحة';
+              String statusText = AppLocale.tr('متاحة', 'Available');
               if (r['status'] == 'occupied') {
                 statusColor = Colors.red;
-                statusText = 'مشغولة';
+                statusText = AppLocale.tr('مشغولة', 'Occupied');
               } else if (r['status'] == 'cleaning' || r['needs_cleaning'] == true) {
                 statusColor = Colors.orange;
-                statusText = 'تحتاج تنظيف';
+                statusText = AppLocale.tr('تحتاج تنظيف', 'Needs cleaning');
               } else if (r['status'] == 'maintenance') {
                 statusColor = Colors.purple;
-                statusText = 'صيانة';
+                statusText = AppLocale.tr('صيانة', 'Maintenance');
               }
 
               return Container(
@@ -9681,7 +9728,7 @@ class _RoomsTabState extends State<RoomsTab> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('غرفة ${r['room_number']}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                        Text(AppLocale.tr('غرفة ${r['room_number']}', 'Room ${r['room_number']}'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(color: statusColor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
@@ -9694,7 +9741,7 @@ class _RoomsTabState extends State<RoomsTab> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text('\$${r['price_usd']}', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D4ED8), fontSize: 14)),
-                        Text('${r['price_syp']} ل.س', style: const TextStyle(fontSize: 12, color: Color(0xFF059669), fontWeight: FontWeight.bold)),
+                        Text(AppLocale.tr('${r['price_syp']} ل.س', '${r['price_syp']} SYP'), style: const TextStyle(fontSize: 12, color: Color(0xFF059669), fontWeight: FontWeight.bold)),
                       ],
                     ),
                     const Divider(height: 1),
@@ -9704,13 +9751,13 @@ class _RoomsTabState extends State<RoomsTab> {
                         TextButton.icon(
                           onPressed: () => _showRoomDialog(r),
                           icon: const Icon(Icons.edit, size: 14),
-                          label: const Text('تعديل', style: TextStyle(fontSize: 11)),
+                          label: Text(AppLocale.tr('تعديل', 'Edit'), style: TextStyle(fontSize: 11)),
                         ),
                         if (r['status'] != 'occupied')
                           IconButton(
                             onPressed: () => _deleteRoom(r['id']),
                             icon: const Icon(Icons.delete_outline, size: 16, color: Colors.red),
-                            tooltip: 'حذف الغرفة',
+                            tooltip: AppLocale.tr('حذف الغرفة', 'Delete room'),
                           ),
                       ],
                     ),
@@ -9779,7 +9826,7 @@ class _CleaningTabState extends State<CleaningTab> {
       );
       final body = jsonDecode(res.body);
       if (res.statusCode == 200) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? 'تم تأكيد التنظيف بنجاح.'), backgroundColor: Colors.green));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? AppLocale.tr('تم تأكيد التنظيف بنجاح.', 'Cleaning confirmed.')), backgroundColor: Colors.green));
         _fetchCleaning();
       }
     } catch (_) {}
@@ -9797,12 +9844,12 @@ class _CleaningTabState extends State<CleaningTab> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('طابور التدبير المنزلي وتنظيف وتعقيم الغرف', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text(AppLocale.tr('طابور التدبير المنزلي وتنظيف وتعقيم الغرف', 'Housekeeping queue: cleaning and disinfection'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   SizedBox(height: 4),
-                  Text('الغرف التي تحتاج إلى تنظيف بعد مغادرة النزيل أو بطلب خاص من موظف الاستقبال', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  Text(AppLocale.tr('الغرف التي تحتاج إلى تنظيف بعد مغادرة النزيل أو بطلب خاص من موظف الاستقبال', 'Rooms that need cleaning after check-out or by reception request'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                 ],
               ),
               IconButton(onPressed: _fetchCleaning, icon: const Icon(Icons.refresh)),
@@ -9815,12 +9862,12 @@ class _CleaningTabState extends State<CleaningTab> {
                 child: Container(
                   padding: const EdgeInsets.all(32),
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-                  child: const Column(
+                  child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.check_circle_outline, color: Colors.green, size: 54),
                       SizedBox(height: 12),
-                      Text('جميع الغرف نظيفة ومعقمة وجاهزة لاستقبال النزلاء!', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      Text(AppLocale.tr('جميع الغرف نظيفة ومعقمة وجاهزة لاستقبال النزلاء!', 'All rooms are clean and ready for guests!'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                     ],
                   ),
                 ),
@@ -9860,8 +9907,8 @@ class _CleaningTabState extends State<CleaningTab> {
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('غرفة رقم ${r['room_number']}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                                Text('نوع الغرفة: ${r['room_type']?['name'] ?? 'قياسي'} - الحالة: تحتاج تنظيف وتجهيز', style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                                Text(AppLocale.tr('غرفة رقم ${r['room_number']}', 'Room no. ${r['room_number']}'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                                Text(AppLocale.tr('نوع الغرفة: ${r['room_type']?['name'] ?? 'قياسي'} - الحالة: تحتاج تنظيف وتجهيز', 'Room type: ${r['room_type']?['name'] ?? 'Standard'} - Status: needs cleaning'), style: const TextStyle(color: Colors.grey, fontSize: 12)),
                               ],
                             ),
                           ],
@@ -9875,7 +9922,7 @@ class _CleaningTabState extends State<CleaningTab> {
                           ),
                           onPressed: () => _completeCleaning(r['id']),
                           icon: const Icon(Icons.done_all, size: 18),
-                          label: const Text('تأكيد إتمام التنظيف والتعقيم'),
+                          label: Text(AppLocale.tr('تأكيد إتمام التنظيف والتعقيم', 'Confirm cleaning and disinfection')),
                         ),
                       ],
                     ),
@@ -9960,14 +10007,14 @@ class _MaintenanceTabState extends State<MaintenanceTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDState) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppLocale.direction,
           child: AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: const Row(
+            title: Row(
               children: [
                 Icon(Icons.build_circle, color: Color(0xFF1D4ED8)),
                 SizedBox(width: 8),
-                Text('تسجيل بلاغ صيانة لغرفة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                Text(AppLocale.tr('تسجيل بلاغ صيانة لغرفة', 'Report maintenance for a room'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
               ],
             ),
             content: SizedBox(
@@ -9978,8 +10025,8 @@ class _MaintenanceTabState extends State<MaintenanceTab> {
                   children: [
                     DropdownButtonFormField<int>(
                       initialValue: selectedRoomId,
-                      decoration: InputDecoration(labelText: 'الغرفة', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
-                      items: rooms.map<DropdownMenuItem<int>>((r) => DropdownMenuItem(value: r['id'], child: Text('غرفة ${r['room_number']}'))).toList(),
+                      decoration: InputDecoration(labelText: AppLocale.tr('الغرفة', 'Room'), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+                      items: rooms.map<DropdownMenuItem<int>>((r) => DropdownMenuItem(value: r['id'], child: Text(AppLocale.tr('غرفة ${r['room_number']}', 'Room ${r['room_number']}')))).toList(),
                       onChanged: (val) {
                         if (val != null) setDState(() => selectedRoomId = val);
                       },
@@ -9987,13 +10034,13 @@ class _MaintenanceTabState extends State<MaintenanceTab> {
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       initialValue: issueType,
-                      decoration: InputDecoration(labelText: 'نوع العطل', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
-                      items: const [
-                        DropdownMenuItem(value: 'تكييف وتبريد', child: Text('تكييف وتبريد')),
-                        DropdownMenuItem(value: 'كهرباء وإنارة', child: Text('كهرباء وإنارة')),
-                        DropdownMenuItem(value: 'سباكة ومياه', child: Text('سباكة ومياه')),
-                        DropdownMenuItem(value: 'أثاث وأبواب', child: Text('أثاث وأبواب')),
-                        DropdownMenuItem(value: 'أجهزة وشاشات', child: Text('أجهزة وشاشات')),
+                      decoration: InputDecoration(labelText: AppLocale.tr('نوع العطل', 'Fault type'), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+                      items: [
+                        DropdownMenuItem(value: 'تكييف وتبريد', child: Text(AppLocale.tr('تكييف وتبريد', 'Air conditioning and cooling'))),
+                        DropdownMenuItem(value: 'كهرباء وإنارة', child: Text(AppLocale.tr('كهرباء وإنارة', 'Electricity and lighting'))),
+                        DropdownMenuItem(value: 'سباكة ومياه', child: Text(AppLocale.tr('سباكة ومياه', 'Plumbing and water'))),
+                        DropdownMenuItem(value: 'أثاث وأبواب', child: Text(AppLocale.tr('أثاث وأبواب', 'Furniture and doors'))),
+                        DropdownMenuItem(value: 'أجهزة وشاشات', child: Text(AppLocale.tr('أجهزة وشاشات', 'Devices and screens'))),
                       ],
                       onChanged: (val) {
                         if (val != null) setDState(() => issueType = val);
@@ -10002,11 +10049,11 @@ class _MaintenanceTabState extends State<MaintenanceTab> {
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       initialValue: priority,
-                      decoration: InputDecoration(labelText: 'الأولوية', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
-                      items: const [
-                        DropdownMenuItem(value: 'low', child: Text('منخفضة')),
-                        DropdownMenuItem(value: 'normal', child: Text('عادية')),
-                        DropdownMenuItem(value: 'urgent', child: Text('🔴 عاجلة')),
+                      decoration: InputDecoration(labelText: AppLocale.tr('الأولوية', 'Priority'), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+                      items: [
+                        DropdownMenuItem(value: 'low', child: Text(AppLocale.tr('منخفضة', 'Low'))),
+                        DropdownMenuItem(value: 'normal', child: Text(AppLocale.tr('عادية', 'Normal'))),
+                        DropdownMenuItem(value: 'urgent', child: Text(AppLocale.tr('🔴 عاجلة', '🔴 Urgent'))),
                       ],
                       onChanged: (val) {
                         if (val != null) setDState(() => priority = val);
@@ -10017,7 +10064,7 @@ class _MaintenanceTabState extends State<MaintenanceTab> {
                       controller: notesCtrl,
                       maxLines: 3,
                       decoration: InputDecoration(
-                        labelText: 'تفاصيل العطل وملاحظات الفني',
+                        labelText: AppLocale.tr('تفاصيل العطل وملاحظات الفني', 'Fault details and technician notes'),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                     ),
@@ -10026,7 +10073,7 @@ class _MaintenanceTabState extends State<MaintenanceTab> {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D4ED8), foregroundColor: Colors.white),
                 onPressed: () async {
@@ -10045,7 +10092,7 @@ class _MaintenanceTabState extends State<MaintenanceTab> {
                     _fetchMaintenance();
                   } catch (_) {}
                 },
-                child: const Text('تسجيل البلاغ'),
+                child: Text(AppLocale.tr('تسجيل البلاغ', 'Submit report')),
               ),
             ],
           ),
@@ -10093,7 +10140,7 @@ class _MaintenanceTabState extends State<MaintenanceTab> {
                   ),
                   onPressed: _openCreateTicketDialog,
                   icon: const Icon(Icons.add, size: 20),
-                  label: const Text('تسجيل بلاغ صيانة جديد', style: TextStyle(fontWeight: FontWeight.bold)),
+                  label: Text(AppLocale.tr('تسجيل بلاغ صيانة جديد', 'New maintenance report'), style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
                 IconButton(onPressed: _fetchMaintenance, icon: const Icon(Icons.refresh)),
               ],
@@ -10108,14 +10155,14 @@ class _MaintenanceTabState extends State<MaintenanceTab> {
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: DataTable(
-                  columns: const [
-                DataColumn(label: Text('رقم البلاغ')),
-                DataColumn(label: Text('الغرفة')),
-                DataColumn(label: Text('نوع العطل')),
-                DataColumn(label: Text('الأولوية')),
-                DataColumn(label: Text('الحالة')),
-                DataColumn(label: Text('ملاحظات')),
-                DataColumn(label: Text('الإجراء')),
+                  columns: [
+                DataColumn(label: Text(AppLocale.tr('رقم البلاغ', 'Report no.'))),
+                DataColumn(label: Text(AppLocale.tr('الغرفة', 'Room'))),
+                DataColumn(label: Text(AppLocale.tr('نوع العطل', 'Fault type'))),
+                DataColumn(label: Text(AppLocale.tr('الأولوية', 'Priority'))),
+                DataColumn(label: Text(AppLocale.tr('الحالة', 'Status'))),
+                DataColumn(label: Text(AppLocale.tr('ملاحظات', 'Notes'))),
+                DataColumn(label: Text(AppLocale.tr('الإجراء', 'Action'))),
               ],
               rows: _tickets.map((t) {
                 final status = t['status'] ?? '';
@@ -10123,25 +10170,25 @@ class _MaintenanceTabState extends State<MaintenanceTab> {
 
                 return DataRow(cells: [
                   DataCell(Text('#${t['id']}')),
-                  DataCell(Text('غرفة ${t['room']?['room_number'] ?? '—'}', style: const TextStyle(fontWeight: FontWeight.bold))),
+                  DataCell(Text(AppLocale.tr('غرفة ${t['room']?['room_number'] ?? '—'}', 'Room ${t['room']?['room_number'] ?? '—'}'), style: const TextStyle(fontWeight: FontWeight.bold))),
                   DataCell(Text(t['issue_type'] ?? '')),
-                  DataCell(Text(t['priority'] == 'urgent' ? '🔴 عاجل' : (t['priority'] == 'normal' ? 'عادي' : 'منخفض'))),
+                  DataCell(Text(t['priority'] == 'urgent' ? AppLocale.tr('🔴 عاجل', '🔴 Urgent') : (t['priority'] == 'normal' ? AppLocale.tr('عادي', 'Normal') : AppLocale.tr('منخفض', 'Low')))),
                   DataCell(Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
                       color: isDone ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: Text(isDone ? 'تم الإصلاح ✓' : 'قيد المتابعة', style: TextStyle(color: isDone ? Colors.green : Colors.orange, fontWeight: FontWeight.bold, fontSize: 11)),
+                    child: Text(isDone ? AppLocale.tr('تم الإصلاح ✓', 'Fixed ✓') : AppLocale.tr('قيد المتابعة', 'In follow-up'), style: TextStyle(color: isDone ? Colors.green : Colors.orange, fontWeight: FontWeight.bold, fontSize: 11)),
                   )),
                   DataCell(Text(t['notes'] ?? '—')),
                   DataCell(
                     isDone
-                      ? const Text('مكتمل', style: TextStyle(color: Colors.green))
+                      ? Text(AppLocale.tr('مكتمل', 'Completed'), style: TextStyle(color: Colors.green))
                       : ElevatedButton(
                           style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white),
                           onPressed: () => _updateTicketStatus(t['id'], 'completed'),
-                          child: const Text('تم الإصلاح واستعادة الغرفة', style: TextStyle(fontSize: 11)),
+                          child: Text(AppLocale.tr('تم الإصلاح واستعادة الغرفة', 'Fixed, room restored'), style: TextStyle(fontSize: 11)),
                         ),
                   ),
                 ]);
@@ -10220,7 +10267,7 @@ class _InvoicesTabState extends State<InvoicesTab> {
       if (mounted) {
         AppState.showGlobalErrorDialog(
           title: 'تنبيه أثناء طباعة الفاتورة',
-          message: 'تعذر تشغيل أمر الطباعة: $e',
+          message: AppLocale.tr('تعذر تشغيل أمر الطباعة: $e', 'Could not run the print command: $e'),
         );
       }
     }
@@ -10230,10 +10277,10 @@ class _InvoicesTabState extends State<InvoicesTab> {
     try {
       final invMap = AppState.safeMap(inv);
       final invNumber = AppState.safeString(invMap['invoice_number'], '${invMap['id']}').replaceAll('#', '');
-      final defaultName = 'فاتورة_$invNumber.pdf';
+      final defaultName = AppLocale.tr('فاتورة_$invNumber.pdf', 'invoice_$invNumber.pdf');
       final chosenPath = await NativePrintAndSaveService.showSaveFileDialog(
         defaultFileName: defaultName,
-        filter: 'ملفات PDF (*.pdf)|*.pdf|ملفات HTML (*.html)|*.html|جميع الملفات (*.*)|*.*',
+        filter: AppLocale.tr('ملفات PDF (*.pdf)|*.pdf|ملفات HTML (*.html)|*.html|جميع الملفات (*.*)|*.*', 'PDF files (*.pdf)|*.pdf|HTML files (*.html)|*.html|All files (*.*)|*.*'),
       );
       if (chosenPath != null && chosenPath.isNotEmpty) {
         final html = NativePrintAndSaveService.buildInvoiceHtml(invMap, 'a4');
@@ -10272,7 +10319,7 @@ class _InvoicesTabState extends State<InvoicesTab> {
       if (mounted) {
         AppState.showGlobalErrorDialog(
           title: 'تنبيه أثناء تنزيل الفاتورة',
-          message: 'تعذر تنزيل وحفظ الفاتورة: $e',
+          message: AppLocale.tr('تعذر تنزيل وحفظ الفاتورة: $e', 'Could not download and save the invoice: $e'),
         );
       }
     }
@@ -10306,14 +10353,14 @@ class _InvoicesTabState extends State<InvoicesTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDState) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppLocale.direction,
           child: AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: const Row(
+            title: Row(
               children: [
                 Icon(Icons.post_add, color: Color(0xFF1D4ED8)),
                 SizedBox(width: 8),
-                Text('إصدار فاتورة إقامة أو خدمات جديدة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                Text(AppLocale.tr('إصدار فاتورة إقامة أو خدمات جديدة', 'Issue a new stay or services invoice'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
               ],
             ),
             content: SizedBox(
@@ -10323,7 +10370,7 @@ class _InvoicesTabState extends State<InvoicesTab> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('الغرفة المرتبطة (اختياري):', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                    Text(AppLocale.tr('الغرفة المرتبطة (اختياري):', 'Linked room (optional):'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<int?>(
                       initialValue: selectedRoomId,
@@ -10332,12 +10379,12 @@ class _InvoicesTabState extends State<InvoicesTab> {
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         prefixIcon: const Icon(Icons.meeting_room_outlined),
                       ),
-                      hint: const Text('بدون تحديد غرفة (خدمات عامة / Walk-in)'),
+                      hint: Text(AppLocale.tr('بدون تحديد غرفة (خدمات عامة / Walk-in)', 'No room (general services / walk-in)')),
                       items: [
-                        const DropdownMenuItem<int?>(value: null, child: Text('بدون تحديد غرفة (خدمات عامة)')),
+                        DropdownMenuItem<int?>(value: null, child: Text(AppLocale.tr('بدون تحديد غرفة (خدمات عامة)', 'No room (general services)'))),
                         ...rooms.map((r) => DropdownMenuItem<int?>(
                               value: r['id'],
-                              child: Text('غرفة ${r['room_number']} (${r['room_type']})'),
+                              child: Text(AppLocale.tr('غرفة ${r['room_number']} (${r['room_type']})', 'Room ${r['room_number']} (${r['room_type']})')),
                             )),
                       ],
                       onChanged: (val) => setDState(() => selectedRoomId = val),
@@ -10347,7 +10394,7 @@ class _InvoicesTabState extends State<InvoicesTab> {
                       controller: amountCtrl,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
-                        labelText: 'مبلغ الإقامة الأساسي *',
+                        labelText: AppLocale.tr('مبلغ الإقامة الأساسي *', 'Base accommodation amount *'),
                         prefixIcon: const Icon(Icons.attach_money),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       ),
@@ -10355,16 +10402,16 @@ class _InvoicesTabState extends State<InvoicesTab> {
                     const SizedBox(height: 14),
                     Row(
                       children: [
-                        const Text('العملة المنفصلة: ', style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text(AppLocale.tr('العملة المنفصلة: ', 'Currency: '), style: TextStyle(fontWeight: FontWeight.bold)),
                         const SizedBox(width: 8),
                         ChoiceChip(
-                          label: const Text('دولار أمريكي (USD)'),
+                          label: Text(AppLocale.tr('دولار أمريكي (USD)', 'US dollar (USD)')),
                           selected: currency == 'USD',
                           onSelected: (val) => setDState(() => currency = 'USD'),
                         ),
                         const SizedBox(width: 8),
                         ChoiceChip(
-                          label: const Text('ليرة سورية (SYP)'),
+                          label: Text(AppLocale.tr('ليرة سورية (SYP)', 'Syrian pound (SYP)')),
                           selected: currency == 'SYP',
                           onSelected: (val) => setDState(() => currency = 'SYP'),
                         ),
@@ -10375,7 +10422,7 @@ class _InvoicesTabState extends State<InvoicesTab> {
                       controller: serviceCtrl,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
-                        labelText: 'مبلغ الخدمات الإضافية (ميني بار، مغسلة، مطعم...)',
+                        labelText: AppLocale.tr('مبلغ الخدمات الإضافية (ميني بار، مغسلة، مطعم...)', 'Extra services amount (minibar, laundry, restaurant...)'),
                         prefixIcon: const Icon(Icons.room_service_outlined),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       ),
@@ -10384,24 +10431,24 @@ class _InvoicesTabState extends State<InvoicesTab> {
                     TextField(
                       controller: serviceDescCtrl,
                       decoration: InputDecoration(
-                        labelText: 'تفاصيل الخدمات المضافة',
+                        labelText: AppLocale.tr('تفاصيل الخدمات المضافة', 'Details of added services'),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                     ),
                     const SizedBox(height: 14),
                     Row(
                       children: [
-                        const Text('حالة السداد الفوري: ', style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text(AppLocale.tr('حالة السداد الفوري: ', 'Payment status now: '), style: TextStyle(fontWeight: FontWeight.bold)),
                         const SizedBox(width: 8),
                         ChoiceChip(
-                          label: const Text('مسددة بالكامل ✓'),
+                          label: Text(AppLocale.tr('مسددة بالكامل ✓', 'Paid in full ✓')),
                           selected: status == 'paid',
                           selectedColor: const Color(0xFFDCFCE7),
                           onSelected: (val) => setDState(() => status = 'paid'),
                         ),
                         const SizedBox(width: 8),
                         ChoiceChip(
-                          label: const Text('معلقة وغير مسددة ⏳'),
+                          label: Text(AppLocale.tr('معلقة وغير مسددة ⏳', 'Pending, unpaid ⏳')),
                           selected: status == 'unpaid',
                           selectedColor: const Color(0xFFFEE2E2),
                           onSelected: (val) => setDState(() => status = 'unpaid'),
@@ -10413,7 +10460,7 @@ class _InvoicesTabState extends State<InvoicesTab> {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D4ED8), foregroundColor: Colors.white),
                 onPressed: () async {
@@ -10451,12 +10498,12 @@ class _InvoicesTabState extends State<InvoicesTab> {
                     if (mounted) {
                       AppState.showGlobalErrorDialog(
                         title: 'تنبيه أثناء إصدار الفاتورة',
-                        message: 'حدث خطأ أثناء إصدار الفاتورة: $e',
+                        message: AppLocale.tr('حدث خطأ أثناء إصدار الفاتورة: $e', 'Error while issuing the invoice: $e'),
                       );
                     }
                   }
                 },
-                child: const Text('إصدار وحفظ الفاتورة'),
+                child: Text(AppLocale.tr('إصدار وحفظ الفاتورة', 'Issue and save invoice')),
               ),
             ],
           ),
@@ -10476,7 +10523,7 @@ class _InvoicesTabState extends State<InvoicesTab> {
         final body = jsonDecode(res.body);
         _fetchInvoices();
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم سداد الفاتورة وإيداع القيد المحاسبي بنجاح.'), backgroundColor: Colors.green));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocale.tr('تم سداد الفاتورة وإيداع القيد المحاسبي بنجاح.', 'Invoice paid and the accounting entry recorded.')), backgroundColor: Colors.green));
         }
         if (body['invoice'] != null) {
           await Future.delayed(const Duration(milliseconds: 150));
@@ -10492,7 +10539,7 @@ class _InvoicesTabState extends State<InvoicesTab> {
       if (mounted) {
         AppState.showGlobalErrorDialog(
           title: 'تنبيه أثناء سداد الفاتورة',
-          message: 'حدث خطأ أثناء سداد الفاتورة: $e',
+          message: AppLocale.tr('حدث خطأ أثناء سداد الفاتورة: $e', 'Error while paying the invoice: $e'),
         );
       }
     }
@@ -10501,27 +10548,27 @@ class _InvoicesTabState extends State<InvoicesTab> {
   void _confirmDeleteInvoice(int id, String invNumber) {
     if (AppState.isReadOnlyOwner()) return;
 
-    final reasonCtrl = TextEditingController(text: 'إلغاء الفاتورة بالاتفاق مع الإدارة');
+    final reasonCtrl = TextEditingController(text: AppLocale.tr('إلغاء الفاتورة بالاتفاق مع الإدارة', 'Invoice cancelled by agreement with management'));
 
     showDialog(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           title: Row(
             children: [
               const Icon(Icons.delete_forever, color: Color(0xFFDC2626)),
               const SizedBox(width: 8),
-              Text('حذف الفاتورة رقم $invNumber'),
+              Text(AppLocale.tr('حذف الفاتورة رقم $invNumber', 'Delete invoice no. $invNumber')),
             ],
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'تنبيه: سيتم نقل هذه الفاتورة إلى سجل المحذوفات والرقابة الإدارية مع حفظ نسخة Snapshot كاملة منها ولن تحذف من السجلات الرقابية نهائياً.',
+              Text(
+                AppLocale.tr('تنبيه: سيتم نقل هذه الفاتورة إلى سجل المحذوفات والرقابة الإدارية مع حفظ نسخة Snapshot كاملة منها ولن تحذف من السجلات الرقابية نهائياً.', 'Note: this invoice will be moved to the deletions log with a full snapshot and is never removed from audit records.'),
                 style: TextStyle(color: Color(0xFFB91C1C), fontSize: 12),
               ),
               const SizedBox(height: 14),
@@ -10529,14 +10576,14 @@ class _InvoicesTabState extends State<InvoicesTab> {
                 controller: reasonCtrl,
                 maxLines: 2,
                 decoration: InputDecoration(
-                  labelText: 'سبب الحذف الموثق (إلزامي للرقابة) *',
+                  labelText: AppLocale.tr('سبب الحذف الموثق (إلزامي للرقابة) *', 'Documented deletion reason (required for audit) *'),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
               onPressed: () async {
@@ -10557,20 +10604,20 @@ class _InvoicesTabState extends State<InvoicesTab> {
                   final data = jsonDecode(res.body);
                   if (res.statusCode == 200) {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                      content: Text(data['message'] ?? 'تم حذف الفاتورة وتوثيق العملية في سجل المحذوفات.'),
+                      content: Text(data['message'] ?? AppLocale.tr('تم حذف الفاتورة وتوثيق العملية في سجل المحذوفات.', 'Invoice deleted and recorded in the deletions log.')),
                       backgroundColor: Colors.green,
                     ));
                     _fetchInvoices();
                   } else {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                      content: Text(data['message'] ?? 'تعذر حذف الفاتورة.'),
+                      content: Text(data['message'] ?? AppLocale.tr('تعذر حذف الفاتورة.', 'Could not delete the invoice.')),
                       backgroundColor: Colors.red,
                     ));
                   }
                 } catch (_) {}
                 if (mounted) setState(() => _isLoading = false);
               },
-              child: const Text('تأكيد الحذف والتوثيق'),
+              child: Text(AppLocale.tr('تأكيد الحذف والتوثيق', 'Confirm deletion')),
             ),
           ],
         ),
@@ -10628,8 +10675,8 @@ class _InvoicesTabState extends State<InvoicesTab> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('إجمالي الفواتير', style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
-                          Text('${_invoices.length} فاتورة', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                          Text(AppLocale.tr('إجمالي الفواتير', 'Total invoices'), style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
+                          Text(AppLocale.tr('${_invoices.length} فاتورة', '${_invoices.length} invoices'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
                         ],
                       ),
                     ],
@@ -10656,8 +10703,8 @@ class _InvoicesTabState extends State<InvoicesTab> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('مسددة (USD / SYP)', style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
-                          Text('\$${_formatNumber(paidUsd)} / ${_formatNumber(paidSyp)} ل.س', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF059669))),
+                          Text(AppLocale.tr('مسددة (USD / SYP)', 'Paid (USD / SYP)'), style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
+                          Text(AppLocale.tr('\$${_formatNumber(paidUsd)} / ${_formatNumber(paidSyp)} ل.س', '\$${_formatNumber(paidUsd)} / ${_formatNumber(paidSyp)} SYP'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF059669))),
                         ],
                       ),
                     ],
@@ -10684,8 +10731,8 @@ class _InvoicesTabState extends State<InvoicesTab> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('فواتير غير مسددة', style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
-                          Text('$unpaidCount معلقة', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFFDC2626))),
+                          Text(AppLocale.tr('فواتير غير مسددة', 'Unpaid invoices'), style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
+                          Text(AppLocale.tr('$unpaidCount معلقة', '$unpaidCount pending'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFFDC2626))),
                         ],
                       ),
                     ],
@@ -10826,7 +10873,7 @@ class _InvoicesTabState extends State<InvoicesTab> {
                   rows: _invoices.map((inv) {
                     final isPaid = inv['status'] == 'paid';
                     final invNumber = inv['invoice_number'] ?? '${inv['id']}';
-                    final guestName = inv['booking']?['guest']?['name'] ?? 'نزيل';
+                    final guestName = inv['booking']?['guest']?['name'] ?? AppLocale.tr('نزيل', 'Guest');
                     final roomNum = inv['room']?['room_number'] ?? (inv['booking']?['room']?['room_number'] ?? '');
 
                     return DataRow(cells: [
@@ -10990,14 +11037,14 @@ class _AccountsTabState extends State<AccountsTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDState) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppLocale.direction,
           child: AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: const Row(
+            title: Row(
               children: [
                 Icon(Icons.account_balance, color: Color(0xFF1D4ED8)),
                 SizedBox(width: 8),
-                Text('تسجيل قيد مالي (سند قبض / سند صرف)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                Text(AppLocale.tr('تسجيل قيد مالي (سند قبض / سند صرف)', 'Record a financial entry (receipt / payment voucher)'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
               ],
             ),
             content: SizedBox(
@@ -11010,7 +11057,7 @@ class _AccountsTabState extends State<AccountsTab> {
                       children: [
                         Expanded(
                           child: ChoiceChip(
-                            label: const Text('🟢 سند قبض (إيراد وارد)'),
+                            label: Text(AppLocale.tr('🟢 سند قبض (إيراد وارد)', '🟢 Receipt voucher (income)')),
                             selected: type == 'income',
                             selectedColor: const Color(0xFFDCFCE7),
                             onSelected: (val) {
@@ -11024,7 +11071,7 @@ class _AccountsTabState extends State<AccountsTab> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: ChoiceChip(
-                            label: const Text('🔴 سند صرف (مصروف صادر)'),
+                            label: Text(AppLocale.tr('🔴 سند صرف (مصروف صادر)', '🔴 Payment voucher (expense)')),
                             selected: type == 'expense',
                             selectedColor: const Color(0xFFFEE2E2),
                             onSelected: (val) {
@@ -11042,7 +11089,7 @@ class _AccountsTabState extends State<AccountsTab> {
                       controller: amountCtrl,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
-                        labelText: 'المبلغ المالي *',
+                        labelText: AppLocale.tr('المبلغ المالي *', 'Amount *'),
                         prefixIcon: const Icon(Icons.attach_money),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       ),
@@ -11050,7 +11097,7 @@ class _AccountsTabState extends State<AccountsTab> {
                     const SizedBox(height: 12),
                     Row(
                       children: [
-                        const Text('العملة المنفصلة: ', style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text(AppLocale.tr('العملة المنفصلة: ', 'Currency: '), style: TextStyle(fontWeight: FontWeight.bold)),
                         const SizedBox(width: 8),
                         ChoiceChip(
                           label: const Text('USD (\$)'),
@@ -11059,7 +11106,7 @@ class _AccountsTabState extends State<AccountsTab> {
                         ),
                         const SizedBox(width: 8),
                         ChoiceChip(
-                          label: const Text('SYP (ل.س)'),
+                          label: Text(AppLocale.tr('SYP (ل.س)', 'SYP')),
                           selected: currency == 'SYP',
                           onSelected: (val) => setDState(() => currency = 'SYP'),
                         ),
@@ -11069,7 +11116,7 @@ class _AccountsTabState extends State<AccountsTab> {
                     DropdownButtonFormField<String>(
                       initialValue: category,
                       decoration: InputDecoration(
-                        labelText: 'التصنيف المحاسبي',
+                        labelText: AppLocale.tr('التصنيف المحاسبي', 'Accounting category'),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       items: (type == 'income'
@@ -11086,7 +11133,7 @@ class _AccountsTabState extends State<AccountsTab> {
                                   'رواتب ومكافآت موظفين',
                                   'مصروفات نثرية'
                                 ])
-                          .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                          .map((c) => DropdownMenuItem(value: c, child: Text(AppLocale.data(c))))
                           .toList(),
                       onChanged: (val) {
                         if (val != null) setDState(() => category = val);
@@ -11096,7 +11143,7 @@ class _AccountsTabState extends State<AccountsTab> {
                     TextField(
                       controller: descCtrl,
                       decoration: InputDecoration(
-                        labelText: 'البيان / الوصف التفصيلي للقيد *',
+                        labelText: AppLocale.tr('البيان / الوصف التفصيلي للقيد *', 'Statement / detailed description *'),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                     ),
@@ -11105,7 +11152,7 @@ class _AccountsTabState extends State<AccountsTab> {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D4ED8), foregroundColor: Colors.white),
                 onPressed: () async {
@@ -11129,7 +11176,7 @@ class _AccountsTabState extends State<AccountsTab> {
                     _fetchAccounts();
                   } catch (_) {}
                 },
-                child: const Text('ترحيل القيد المالي للصندوق'),
+                child: Text(AppLocale.tr('ترحيل القيد المالي للصندوق', 'Post entry to cash box')),
               ),
             ],
           ),
@@ -11146,14 +11193,14 @@ class _AccountsTabState extends State<AccountsTab> {
     showDialog(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Row(
             children: [
               Icon(isIncome ? Icons.arrow_downward : Icons.arrow_upward, color: isIncome ? Colors.green : Colors.red),
               const SizedBox(width: 8),
-              Text(isIncome ? 'سند قبض مالي #${a['id']}' : 'سند صرف مالي #${a['id']}'),
+              Text(isIncome ? AppLocale.tr('سند قبض مالي #${a['id']}', 'Receipt voucher #${a['id']}') : AppLocale.tr('سند صرف مالي #${a['id']}', 'Payment voucher #${a['id']}')),
             ],
           ),
           content: SizedBox(
@@ -11172,16 +11219,16 @@ class _AccountsTabState extends State<AccountsTab> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(isIncome ? 'المبلغ المقبوض:' : 'المبلغ المصروف:', style: const TextStyle(fontWeight: FontWeight.bold)),
+                      Text(isIncome ? AppLocale.tr('المبلغ المقبوض:', 'Amount received:') : AppLocale.tr('المبلغ المصروف:', 'Amount paid:'), style: const TextStyle(fontWeight: FontWeight.bold)),
                       Text('$amount $cur', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isIncome ? const Color(0xFF166534) : const Color(0xFF991B1B))),
                     ],
                   ),
                 ),
                 const SizedBox(height: 16),
-                _buildInfoLine('التاريخ:', a['transaction_date'] ?? a['date'] ?? '—'),
-                _buildInfoLine('التصنيف:', a['category'] ?? a['title'] ?? '—'),
-                _buildInfoLine('البيان / الشرح:', a['description'] ?? a['notes'] ?? '—'),
-                if (a['invoice_id'] != null) _buildInfoLine('مرتبط بفاتورة رقم:', '#${a['invoice_id']}'),
+                _buildInfoLine(AppLocale.tr('التاريخ:', 'Date:'), a['transaction_date'] ?? a['date'] ?? '—'),
+                _buildInfoLine(AppLocale.tr('التصنيف:', 'Category:'), a['category'] ?? a['title'] ?? '—'),
+                _buildInfoLine(AppLocale.tr('البيان / الشرح:', 'Statement:'), a['description'] ?? a['notes'] ?? '—'),
+                if (a['invoice_id'] != null) _buildInfoLine(AppLocale.tr('مرتبط بفاتورة رقم:', 'Linked to invoice no.:'), '#${a['invoice_id']}'),
               ],
             ),
           ),
@@ -11189,7 +11236,7 @@ class _AccountsTabState extends State<AccountsTab> {
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E293B), foregroundColor: Colors.white),
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('إغلاق'),
+              child: Text(AppLocale.tr('إغلاق', 'Close')),
             ),
           ],
         ),
@@ -11204,25 +11251,25 @@ class _AccountsTabState extends State<AccountsTab> {
       showDialog(
         context: context,
         builder: (ctx) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppLocale.direction,
           child: AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            title: const Row(
+            title: Row(
               children: [
                 Icon(Icons.info_outline, color: Color(0xFFD97706)),
                 SizedBox(width: 8),
-                Text('تنبيه قيد مرتبط بفاتورة'),
+                Text(AppLocale.tr('تنبيه قيد مرتبط بفاتورة', 'Entry linked to an invoice')),
               ],
             ),
-            content: const Text(
-              'هذا القيد المحاسبي مرتبط بفاتورة حجز نزيل مسددة.\nلحذف هذا القيد المالي، يرجى التوجه لتبويب الفواتير وحذف الفاتورة نفسها حيث سيتم توثيق ذلك تلقائياً في سجل المحذوفات.',
+            content: Text(
+              AppLocale.tr('هذا القيد المحاسبي مرتبط بفاتورة حجز نزيل مسددة.\nلحذف هذا القيد المالي، يرجى التوجه لتبويب الفواتير وحذف الفاتورة نفسها حيث سيتم توثيق ذلك تلقائياً في سجل المحذوفات.', 'This entry is linked to a paid guest invoice.\nTo delete it, go to the Invoices tab and delete the invoice itself; this is recorded automatically in the deletions log.'),
               style: TextStyle(fontSize: 13),
             ),
             actions: [
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E293B), foregroundColor: Colors.white),
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('حسناً'),
+                child: Text(AppLocale.tr('حسناً', 'OK')),
               ),
             ],
           ),
@@ -11235,14 +11282,14 @@ class _AccountsTabState extends State<AccountsTab> {
     showDialog(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Row(
             children: [
               const Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626)),
               const SizedBox(width: 8),
-              Text('حذف القيد المالي #${a['id']} وتوثيقه'),
+              Text(AppLocale.tr('حذف القيد المالي #${a['id']} وتوثيقه', 'Delete and record financial entry #${a['id']}')),
             ],
           ),
           content: Column(
@@ -11250,21 +11297,21 @@ class _AccountsTabState extends State<AccountsTab> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'هل أنت متأكد من رغبتك في حذف القيد المالي بمبلغ ${_formatNumber(a['amount'])} ${a['currency']}؟\nسيتم إزالة القيد وتوثيقه كاملاً في سجل المحذوفات والرقابة.',
+                AppLocale.tr('هل أنت متأكد من رغبتك في حذف القيد المالي بمبلغ ${_formatNumber(a['amount'])} ${a['currency']}؟\nسيتم إزالة القيد وتوثيقه كاملاً في سجل المحذوفات والرقابة.', 'Delete the financial entry of ${_formatNumber(a['amount'])} ${a['currency']}?\nIt will be removed and fully recorded in the deletions log.'),
                 style: const TextStyle(fontSize: 13),
               ),
               const SizedBox(height: 16),
               TextField(
                 controller: reasonCtrl,
                 decoration: InputDecoration(
-                  labelText: 'سبب حذف القيد (إلزامي للرقابة) *',
+                  labelText: AppLocale.tr('سبب حذف القيد (إلزامي للرقابة) *', 'Deletion reason (required for audit) *'),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
               onPressed: () async {
@@ -11285,20 +11332,20 @@ class _AccountsTabState extends State<AccountsTab> {
                   final data = jsonDecode(res.body);
                   if (res.statusCode == 200) {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                      content: Text(data['message'] ?? 'تم حذف القيد وتوثيقه في سجل المحذوفات.'),
+                      content: Text(data['message'] ?? AppLocale.tr('تم حذف القيد وتوثيقه في سجل المحذوفات.', 'Entry deleted and recorded in the deletions log.')),
                       backgroundColor: Colors.green,
                     ));
                     _fetchAccounts();
                   } else {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                      content: Text(data['message'] ?? 'تعذر حذف القيد المحاسبي.'),
+                      content: Text(data['message'] ?? AppLocale.tr('تعذر حذف القيد المحاسبي.', 'Could not delete the accounting entry.')),
                       backgroundColor: Colors.red,
                     ));
                   }
                 } catch (_) {}
                 if (mounted) setState(() => _isLoading = false);
               },
-              child: const Text('تأكيد الحذف والتوثيق'),
+              child: Text(AppLocale.tr('تأكيد الحذف والتوثيق', 'Confirm deletion')),
             ),
           ],
         ),
@@ -11392,17 +11439,17 @@ class _AccountsTabState extends State<AccountsTab> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Row(
+                          Row(
                             children: [
                               Text('🇸🇾', style: TextStyle(fontSize: 20)),
                               SizedBox(width: 8),
-                              Text('صندوق الليرة السورية (SYP)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                              Text(AppLocale.tr('صندوق الليرة السورية (SYP)', 'Syrian pound cash box (SYP)'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             ],
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(color: const Color(0xFFECFDF5), borderRadius: BorderRadius.circular(6)),
-                            child: Text('صافي: ${_formatNumber(sypIncome - sypExpense)} ل.س', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF059669))),
+                            child: Text(AppLocale.tr('صافي: ${_formatNumber(sypIncome - sypExpense)} ل.س', 'Net: ${_formatNumber(sypIncome - sypExpense)} SYP'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF059669))),
                           ),
                         ],
                       ),
@@ -11410,10 +11457,10 @@ class _AccountsTabState extends State<AccountsTab> {
                       Row(
                         children: [
                           Expanded(
-                            child: Text('الوارد: +${_formatNumber(sypIncome)} ل.س', style: const TextStyle(fontSize: 12, color: Color(0xFF059669), fontWeight: FontWeight.bold)),
+                            child: Text(AppLocale.tr('الوارد: +${_formatNumber(sypIncome)} ل.س', 'Incoming: +${_formatNumber(sypIncome)} SYP'), style: const TextStyle(fontSize: 12, color: Color(0xFF059669), fontWeight: FontWeight.bold)),
                           ),
                           Expanded(
-                            child: Text('المنصرف: -${_formatNumber(sypExpense)} ل.س', style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626), fontWeight: FontWeight.bold)),
+                            child: Text(AppLocale.tr('المنصرف: -${_formatNumber(sypExpense)} ل.س', 'Outgoing: -${_formatNumber(sypExpense)} SYP'), style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626), fontWeight: FontWeight.bold)),
                           ),
                         ],
                       ),
@@ -11437,17 +11484,17 @@ class _AccountsTabState extends State<AccountsTab> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Row(
+                          Row(
                             children: [
                               Text('🇺🇸', style: TextStyle(fontSize: 20)),
                               SizedBox(width: 8),
-                              Text('صندوق الدولار الأمريكي (USD)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                              Text(AppLocale.tr('صندوق الدولار الأمريكي (USD)', 'US dollar cash box (USD)'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             ],
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(6)),
-                            child: Text('صافي: \$${_formatNumber(usdIncome - usdExpense)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF1D4ED8))),
+                            child: Text(AppLocale.tr('صافي: \$${_formatNumber(usdIncome - usdExpense)}', 'Net: \$${_formatNumber(usdIncome - usdExpense)}'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF1D4ED8))),
                           ),
                         ],
                       ),
@@ -11455,10 +11502,10 @@ class _AccountsTabState extends State<AccountsTab> {
                       Row(
                         children: [
                           Expanded(
-                            child: Text('الوارد: +\$${_formatNumber(usdIncome)}', style: const TextStyle(fontSize: 12, color: Color(0xFF059669), fontWeight: FontWeight.bold)),
+                            child: Text(AppLocale.tr('الوارد: +\$${_formatNumber(usdIncome)}', 'Incoming: +\$${_formatNumber(usdIncome)}'), style: const TextStyle(fontSize: 12, color: Color(0xFF059669), fontWeight: FontWeight.bold)),
                           ),
                           Expanded(
-                            child: Text('المنصرف: -\$${_formatNumber(usdExpense)}', style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626), fontWeight: FontWeight.bold)),
+                            child: Text(AppLocale.tr('المنصرف: -\$${_formatNumber(usdExpense)}', 'Outgoing: -\$${_formatNumber(usdExpense)}'), style: const TextStyle(fontSize: 12, color: Color(0xFFDC2626), fontWeight: FontWeight.bold)),
                           ),
                         ],
                       ),
@@ -11485,7 +11532,7 @@ class _AccountsTabState extends State<AccountsTab> {
                     ),
                     onPressed: _openCreateVoucherDialog,
                     icon: const Icon(Icons.add, size: 20),
-                    label: const Text('تسجيل قيد مالي (سند قبض / صرف)', style: TextStyle(fontWeight: FontWeight.bold)),
+                    label: Text(AppLocale.tr('تسجيل قيد مالي (سند قبض / صرف)', 'Record entry (receipt / payment)'), style: TextStyle(fontWeight: FontWeight.bold)),
                   ),
                   const SizedBox(width: 14),
                   Container(
@@ -11498,8 +11545,8 @@ class _AccountsTabState extends State<AccountsTab> {
                     ),
                     child: TextField(
                       controller: _searchCtrl,
-                      decoration: const InputDecoration(
-                        hintText: 'بحث في القيود والبيان...',
+                      decoration: InputDecoration(
+                        hintText: AppLocale.tr('بحث في القيود والبيان...', 'Search entries and statements...'),
                         hintStyle: TextStyle(fontSize: 12),
                         prefixIcon: Icon(Icons.search, size: 18),
                         border: InputBorder.none,
@@ -11513,19 +11560,19 @@ class _AccountsTabState extends State<AccountsTab> {
               Row(
                 children: [
                   ChoiceChip(
-                    label: const Text('الكل'),
+                    label: Text(AppLocale.tr('الكل', 'All')),
                     selected: _typeFilter == 'all',
                     onSelected: (val) => setState(() => _typeFilter = 'all'),
                   ),
                   const SizedBox(width: 6),
                   ChoiceChip(
-                    label: const Text('قبض (وارد)'),
+                    label: Text(AppLocale.tr('قبض (وارد)', 'Receipts (in)')),
                     selected: _typeFilter == 'income',
                     onSelected: (val) => setState(() => _typeFilter = 'income'),
                   ),
                   const SizedBox(width: 6),
                   ChoiceChip(
-                    label: const Text('صرف (مصروف)'),
+                    label: Text(AppLocale.tr('صرف (مصروف)', 'Payments (out)')),
                     selected: _typeFilter == 'expense',
                     onSelected: (val) => setState(() => _typeFilter = 'expense'),
                   ),
@@ -11542,7 +11589,7 @@ class _AccountsTabState extends State<AccountsTab> {
                     onSelected: (val) => setState(() => _currencyFilter = _currencyFilter == 'SYP' ? 'all' : 'SYP'),
                   ),
                   const SizedBox(width: 8),
-                  IconButton(onPressed: _fetchAccounts, icon: const Icon(Icons.refresh), tooltip: 'تحديث القيود'),
+                  IconButton(onPressed: _fetchAccounts, icon: const Icon(Icons.refresh), tooltip: AppLocale.tr('تحديث القيود', 'Refresh entries')),
                 ],
               ),
             ],
@@ -11557,7 +11604,7 @@ class _AccountsTabState extends State<AccountsTab> {
               border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
             child: filtered.isEmpty
-                ? const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('لا توجد قيود مالية مسجلة تطابق الفلاتر.')))
+                ? Padding(padding: EdgeInsets.all(32), child: Center(child: Text(AppLocale.tr('لا توجد قيود مالية مسجلة تطابق الفلاتر.', 'No entries match the filters.'))))
                 : Scrollbar(
                     controller: _hScrollController,
                     thumbVisibility: true,
@@ -11570,15 +11617,15 @@ class _AccountsTabState extends State<AccountsTab> {
                       child: DataTable(
                         columnSpacing: 14,
                         horizontalMargin: 12,
-                        columns: const [
-                          DataColumn(label: Text('رقم السند')),
-                          DataColumn(label: Text('التاريخ')),
-                          DataColumn(label: Text('نوع الحركة')),
-                          DataColumn(label: Text('التصنيف')),
-                          DataColumn(label: Text('المبلغ')),
-                          DataColumn(label: Text('العملة')),
-                          DataColumn(label: Text('البيان / الوصف')),
-                          DataColumn(label: Text('الإجراءات')),
+                        columns: [
+                          DataColumn(label: Text(AppLocale.tr('رقم السند', 'Voucher no.'))),
+                          DataColumn(label: Text(AppLocale.tr('التاريخ', 'Date'))),
+                          DataColumn(label: Text(AppLocale.tr('نوع الحركة', 'Entry type'))),
+                          DataColumn(label: Text(AppLocale.tr('التصنيف', 'Category'))),
+                          DataColumn(label: Text(AppLocale.tr('المبلغ', 'Amount'))),
+                          DataColumn(label: Text(AppLocale.tr('العملة', 'Currency'))),
+                          DataColumn(label: Text(AppLocale.tr('البيان / الوصف', 'Statement / description'))),
+                          DataColumn(label: Text(AppLocale.tr('الإجراءات', 'Actions'))),
                         ],
                       rows: filtered.map((a) {
                         final isIncome = a['type'] == 'income';
@@ -11594,7 +11641,7 @@ class _AccountsTabState extends State<AccountsTab> {
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              isIncome ? 'قبض (إيراد)' : 'صرف (مصروف)',
+                              isIncome ? AppLocale.tr('قبض (إيراد)', 'Receipt (income)') : AppLocale.tr('صرف (مصروف)', 'Payments (out)'),
                               style: TextStyle(color: isIncome ? Colors.green : Colors.red, fontWeight: FontWeight.bold, fontSize: 11),
                             ),
                           )),
@@ -11609,13 +11656,13 @@ class _AccountsTabState extends State<AccountsTab> {
                                 IconButton(
                                   icon: const Icon(Icons.visibility_outlined, size: 18, color: Color(0xFF1D4ED8)),
                                   onPressed: () => _showVoucherDetails(a),
-                                  tooltip: 'معاينة السند',
+                                  tooltip: AppLocale.tr('معاينة السند', 'View voucher'),
                                 ),
                                 const SizedBox(width: 4),
                                 IconButton(
                                   icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFDC2626)),
                                   onPressed: () => _confirmDeleteAccount(a),
-                                  tooltip: 'حذف القيد وتوثيقه في سجل المحذوفات',
+                                  tooltip: AppLocale.tr('حذف القيد وتوثيقه في سجل المحذوفات', 'Delete entry and record it in the deletions log'),
                                 ),
                               ],
                             ),
@@ -11694,14 +11741,14 @@ class _EmployeesManagementTabState extends State<EmployeesManagementTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDState) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppLocale.direction,
           child: AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: const Row(
+            title: Row(
               children: [
                 Icon(Icons.person_add, color: Color(0xFF1D4ED8)),
                 SizedBox(width: 8),
-                Text('إضافة حساب موظف جديد بالفندق', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                Text(AppLocale.tr('إضافة حساب موظف جديد بالفندق', 'Add a new staff account'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
               ],
             ),
             content: SizedBox(
@@ -11712,24 +11759,24 @@ class _EmployeesManagementTabState extends State<EmployeesManagementTab> {
                   children: [
                     TextField(
                       controller: nameCtrl,
-                      decoration: InputDecoration(labelText: 'اسم الموظف *', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+                      decoration: InputDecoration(labelText: AppLocale.tr('اسم الموظف *', 'Employee name *'), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: emailCtrl,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: InputDecoration(labelText: 'البريد الإلكتروني الوظيفي *', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+                      decoration: InputDecoration(labelText: AppLocale.tr('البريد الإلكتروني الوظيفي *', 'Work email *'), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: passCtrl,
                       obscureText: true,
-                      decoration: InputDecoration(labelText: 'كلمة المرور *', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+                      decoration: InputDecoration(labelText: AppLocale.tr('كلمة المرور *', 'Password *'), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       initialValue: role,
-                      decoration: InputDecoration(labelText: 'الدور الوظيفي الأساسي', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+                      decoration: InputDecoration(labelText: AppLocale.tr('الدور الوظيفي الأساسي', 'Main job role'), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
                       items: _availableRoles.map<DropdownMenuItem<String>>((r) => DropdownMenuItem(value: r.toString(), child: Text(r.toString()))).toList(),
                       onChanged: (val) {
                         if (val != null) setDState(() => role = val);
@@ -11740,7 +11787,7 @@ class _EmployeesManagementTabState extends State<EmployeesManagementTab> {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D4ED8), foregroundColor: Colors.white),
                 onPressed: () async {
@@ -11760,14 +11807,14 @@ class _EmployeesManagementTabState extends State<EmployeesManagementTab> {
                     );
                     final body = jsonDecode(res.body);
                     if (res.statusCode == 200) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? 'تم إنشاء حساب الموظف بنجاح.'), backgroundColor: Colors.green));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? AppLocale.tr('تم إنشاء حساب الموظف بنجاح.', 'Staff account created successfully.')), backgroundColor: Colors.green));
                       _fetchEmployees();
                     } else {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? 'فشل الإنشاء.'), backgroundColor: Colors.red));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? AppLocale.tr('فشل الإنشاء.', 'Creation failed.')), backgroundColor: Colors.red));
                     }
                   } catch (_) {}
                 },
-                child: const Text('إنشاء الحساب وتفعيله'),
+                child: Text(AppLocale.tr('إنشاء الحساب وتفعيله', 'Create and activate account')),
               ),
             ],
           ),
@@ -11785,7 +11832,7 @@ class _EmployeesManagementTabState extends State<EmployeesManagementTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppLocale.direction,
           child: AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Row(
@@ -11795,8 +11842,8 @@ class _EmployeesManagementTabState extends State<EmployeesManagementTab> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('منح صلاحيات إضافية للموظف: ${employee['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                      Text('الدور الوظيفي الأساسي: ${employee['role']}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                      Text(AppLocale.tr('منح صلاحيات إضافية للموظف: ${employee['name']}', 'Extra permissions for: ${employee['name']}'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      Text(AppLocale.tr('الدور الوظيفي الأساسي: ${employee['role']}', 'Main role: ${employee['role']}'), style: const TextStyle(fontSize: 12, color: Colors.grey)),
                     ],
                   ),
                 ),
@@ -11816,8 +11863,8 @@ class _EmployeesManagementTabState extends State<EmployeesManagementTab> {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: const Color(0xFFBFDBFE)),
                       ),
-                      child: const Text(
-                        'يمكن لمدير الفندق تفعيل صلاحيات وميزات إضافية لهذا الموظف (مثلاً: منح موظف الاستقبال صلاحيات المحاسبة بجانب مهامه).',
+                      child: Text(
+                        AppLocale.tr('يمكن لمدير الفندق تفعيل صلاحيات وميزات إضافية لهذا الموظف (مثلاً: منح موظف الاستقبال صلاحيات المحاسبة بجانب مهامه).', 'The hotel manager can grant this employee extra permissions (e.g. accounting for a receptionist).'),
                         style: TextStyle(fontSize: 12, color: Color(0xFF1E40AF)),
                       ),
                     ),
@@ -11849,7 +11896,7 @@ class _EmployeesManagementTabState extends State<EmployeesManagementTab> {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D4ED8), foregroundColor: Colors.white),
                 onPressed: () async {
@@ -11862,12 +11909,12 @@ class _EmployeesManagementTabState extends State<EmployeesManagementTab> {
                     );
                     final body = jsonDecode(res.body);
                     if (res.statusCode == 200) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? 'تم حفظ الصلاحيات بنجاح.')));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(body['message'] ?? AppLocale.tr('تم حفظ الصلاحيات بنجاح.', 'Permissions saved successfully.'))));
                       _fetchEmployees();
                     }
                   } catch (_) {}
                 },
-                child: const Text('حفظ وتطبيق الصلاحيات'),
+                child: Text(AppLocale.tr('حفظ وتطبيق الصلاحيات', 'Save and apply permissions')),
               ),
             ],
           ),
@@ -11903,7 +11950,7 @@ class _EmployeesManagementTabState extends State<EmployeesManagementTab> {
                   ),
                   onPressed: _openCreateEmployeeDialog,
                   icon: const Icon(Icons.add, size: 20),
-                  label: const Text('إضافة موظف جديد', style: TextStyle(fontWeight: FontWeight.bold)),
+                  label: Text(AppLocale.tr('إضافة موظف جديد', 'Add new employee'), style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
                 IconButton(onPressed: _fetchEmployees, icon: const Icon(Icons.refresh)),
               ],
@@ -11918,12 +11965,12 @@ class _EmployeesManagementTabState extends State<EmployeesManagementTab> {
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: DataTable(
-                  columns: const [
-                DataColumn(label: Text('اسم الموظف')),
-                DataColumn(label: Text('البريد الإلكتروني')),
-                DataColumn(label: Text('الدور الأساسي')),
-                DataColumn(label: Text('الصلاحيات الإضافية الممنوحة')),
-                DataColumn(label: Text('الإجراء')),
+                  columns: [
+                DataColumn(label: Text(AppLocale.tr('اسم الموظف', 'Employee name'))),
+                DataColumn(label: Text(AppLocale.tr('البريد الإلكتروني', 'Email'))),
+                DataColumn(label: Text(AppLocale.tr('الدور الأساسي', 'Main role'))),
+                DataColumn(label: Text(AppLocale.tr('الصلاحيات الإضافية الممنوحة', 'Extra permissions granted'))),
+                DataColumn(label: Text(AppLocale.tr('الإجراء', 'Action'))),
               ],
               rows: _employees.map((emp) {
                 final perms = (emp['permissions'] as List?)?.cast<String>() ?? [];
@@ -11941,7 +11988,7 @@ class _EmployeesManagementTabState extends State<EmployeesManagementTab> {
                   )),
                   DataCell(
                     perms.isEmpty
-                        ? const Text('— لا توجد صلاحيات مضافة', style: TextStyle(fontSize: 11, color: Colors.grey))
+                        ? Text(AppLocale.tr('— لا توجد صلاحيات مضافة', '— No extra permissions'), style: TextStyle(fontSize: 11, color: Colors.grey))
                         : Wrap(
                             spacing: 4,
                             children: perms.map((p) {
@@ -11962,7 +12009,7 @@ class _EmployeesManagementTabState extends State<EmployeesManagementTab> {
                       ),
                       onPressed: () => _openPermissionsDialog(emp),
                       icon: const Icon(Icons.edit_attributes, size: 16),
-                      label: const Text('منح / تعديل الصلاحيات', style: TextStyle(fontSize: 12)),
+                      label: Text(AppLocale.tr('منح / تعديل الصلاحيات', 'Grant / edit permissions'), style: TextStyle(fontSize: 12)),
                     ),
                   ),
                 ]);
@@ -12120,10 +12167,10 @@ class _MessengerChatTabState extends State<MessengerChatTab> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Row(
+                        Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('صندوق المحادثات والرسائل', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                            Text(AppLocale.tr('صندوق المحادثات والرسائل', 'Chats and messages'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                             Icon(Icons.message_outlined, color: Color(0xFF1D4ED8), size: 20),
                           ],
                         ),
@@ -12132,7 +12179,7 @@ class _MessengerChatTabState extends State<MessengerChatTab> {
                           controller: _searchCtrl,
                           onChanged: (val) => setState(() => _searchFilter = val),
                           decoration: InputDecoration(
-                            hintText: 'بحث عن نزيل أو موظف...',
+                            hintText: AppLocale.tr('بحث عن نزيل أو موظف...', 'Search for a guest or employee...'),
                             prefixIcon: const Icon(Icons.search, size: 18),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -12149,7 +12196,7 @@ class _MessengerChatTabState extends State<MessengerChatTab> {
                     child: _isLoadingContacts
                         ? const Center(child: CircularProgressIndicator())
                         : filteredContacts.isEmpty
-                            ? const Center(child: Text('لا توجد جهات اتصال مطابقة.'))
+                            ? Center(child: Text(AppLocale.tr('لا توجد جهات اتصال مطابقة.', 'No matching contacts.')))
                             : Scrollbar(
                                 controller: _contactsScrollController,
                                 thumbVisibility: true,
@@ -12233,13 +12280,13 @@ class _MessengerChatTabState extends State<MessengerChatTab> {
             // Right (or Left in RTL): Active 1-on-1 Messenger Conversation
             Expanded(
               child: _selectedContact == null
-                  ? const Center(
+                  ? Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.forum_outlined, size: 64, color: Color(0xFF94A3B8)),
                           SizedBox(height: 12),
-                          Text('اختر جهة اتصال لبدء الدردشة الفورية 1-على-1', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
+                          Text(AppLocale.tr('اختر جهة اتصال لبدء الدردشة الفورية 1-على-1', 'Choose a contact to start a 1-on-1 chat'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
                         ],
                       ),
                     )
@@ -12281,7 +12328,7 @@ class _MessengerChatTabState extends State<MessengerChatTab> {
                               IconButton(
                                 onPressed: () => _fetchMessages(_selectedContact!['id']),
                                 icon: const Icon(Icons.refresh, size: 20, color: Color(0xFF64748B)),
-                                tooltip: 'تحديث المحادثة',
+                                tooltip: AppLocale.tr('تحديث المحادثة', 'Refresh chat'),
                               ),
                             ],
                           ),
@@ -12298,7 +12345,7 @@ class _MessengerChatTabState extends State<MessengerChatTab> {
                                         children: [
                                           const Icon(Icons.chat_bubble_outline, size: 48, color: Color(0xFFCBD5E1)),
                                           const SizedBox(height: 8),
-                                          Text('لا توجد رسائل سابقة مع ${_selectedContact!['name']}. ابدأ المحادثة الآن!'),
+                                          Text(AppLocale.tr('لا توجد رسائل سابقة مع ${_selectedContact!['name']}. ابدأ المحادثة الآن!', 'No earlier messages with ${_selectedContact!['name']}. Start the conversation!')),
                                         ],
                                       ),
                                     )
@@ -12372,7 +12419,7 @@ class _MessengerChatTabState extends State<MessengerChatTab> {
                                 child: TextField(
                                   controller: _msgCtrl,
                                   decoration: InputDecoration(
-                                    hintText: 'اكتب رسالتك لـ ${_selectedContact!['name']}...',
+                                    hintText: AppLocale.tr('اكتب رسالتك لـ ${_selectedContact!['name']}...', 'Write a message to ${_selectedContact!['name']}...'),
                                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                                     filled: true,
@@ -12391,7 +12438,7 @@ class _MessengerChatTabState extends State<MessengerChatTab> {
                                 ),
                                 onPressed: _sendMessage,
                                 icon: const Icon(Icons.send, size: 18),
-                                label: const Text('إرسال', style: TextStyle(fontWeight: FontWeight.bold)),
+                                label: Text(AppLocale.tr('إرسال', 'Send'), style: TextStyle(fontWeight: FontWeight.bold)),
                               ),
                             ],
                           ),
@@ -12512,7 +12559,7 @@ class _RevenueBarPainter extends CustomPainter {
 
       final tp = TextPainter(
         text: TextSpan(text: months[i].length > 4 ? months[i].substring(0, 4) : months[i], style: textStyle),
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
       )..layout();
       tp.paint(canvas, Offset(groupCenterX - (tp.width / 2), baseY + 6));
     }
@@ -12596,14 +12643,14 @@ class _BookingsBarPainter extends CustomPainter {
       if (bookings[i] > 0) {
         final valTp = TextPainter(
           text: TextSpan(text: '${bookings[i]}', style: valStyle),
-          textDirection: TextDirection.rtl,
+          textDirection: AppLocale.direction,
         )..layout();
         valTp.paint(canvas, Offset(groupCenterX - (valTp.width / 2), baseY - barH - 14));
       }
 
       final tp = TextPainter(
         text: TextSpan(text: months[i].length > 4 ? months[i].substring(0, 4) : months[i], style: textStyle),
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
       )..layout();
       tp.paint(canvas, Offset(groupCenterX - (tp.width / 2), baseY + 6));
     }
@@ -12651,8 +12698,8 @@ class OccupancyDonutChart extends StatelessWidget {
                 color: Color(0xFF1D4ED8),
               ),
             ),
-            const Text(
-              'نسبة الإشغال',
+            Text(
+              AppLocale.tr('نسبة الإشغال', 'Occupancy'),
               style: TextStyle(
                 fontSize: 10,
                 color: Color(0xFF64748B),
@@ -12749,10 +12796,10 @@ class SnapshotPreviewDialog extends StatelessWidget {
     final rawSnapshot = log['snapshot'];
     final formattedJson = (rawSnapshot != null)
         ? const JsonEncoder.withIndent('  ').convert(rawSnapshot)
-        : 'لا توجد بيانات مؤرشفة';
+        : AppLocale.tr('لا توجد بيانات مؤرشفة', 'No archived data');
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLocale.direction,
       child: Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: ConstrainedBox(
@@ -12774,7 +12821,7 @@ class SnapshotPreviewDialog extends StatelessWidget {
                         ),
                         const SizedBox(width: 10),
                         Text(
-                          'نسخة البيانات المحذوفة (${log['reference_number'] ?? log['id']})',
+                          AppLocale.tr('نسخة البيانات المحذوفة (${log['reference_number'] ?? log['id']})', 'Copy of deleted data (${log['reference_number'] ?? log['id']})'),
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                         ),
                       ],
@@ -12799,7 +12846,7 @@ class SnapshotPreviewDialog extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'سبب الحذف الموثق: ${log['reason'] ?? '—'}',
+                          AppLocale.tr('سبب الحذف الموثق: ${log['reason'] ?? '—'}', 'Documented reason: ${log['reason'] ?? '—'}'),
                           style: const TextStyle(color: Color(0xFF991B1B), fontWeight: FontWeight.bold, fontSize: 13),
                         ),
                       ),
@@ -12809,14 +12856,14 @@ class SnapshotPreviewDialog extends StatelessWidget {
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    Expanded(child: Text('النزيل: ${log['guest_name'] ?? '—'}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
-                    Expanded(child: Text('القيمة: ${log['amount']} ${log['currency']}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)))),
-                    Expanded(child: Text('المسؤول: ${log['user_name'] ?? '—'}', style: const TextStyle(fontSize: 12))),
+                    Expanded(child: Text(AppLocale.tr('النزيل: ${log['guest_name'] ?? '—'}', 'Guest: ${log['guest_name'] ?? '—'}'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+                    Expanded(child: Text(AppLocale.tr('القيمة: ${log['amount']} ${log['currency']}', 'Amount: ${log['amount']} ${log['currency']}'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)))),
+                    Expanded(child: Text(AppLocale.tr('المسؤول: ${log['user_name'] ?? '—'}', 'By: ${log['user_name'] ?? '—'}'), style: const TextStyle(fontSize: 12))),
                   ],
                 ),
                 const SizedBox(height: 12),
                 const Divider(),
-                const Text('البيانات المسجلة لحظة الحذف (JSON Snapshot):', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF475569))),
+                Text(AppLocale.tr('البيانات المسجلة لحظة الحذف (JSON Snapshot):', 'Data at the moment of deletion (JSON Snapshot):'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF475569))),
                 const SizedBox(height: 8),
                 Expanded(
                   child: Container(
@@ -12849,7 +12896,7 @@ class SnapshotPreviewDialog extends StatelessWidget {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('إغلاق'),
+                      child: Text(AppLocale.tr('إغلاق', 'Close')),
                     ),
                   ],
                 ),
@@ -12901,11 +12948,11 @@ class _ScannerLookupDialogState extends State<ScannerLookupDialog> {
         });
       } else {
         setState(() {
-          _errorMessage = body['message'] ?? 'لم يتم العثور على أي نتيجة.';
+          _errorMessage = body['message'] ?? AppLocale.tr('لم يتم العثور على أي نتيجة.', 'No results found.');
         });
       }
     } catch (_) {
-      setState(() => _errorMessage = 'تعذر الاتصال بالخادم للبحث.');
+      setState(() => _errorMessage = AppLocale.tr('تعذر الاتصال بالخادم للبحث.', 'Could not reach the server to search.'));
     }
     if (mounted) setState(() => _isLoading = false);
   }
@@ -12913,7 +12960,7 @@ class _ScannerLookupDialogState extends State<ScannerLookupDialog> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLocale.direction,
       child: Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: ConstrainedBox(
@@ -12927,18 +12974,18 @@ class _ScannerLookupDialogState extends State<ScannerLookupDialog> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Icon(Icons.qr_code_scanner, color: Color(0xFF1D4ED8), size: 24),
                         SizedBox(width: 10),
-                        Text('سكنر الباركود والـ QR - الاستعلام الفوري', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                        Text(AppLocale.tr('سكنر الباركود والـ QR - الاستعلام الفوري', 'Barcode & QR scanner - instant lookup'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                       ],
                     ),
                     IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
                   ],
                 ),
                 const SizedBox(height: 12),
-                const Text('قم بمسح الباركود بجهاز السكنر أو إدخال رقم الفاتورة أو الحجز أو هاتف النزيل مباشرة:', style: TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+                Text(AppLocale.tr('قم بمسح الباركود بجهاز السكنر أو إدخال رقم الفاتورة أو الحجز أو هاتف النزيل مباشرة:', 'Scan the barcode, or type the invoice number, booking number or guest phone:'), style: TextStyle(color: Color(0xFF64748B), fontSize: 12)),
                 const SizedBox(height: 16),
                 Row(
                   children: [
@@ -12947,7 +12994,7 @@ class _ScannerLookupDialogState extends State<ScannerLookupDialog> {
                         controller: _codeCtrl,
                         autofocus: true,
                         decoration: InputDecoration(
-                          hintText: 'رمز الباركود / رقم الحجز / رقم الفاتورة...',
+                          hintText: AppLocale.tr('رمز الباركود / رقم الحجز / رقم الفاتورة...', 'Barcode / booking no. / invoice no...'),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                           prefixIcon: const Icon(Icons.barcode_reader),
@@ -12965,7 +13012,7 @@ class _ScannerLookupDialogState extends State<ScannerLookupDialog> {
                       ),
                       onPressed: _isLoading ? null : () => _performLookup(),
                       icon: const Icon(Icons.search, size: 18),
-                      label: const Text('بحث'),
+                      label: Text(AppLocale.tr('بحث', 'Search')),
                     ),
                   ],
                 ),
@@ -12993,7 +13040,7 @@ class _ScannerLookupDialogState extends State<ScannerLookupDialog> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(_result!['title'] ?? 'نتيجة البحث', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF1D4ED8))),
+                            Text(_result!['title'] ?? AppLocale.tr('نتيجة البحث', 'Search result'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF1D4ED8))),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(8)),
@@ -13071,17 +13118,17 @@ class _RoomTypesTabState extends State<RoomTypesTab> {
     showDialog(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: Text(existing == null ? '➕ إضافة تصنيف/نوع غرفة جديد' : '✏️ تعديل نوع الغرفة'),
+          title: Text(existing == null ? AppLocale.tr('➕ إضافة تصنيف/نوع غرفة جديد', '➕ Add a new room type') : AppLocale.tr('✏️ تعديل نوع الغرفة', '✏️ Edit room type')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: nameCtrl,
                 decoration: InputDecoration(
-                  labelText: 'اسم نوع الغرفة (مثال: جناح ملكي، غرفة مفردة ديلوكس)',
+                  labelText: AppLocale.tr('اسم نوع الغرفة (مثال: جناح ملكي، غرفة مفردة ديلوكس)', 'Room type name (e.g. Royal suite, Deluxe single)'),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
@@ -13090,14 +13137,14 @@ class _RoomTypesTabState extends State<RoomTypesTab> {
                 controller: descCtrl,
                 maxLines: 3,
                 decoration: InputDecoration(
-                  labelText: 'الوصف والمميزات',
+                  labelText: AppLocale.tr('الوصف والمميزات', 'Description and features'),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF1D4ED8),
@@ -13125,15 +13172,15 @@ class _RoomTypesTabState extends State<RoomTypesTab> {
 
                   final data = jsonDecode(res.body);
                   if (res.statusCode == 200 && data['status'] == 'success') {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(data['message'] ?? 'تم الحفظ بنجاح')));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(data['message'] ?? AppLocale.tr('تم الحفظ بنجاح', 'Saved successfully'))));
                     _fetchRoomTypes();
                   } else {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(data['message'] ?? 'حدث خطأ أثناء الحفظ')));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(data['message'] ?? AppLocale.tr('حدث خطأ أثناء الحفظ', 'An error occurred while saving'))));
                   }
                 } catch (_) {}
                 if (mounted) setState(() => _isLoading = false);
               },
-              child: const Text('حفظ'),
+              child: Text(AppLocale.tr('حفظ', 'Save')),
             ),
           ],
         ),
@@ -13145,17 +13192,17 @@ class _RoomTypesTabState extends State<RoomTypesTab> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: const Text('تأكيد حذف نوع الغرفة'),
-          content: const Text('هل أنت متأكد من رغبتك بحذف هذا التصنيف؟ لن تتم العملية إذا كانت هناك غرف مرتبطة به.'),
+          title: Text(AppLocale.tr('تأكيد حذف نوع الغرفة', 'Confirm room type deletion')),
+          content: Text(AppLocale.tr('هل أنت متأكد من رغبتك بحذف هذا التصنيف؟ لن تتم العملية إذا كانت هناك غرف مرتبطة به.', 'Delete this room type? It will not be deleted if rooms are linked to it.')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('نعم، حذف'),
+              child: Text(AppLocale.tr('نعم، حذف', 'Yes, delete')),
             ),
           ],
         ),
@@ -13173,10 +13220,10 @@ class _RoomTypesTabState extends State<RoomTypesTab> {
 
       final data = jsonDecode(res.body);
       if (res.statusCode == 200 && data['status'] == 'success') {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(data['message'] ?? 'تم الحذف بنجاح')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(data['message'] ?? AppLocale.tr('تم الحذف بنجاح', 'Deleted successfully'))));
         _fetchRoomTypes();
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(data['message'] ?? 'لا يمكن حذف نوع الغرفة')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(data['message'] ?? AppLocale.tr('لا يمكن حذف نوع الغرفة', 'The room type cannot be deleted'))));
       }
     } catch (_) {}
     if (mounted) setState(() => _isLoading = false);
@@ -13194,12 +13241,12 @@ class _RoomTypesTabState extends State<RoomTypesTab> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('🏷️ إدارة أنواع وتصنيفات الغرف', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text(AppLocale.tr('🏷️ إدارة أنواع وتصنيفات الغرف', '🏷️ Room types and categories'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   SizedBox(height: 4),
-                  Text('تعريف وتعديل تصنيفات الغرف في الفندق وربطها بالأسعار والإشغال.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                  Text(AppLocale.tr('تعريف وتعديل تصنيفات الغرف في الفندق وربطها بالأسعار والإشغال.', 'Define and edit the hotel\'s room types and link them to prices and occupancy.'), style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                 ],
               ),
               if (!isOwner)
@@ -13212,7 +13259,7 @@ class _RoomTypesTabState extends State<RoomTypesTab> {
                   ),
                   onPressed: () => _openCreateOrEditDialog(),
                   icon: const Icon(Icons.add, size: 18),
-                  label: const Text('إضافة نوع غرفة جديد', style: TextStyle(fontWeight: FontWeight.bold)),
+                  label: Text(AppLocale.tr('إضافة نوع غرفة جديد', 'Add new room type'), style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
             ],
           ),
@@ -13228,7 +13275,7 @@ class _RoomTypesTabState extends State<RoomTypesTab> {
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : _roomTypes.isEmpty
-                      ? const Center(child: Text('لا توجد تصنيفات غرف مسجلة حالياً.'))
+                      ? Center(child: Text(AppLocale.tr('لا توجد تصنيفات غرف مسجلة حالياً.', 'No room types yet.')))
                       : Scrollbar(
                           controller: _scrollController,
                           thumbVisibility: true,
@@ -13239,11 +13286,11 @@ class _RoomTypesTabState extends State<RoomTypesTab> {
                             child: SingleChildScrollView(
                               scrollDirection: Axis.horizontal,
                               child: DataTable(
-                                columns: const [
-                                  DataColumn(label: Text('# الرقم', style: TextStyle(fontWeight: FontWeight.bold))),
-                                  DataColumn(label: Text('اسم التصنيف', style: TextStyle(fontWeight: FontWeight.bold))),
-                                  DataColumn(label: Text('الوصف والمميزات', style: TextStyle(fontWeight: FontWeight.bold))),
-                                  DataColumn(label: Text('الإجراءات', style: TextStyle(fontWeight: FontWeight.bold))),
+                                columns: [
+                                  DataColumn(label: Text(AppLocale.tr('# الرقم', '# No.'), style: TextStyle(fontWeight: FontWeight.bold))),
+                                  DataColumn(label: Text(AppLocale.tr('اسم التصنيف', 'Type name'), style: TextStyle(fontWeight: FontWeight.bold))),
+                                  DataColumn(label: Text(AppLocale.tr('الوصف والمميزات', 'Description and features'), style: TextStyle(fontWeight: FontWeight.bold))),
+                                  DataColumn(label: Text(AppLocale.tr('الإجراءات', 'Actions'), style: TextStyle(fontWeight: FontWeight.bold))),
                                 ],
                                 rows: _roomTypes.map((t) {
                                   return DataRow(cells: [
@@ -13256,15 +13303,15 @@ class _RoomTypesTabState extends State<RoomTypesTab> {
                                           IconButton(
                                             onPressed: () => _openCreateOrEditDialog(t),
                                             icon: const Icon(Icons.edit, size: 18, color: Color(0xFF2563EB)),
-                                            tooltip: 'تعديل',
+                                            tooltip: AppLocale.tr('تعديل', 'Edit'),
                                           ),
                                           IconButton(
                                             onPressed: () => _deleteRoomType(t['id']),
                                             icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFDC2626)),
-                                            tooltip: 'حذف',
+                                            tooltip: AppLocale.tr('حذف', 'Delete'),
                                           ),
                                         ] else
-                                          const Text('معاينة فقط', style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                                          Text(AppLocale.tr('معاينة فقط', 'View only'), style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
                                       ],
                                     )),
                                   ]);
@@ -13368,8 +13415,8 @@ class _DeletionLogsTabState extends State<DeletionLogsTab> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('إجمالي المحذوفات الموثقة', style: TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
-                          Text('${_summary['total_count'] ?? 0} حركة', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFFDC2626))),
+                          Text(AppLocale.tr('إجمالي المحذوفات الموثقة', 'Total recorded deletions'), style: TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
+                          Text(AppLocale.tr('${_summary['total_count'] ?? 0} حركة', '${_summary['total_count'] ?? 0} entries'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFFDC2626))),
                         ],
                       ),
                     ],
@@ -13396,8 +13443,8 @@ class _DeletionLogsTabState extends State<DeletionLogsTab> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('إجمالي المبالغ المحذوفة (ل.س)', style: TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
-                          Text('${_formatNumber(_summary['total_syp'])} ل.س', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF059669))),
+                          Text(AppLocale.tr('إجمالي المبالغ المحذوفة (ل.س)', 'Total deleted amounts (SYP)'), style: TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
+                          Text(AppLocale.tr('${_formatNumber(_summary['total_syp'])} ل.س', '${_formatNumber(_summary['total_syp'])} SYP'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF059669))),
                         ],
                       ),
                     ],
@@ -13424,7 +13471,7 @@ class _DeletionLogsTabState extends State<DeletionLogsTab> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('إجمالي المبالغ المحذوفة (USD)', style: TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
+                          Text(AppLocale.tr('إجمالي المبالغ المحذوفة (USD)', 'Total deleted amounts (USD)'), style: TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
                           Text('\$${_formatNumber(_summary['total_usd'])} USD', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
                         ],
                       ),
@@ -13443,7 +13490,7 @@ class _DeletionLogsTabState extends State<DeletionLogsTab> {
                 child: TextField(
                   controller: _searchCtrl,
                   decoration: InputDecoration(
-                    hintText: 'بحث في سجل المحذوفات (رقم المرجع، النزيل، الغرفة، السبب)...',
+                    hintText: AppLocale.tr('بحث في سجل المحذوفات (رقم المرجع، النزيل، الغرفة، السبب)...', 'Search deletions (reference, guest, room, reason)...'),
                     prefixIcon: const Icon(Icons.search),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                     filled: true,
@@ -13464,10 +13511,10 @@ class _DeletionLogsTabState extends State<DeletionLogsTab> {
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
                     value: _recordType,
-                    items: const [
-                      DropdownMenuItem(value: 'all', child: Text('جميع المحذوفات')),
-                      DropdownMenuItem(value: 'invoice', child: Text('الفواتير فقط')),
-                      DropdownMenuItem(value: 'booking', child: Text('حجوزات النزلاء فقط')),
+                    items: [
+                      DropdownMenuItem(value: 'all', child: Text(AppLocale.tr('جميع المحذوفات', 'All deletions'))),
+                      DropdownMenuItem(value: 'invoice', child: Text(AppLocale.tr('الفواتير فقط', 'Invoices only'))),
+                      DropdownMenuItem(value: 'booking', child: Text(AppLocale.tr('حجوزات النزلاء فقط', 'Guest bookings only'))),
                     ],
                     onChanged: (v) {
                       if (v != null) {
@@ -13488,7 +13535,7 @@ class _DeletionLogsTabState extends State<DeletionLogsTab> {
                 ),
                 onPressed: _fetchLogs,
                 icon: const Icon(Icons.filter_alt, size: 18),
-                label: const Text('تطبيق الفلتر'),
+                label: Text(AppLocale.tr('تطبيق الفلتر', 'Apply filter')),
               ),
             ],
           ),
@@ -13505,7 +13552,7 @@ class _DeletionLogsTabState extends State<DeletionLogsTab> {
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : _logs.isEmpty
-                      ? const Center(child: Text('لا توجد حركات محذوفة تطابق معايير البحث.'))
+                      ? Center(child: Text(AppLocale.tr('لا توجد حركات محذوفة تطابق معايير البحث.', 'No deleted entries match your search.')))
                       : Scrollbar(
                           controller: _scrollController,
                           thumbVisibility: true,
@@ -13517,15 +13564,15 @@ class _DeletionLogsTabState extends State<DeletionLogsTab> {
                               scrollDirection: Axis.horizontal,
                               child: DataTable(
                                 headingRowColor: WidgetStateProperty.all(const Color(0xFFFFF1F2)),
-                            columns: const [
-                              DataColumn(label: Text('نوع الحركة', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('رقم المرجع', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('النزيل / الغرفة', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('القيمة', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('سبب الحذف الموثق', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('الموظف المسؤول', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('التاريخ والوقت', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('معاينة', style: TextStyle(fontWeight: FontWeight.bold))),
+                            columns: [
+                              DataColumn(label: Text(AppLocale.tr('نوع الحركة', 'Entry type'), style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text(AppLocale.tr('رقم المرجع', 'Reference no.'), style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text(AppLocale.tr('النزيل / الغرفة', 'Guest / Room'), style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text(AppLocale.tr('القيمة', 'Amount'), style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text(AppLocale.tr('سبب الحذف الموثق', 'Documented reason'), style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text(AppLocale.tr('الموظف المسؤول', 'Responsible employee'), style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text(AppLocale.tr('التاريخ والوقت', 'Date and time'), style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text(AppLocale.tr('معاينة', 'View'), style: TextStyle(fontWeight: FontWeight.bold))),
                             ],
                             rows: _logs.map((log) {
                               final isInvoice = log['record_type'] == 'invoice';
@@ -13538,7 +13585,7 @@ class _DeletionLogsTabState extends State<DeletionLogsTab> {
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
-                                      isInvoice ? 'فاتورة' : 'حجز نزيل',
+                                      isInvoice ? AppLocale.tr('فاتورة', 'Invoice') : AppLocale.tr('حجز نزيل', 'Guest booking'),
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.bold,
@@ -13554,7 +13601,7 @@ class _DeletionLogsTabState extends State<DeletionLogsTab> {
                                   children: [
                                     Text(log['guest_name'] ?? '—', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
                                     if ((log['room_number'] ?? '').toString().isNotEmpty)
-                                      Text('غرفة ${log['room_number']}', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                                      Text(AppLocale.tr('غرفة ${log['room_number']}', 'Room ${log['room_number']}'), style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
                                   ],
                                 )),
                                 DataCell(Text(
@@ -13572,7 +13619,7 @@ class _DeletionLogsTabState extends State<DeletionLogsTab> {
                                     child: Text(log['reason'] ?? '', style: const TextStyle(fontSize: 11, color: Color(0xFF7F1D1D))),
                                   ),
                                 ),
-                                DataCell(Text(log['user']?['name'] ?? 'مدير الفندق', style: const TextStyle(fontSize: 12))),
+                                DataCell(Text(log['user']?['name'] ?? AppLocale.tr('مدير الفندق', 'Hotel manager'), style: const TextStyle(fontSize: 12))),
                                 DataCell(Text(log['deleted_at'] ?? '', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)))),
                                 DataCell(
                                   OutlinedButton(
@@ -13585,11 +13632,11 @@ class _DeletionLogsTabState extends State<DeletionLogsTab> {
                                         context: context,
                                         builder: (ctx) => SnapshotPreviewDialog(log: {
                                           ...log,
-                                          'user_name': log['user']?['name'] ?? 'مدير الفندق',
+                                          'user_name': log['user']?['name'] ?? AppLocale.tr('مدير الفندق', 'Hotel manager'),
                                         }),
                                       );
                                     },
-                                    child: const Text('معاينة', style: TextStyle(fontSize: 11)),
+                                    child: Text(AppLocale.tr('معاينة', 'View'), style: TextStyle(fontSize: 11)),
                                   ),
                                 ),
                               ]);
@@ -13658,17 +13705,17 @@ class _ComplaintsTabState extends State<ComplaintsTab> {
     showDialog(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: const Text('📢 تسجيل شكوى أو مقترح نزيل جديد'),
+          title: Text(AppLocale.tr('📢 تسجيل شكوى أو مقترح نزيل جديد', '📢 Record a guest complaint or suggestion')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: titleCtrl,
                 decoration: InputDecoration(
-                  labelText: 'عنوان الشكوى / المقترح',
+                  labelText: AppLocale.tr('عنوان الشكوى / المقترح', 'Complaint / suggestion title'),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
@@ -13677,14 +13724,14 @@ class _ComplaintsTabState extends State<ComplaintsTab> {
                 controller: msgCtrl,
                 maxLines: 4,
                 decoration: InputDecoration(
-                  labelText: 'تفاصيل الشكوى أو طلب النزيل',
+                  labelText: AppLocale.tr('تفاصيل الشكوى أو طلب النزيل', 'Details of the complaint or guest request'),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF1D4ED8),
@@ -13707,13 +13754,13 @@ class _ComplaintsTabState extends State<ComplaintsTab> {
                   );
                   final data = jsonDecode(res.body);
                   if (res.statusCode == 200 && data['status'] == 'success') {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(data['message'] ?? 'تم تسجيل الشكوى بنجاح')));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(data['message'] ?? AppLocale.tr('تم تسجيل الشكوى بنجاح', 'Complaint recorded successfully'))));
                     _fetchComplaints();
                   }
                 } catch (_) {}
                 if (mounted) setState(() => _isLoading = false);
               },
-              child: const Text('تسجيل الشكوى'),
+              child: Text(AppLocale.tr('تسجيل الشكوى', 'Record complaint')),
             ),
           ],
         ),
@@ -13729,10 +13776,10 @@ class _ComplaintsTabState extends State<ComplaintsTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppLocale.direction,
           child: AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-            title: Text('الرد ومعالجة الشكوى #${c['id']}'),
+            title: Text(AppLocale.tr('الرد ومعالجة الشكوى #${c['id']}', 'Reply to complaint #${c['id']}')),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -13741,14 +13788,14 @@ class _ComplaintsTabState extends State<ComplaintsTab> {
                 const SizedBox(height: 4),
                 Text(c['message'] ?? '', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                 const SizedBox(height: 16),
-                const Text('حالة الشكوى:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                Text(AppLocale.tr('حالة الشكوى:', 'Complaint status:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
                   initialValue: selectedStatus,
-                  items: const [
-                    DropdownMenuItem(value: 'new', child: Text('جديدة')),
-                    DropdownMenuItem(value: 'in_progress', child: Text('قيد المعالجة والمتابعة')),
-                    DropdownMenuItem(value: 'closed', child: Text('تم الحل وإغلاق الشكوى')),
+                  items: [
+                    DropdownMenuItem(value: 'new', child: Text(AppLocale.tr('جديدة', 'New'))),
+                    DropdownMenuItem(value: 'in_progress', child: Text(AppLocale.tr('قيد المعالجة والمتابعة', 'In progress'))),
+                    DropdownMenuItem(value: 'closed', child: Text(AppLocale.tr('تم الحل وإغلاق الشكوى', 'Resolved and closed'))),
                   ],
                   onChanged: (v) {
                     if (v != null) setDialogState(() => selectedStatus = v);
@@ -13763,14 +13810,14 @@ class _ComplaintsTabState extends State<ComplaintsTab> {
                   controller: replyCtrl,
                   maxLines: 3,
                   decoration: InputDecoration(
-                    labelText: 'الرد الإداري والإجراء المتخذ',
+                    labelText: AppLocale.tr('الرد الإداري والإجراء المتخذ', 'Management reply and action taken'),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
               ],
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF059669),
@@ -13789,13 +13836,13 @@ class _ComplaintsTabState extends State<ComplaintsTab> {
                     );
                     final data = jsonDecode(res.body);
                     if (res.statusCode == 200 && data['status'] == 'success') {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(data['message'] ?? 'تم تحديث الشكوى بنجاح')));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(data['message'] ?? AppLocale.tr('تم تحديث الشكوى بنجاح', 'Complaint updated successfully'))));
                       _fetchComplaints();
                     }
                   } catch (_) {}
                   if (mounted) setState(() => _isLoading = false);
                 },
-                child: const Text('حفظ الرد'),
+                child: Text(AppLocale.tr('حفظ الرد', 'Save reply')),
               ),
             ],
           ),
@@ -13816,12 +13863,12 @@ class _ComplaintsTabState extends State<ComplaintsTab> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('📢 إدارة الشكاوى والمقترحات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text(AppLocale.tr('📢 إدارة الشكاوى والمقترحات', '📢 Complaints and suggestions'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   SizedBox(height: 4),
-                  Text('متابعة طلبات وملاحظات النزلاء وتسجيل الإجراءات الإدارية لمعالجتها.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                  Text(AppLocale.tr('متابعة طلبات وملاحظات النزلاء وتسجيل الإجراءات الإدارية لمعالجتها.', 'Follow up on guest requests and record the actions taken.'), style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                 ],
               ),
               if (!isOwner)
@@ -13834,7 +13881,7 @@ class _ComplaintsTabState extends State<ComplaintsTab> {
                   ),
                   onPressed: _openCreateComplaintDialog,
                   icon: const Icon(Icons.add_comment, size: 18),
-                  label: const Text('تسجيل شكوى / مقترح جديد', style: TextStyle(fontWeight: FontWeight.bold)),
+                  label: Text(AppLocale.tr('تسجيل شكوى / مقترح جديد', 'New complaint / suggestion'), style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
             ],
           ),
@@ -13850,7 +13897,7 @@ class _ComplaintsTabState extends State<ComplaintsTab> {
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : _complaints.isEmpty
-                      ? const Center(child: Text('لا توجد شكاوى أو مقترحات مسجلة.'))
+                      ? Center(child: Text(AppLocale.tr('لا توجد شكاوى أو مقترحات مسجلة.', 'No complaints or suggestions.')))
                       : Scrollbar(
                           controller: _scrollController,
                           thumbVisibility: true,
@@ -13861,20 +13908,20 @@ class _ComplaintsTabState extends State<ComplaintsTab> {
                             child: SingleChildScrollView(
                               scrollDirection: Axis.horizontal,
                               child: DataTable(
-                                columns: const [
-                                  DataColumn(label: Text('# الرقم', style: TextStyle(fontWeight: FontWeight.bold))),
-                                  DataColumn(label: Text('العنوان', style: TextStyle(fontWeight: FontWeight.bold))),
-                                  DataColumn(label: Text('النزيل / الغرفة', style: TextStyle(fontWeight: FontWeight.bold))),
-                                  DataColumn(label: Text('الحالة', style: TextStyle(fontWeight: FontWeight.bold))),
-                                  DataColumn(label: Text('الرد الإداري', style: TextStyle(fontWeight: FontWeight.bold))),
-                                  DataColumn(label: Text('الإجراء', style: TextStyle(fontWeight: FontWeight.bold))),
+                                columns: [
+                                  DataColumn(label: Text(AppLocale.tr('# الرقم', '# No.'), style: TextStyle(fontWeight: FontWeight.bold))),
+                                  DataColumn(label: Text(AppLocale.tr('العنوان', 'Title'), style: TextStyle(fontWeight: FontWeight.bold))),
+                                  DataColumn(label: Text(AppLocale.tr('النزيل / الغرفة', 'Guest / Room'), style: TextStyle(fontWeight: FontWeight.bold))),
+                                  DataColumn(label: Text(AppLocale.tr('الحالة', 'Status'), style: TextStyle(fontWeight: FontWeight.bold))),
+                                  DataColumn(label: Text(AppLocale.tr('الرد الإداري', 'Management reply'), style: TextStyle(fontWeight: FontWeight.bold))),
+                                  DataColumn(label: Text(AppLocale.tr('الإجراء', 'Action'), style: TextStyle(fontWeight: FontWeight.bold))),
                                 ],
                                 rows: _complaints.map((c) {
                                   final status = c['status'] ?? 'new';
                                   final statusColor = status == 'closed'
                                       ? const Color(0xFF059669)
                                       : (status == 'in_progress' ? const Color(0xFF2563EB) : const Color(0xFFD97706));
-                                  final statusLabel = status == 'closed' ? 'مغلقة ومحلولة' : (status == 'in_progress' ? 'قيد المعالجة' : 'جديدة');
+                                  final statusLabel = status == 'closed' ? AppLocale.tr('مغلقة ومحلولة', 'Closed and resolved') : (status == 'in_progress' ? AppLocale.tr('قيد المعالجة', 'In progress') : AppLocale.tr('جديدة', 'New'));
 
                                   return DataRow(cells: [
                                     DataCell(Text('#${c['id']}')),
@@ -13886,7 +13933,7 @@ class _ComplaintsTabState extends State<ComplaintsTab> {
                                         Text(c['message'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
                                       ],
                                     )),
-                                    DataCell(Text(c['guest']?['name'] ?? (c['room'] != null ? 'غرفة ${c['room']['room_number']}' : '—'))),
+                                    DataCell(Text(c['guest']?['name'] ?? (c['room'] != null ? AppLocale.tr('غرفة ${c['room']['room_number']}', 'Room ${c['room']['room_number']}') : '—'))),
                                     DataCell(
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -13908,9 +13955,9 @@ class _ComplaintsTabState extends State<ComplaintsTab> {
                                                 minimumSize: const Size(60, 30),
                                               ),
                                               onPressed: () => _openReplyDialog(c),
-                                              child: const Text('معالجة / رد', style: TextStyle(fontSize: 11)),
+                                              child: Text(AppLocale.tr('معالجة / رد', 'Handle / reply'), style: TextStyle(fontSize: 11)),
                                             )
-                                          : const Text('معاينة فقط', style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                                          : Text(AppLocale.tr('معاينة فقط', 'View only'), style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
                                     ),
                                   ]);
                                 }).toList(),
@@ -14041,16 +14088,16 @@ class _ReportsTabState extends State<ReportsTab> {
               children: [
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
+                  children: [
                     Row(
                       children: [
                         Text('🏦', style: TextStyle(fontSize: 22)),
                         SizedBox(width: 8),
-                        Text('كشف الحساب والتقارير المالية (Account Statement)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                        Text(AppLocale.tr('كشف الحساب والتقارير المالية (Account Statement)', 'Account statement and financial reports'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
                       ],
                     ),
                     SizedBox(height: 4),
-                    Text('كشف حساب بنكي تفصيلي للحركات، الصادر، الوارد، الأرصدة الافتتاحية والختامية، وتصدير PDF', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                    Text(AppLocale.tr('كشف حساب بنكي تفصيلي للحركات، الصادر، الوارد، الأرصدة الافتتاحية والختامية، وتصدير PDF', 'Detailed statement of movements, incoming, outgoing, opening and closing balances, with PDF export'), style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                   ],
                 ),
                 Row(
@@ -14063,7 +14110,7 @@ class _ReportsTabState extends State<ReportsTab> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                       icon: const Icon(Icons.print, size: 18),
-                      label: const Text('🖨️ طباعة الكشف المالي', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                      label: Text(AppLocale.tr('🖨️ طباعة الكشف المالي', '🖨️ Print statement'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                       onPressed: _openPrintPreviewDialog,
                     ),
                     const SizedBox(width: 8),
@@ -14075,14 +14122,14 @@ class _ReportsTabState extends State<ReportsTab> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                       icon: const Icon(Icons.download, size: 18),
-                      label: const Text('📥 تحميل PDF', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                      label: Text(AppLocale.tr('📥 تحميل PDF', '📥 Download PDF'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                       onPressed: _openPrintPreviewDialog,
                     ),
                     const SizedBox(width: 8),
                     IconButton(
                       onPressed: _fetchReport,
                       icon: const Icon(Icons.refresh, color: Color(0xFF64748B)),
-                      tooltip: 'تحديث الكشف',
+                      tooltip: AppLocale.tr('تحديث الكشف', 'Refresh statement'),
                     ),
                   ],
                 ),
@@ -14104,7 +14151,7 @@ class _ReportsTabState extends State<ReportsTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('⚙️ خيارات وتخصيص الفترة والعملة:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1E293B))),
+                  Text(AppLocale.tr('⚙️ خيارات وتخصيص الفترة والعملة:', '⚙️ Period and currency options:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1E293B))),
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 12,
@@ -14117,16 +14164,16 @@ class _ReportsTabState extends State<ReportsTab> {
                         child: DropdownButtonFormField<String>(
                           value: _period,
                           decoration: InputDecoration(
-                            labelText: 'نوع الفترة الزمنية',
+                            labelText: AppLocale.tr('نوع الفترة الزمنية', 'Period type'),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                           ),
-                          items: const [
-                            DropdownMenuItem(value: 'daily', child: Text('📅 تقرير يومي')),
-                            DropdownMenuItem(value: 'weekly', child: Text('🗓️ تقرير أسبوعي')),
-                            DropdownMenuItem(value: 'monthly', child: Text('📊 تقرير شهري')),
-                            DropdownMenuItem(value: 'yearly', child: Text('📈 تقرير سنوي')),
-                            DropdownMenuItem(value: 'custom', child: Text('⚙️ مخصص (من - إلى)')),
+                          items: [
+                            DropdownMenuItem(value: 'daily', child: Text(AppLocale.tr('📅 تقرير يومي', '📅 Daily report'))),
+                            DropdownMenuItem(value: 'weekly', child: Text(AppLocale.tr('🗓️ تقرير أسبوعي', '🗓️ Weekly report'))),
+                            DropdownMenuItem(value: 'monthly', child: Text(AppLocale.tr('📊 تقرير شهري', '📊 Monthly report'))),
+                            DropdownMenuItem(value: 'yearly', child: Text(AppLocale.tr('📈 تقرير سنوي', '📈 Yearly report'))),
+                            DropdownMenuItem(value: 'custom', child: Text(AppLocale.tr('⚙️ مخصص (من - إلى)', '⚙️ Custom (from - to)'))),
                           ],
                           onChanged: (val) {
                             if (val != null) {
@@ -14157,7 +14204,7 @@ class _ReportsTabState extends State<ReportsTab> {
                             }
                           },
                           icon: const Icon(Icons.calendar_today, size: 16),
-                          label: Text('اليوم: ${_date.year}-${_date.month.toString().padLeft(2, '0')}-${_date.day.toString().padLeft(2, '0')}'),
+                          label: Text(AppLocale.tr('اليوم: ${_date.year}-${_date.month.toString().padLeft(2, '0')}-${_date.day.toString().padLeft(2, '0')}', 'Day: ${_date.year}-${_date.month.toString().padLeft(2, '0')}-${_date.day.toString().padLeft(2, '0')}')),
                         ),
                       ] else if (_period == 'weekly') ...[
                         OutlinedButton.icon(
@@ -14178,7 +14225,7 @@ class _ReportsTabState extends State<ReportsTab> {
                             }
                           },
                           icon: const Icon(Icons.date_range, size: 16),
-                          label: Text('تاريخ الأسبوع: ${_weekDate.year}-${_weekDate.month.toString().padLeft(2, '0')}-${_weekDate.day.toString().padLeft(2, '0')}'),
+                          label: Text(AppLocale.tr('تاريخ الأسبوع: ${_weekDate.year}-${_weekDate.month.toString().padLeft(2, '0')}-${_weekDate.day.toString().padLeft(2, '0')}', 'Week of: ${_weekDate.year}-${_weekDate.month.toString().padLeft(2, '0')}-${_weekDate.day.toString().padLeft(2, '0')}')),
                         ),
                       ] else if (_period == 'monthly') ...[
                         SizedBox(
@@ -14186,12 +14233,12 @@ class _ReportsTabState extends State<ReportsTab> {
                           child: DropdownButtonFormField<int>(
                             value: _month,
                             decoration: InputDecoration(
-                              labelText: 'الشهر',
+                              labelText: AppLocale.tr('الشهر', 'Month'),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                             ),
                             items: List.generate(12, (i) => i + 1).map((m) {
-                              return DropdownMenuItem(value: m, child: Text('شهر $m'));
+                              return DropdownMenuItem(value: m, child: Text(AppLocale.tr('شهر $m', 'Month $m')));
                             }).toList(),
                             onChanged: (val) {
                               if (val != null) {
@@ -14206,7 +14253,7 @@ class _ReportsTabState extends State<ReportsTab> {
                           child: DropdownButtonFormField<int>(
                             value: _year,
                             decoration: InputDecoration(
-                              labelText: 'السنة',
+                              labelText: AppLocale.tr('السنة', 'Year'),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                             ),
@@ -14227,7 +14274,7 @@ class _ReportsTabState extends State<ReportsTab> {
                           child: DropdownButtonFormField<int>(
                             value: _year,
                             decoration: InputDecoration(
-                              labelText: 'تحديد السنة',
+                              labelText: AppLocale.tr('تحديد السنة', 'Select year'),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                             ),
@@ -14261,7 +14308,7 @@ class _ReportsTabState extends State<ReportsTab> {
                             }
                           },
                           icon: const Icon(Icons.calendar_today, size: 14),
-                          label: Text('من: ${_fromDate.year}-${_fromDate.month.toString().padLeft(2, '0')}-${_fromDate.day.toString().padLeft(2, '0')}'),
+                          label: Text(AppLocale.tr('من: ${_fromDate.year}-${_fromDate.month.toString().padLeft(2, '0')}-${_fromDate.day.toString().padLeft(2, '0')}', 'From: ${_fromDate.year}-${_fromDate.month.toString().padLeft(2, '0')}-${_fromDate.day.toString().padLeft(2, '0')}')),
                         ),
                         OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
@@ -14281,7 +14328,7 @@ class _ReportsTabState extends State<ReportsTab> {
                             }
                           },
                           icon: const Icon(Icons.event, size: 14),
-                          label: Text('إلى: ${_toDate.year}-${_toDate.month.toString().padLeft(2, '0')}-${_toDate.day.toString().padLeft(2, '0')}'),
+                          label: Text(AppLocale.tr('إلى: ${_toDate.year}-${_toDate.month.toString().padLeft(2, '0')}-${_toDate.day.toString().padLeft(2, '0')}', 'To: ${_toDate.year}-${_toDate.month.toString().padLeft(2, '0')}-${_toDate.day.toString().padLeft(2, '0')}')),
                         ),
                       ],
 
@@ -14291,14 +14338,14 @@ class _ReportsTabState extends State<ReportsTab> {
                         child: DropdownButtonFormField<String>(
                           value: _currency,
                           decoration: InputDecoration(
-                            labelText: 'العملة المحددة',
+                            labelText: AppLocale.tr('العملة المحددة', 'Currency'),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                           ),
-                          items: const [
-                            DropdownMenuItem(value: 'all', child: Text('الكل (SYP + USD)')),
-                            DropdownMenuItem(value: 'SYP', child: Text('الليرة السورية (ل.س)')),
-                            DropdownMenuItem(value: 'USD', child: Text('الدولار الأمريكي (\$)')),
+                          items: [
+                            DropdownMenuItem(value: 'all', child: Text(AppLocale.tr('الكل (SYP + USD)', 'All (SYP + USD)'))),
+                            DropdownMenuItem(value: 'SYP', child: Text(AppLocale.tr('الليرة السورية (ل.س)', 'Syrian pound (SYP)'))),
+                            DropdownMenuItem(value: 'USD', child: Text(AppLocale.tr('الدولار الأمريكي (\$)', 'US dollar (\$)'))),
                           ],
                           onChanged: (val) {
                             if (val != null) {
@@ -14315,14 +14362,14 @@ class _ReportsTabState extends State<ReportsTab> {
                         child: DropdownButtonFormField<String>(
                           value: _type,
                           decoration: InputDecoration(
-                            labelText: 'نوع الحركة',
+                            labelText: AppLocale.tr('نوع الحركة', 'Entry type'),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                           ),
-                          items: const [
-                            DropdownMenuItem(value: 'all', child: Text('كل الحركات')),
-                            DropdownMenuItem(value: 'income', child: Text('الوارد فقط (إيراد)')),
-                            DropdownMenuItem(value: 'expense', child: Text('الصادر فقط (مصروف)')),
+                          items: [
+                            DropdownMenuItem(value: 'all', child: Text(AppLocale.tr('كل الحركات', 'All movements'))),
+                            DropdownMenuItem(value: 'income', child: Text(AppLocale.tr('الوارد فقط (إيراد)', 'Incoming only (income)'))),
+                            DropdownMenuItem(value: 'expense', child: Text(AppLocale.tr('الصادر فقط (مصروف)', 'Outgoing only (expense)'))),
                           ],
                           onChanged: (val) {
                             if (val != null) {
@@ -14341,7 +14388,7 @@ class _ReportsTabState extends State<ReportsTab> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                         onPressed: _fetchReport,
-                        child: const Text('تحديث الكشف', style: TextStyle(fontWeight: FontWeight.bold)),
+                        child: Text(AppLocale.tr('تحديث الكشف', 'Refresh statement'), style: TextStyle(fontWeight: FontWeight.bold)),
                       ),
                     ],
                   ),
@@ -14386,8 +14433,8 @@ class _ReportsTabState extends State<ReportsTab> {
                               children: [
                                 Text(hotelName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
                                 const SizedBox(height: 2),
-                                const Text('قسم الإدارة المالية والمحاسبية · FINANCIAL DEPARTMENT', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
-                                Text('${_reportData['hotel_address'] ?? 'الجمهورية العربية السورية'} · هاتف: ${_reportData['hotel_phone'] ?? '—'}', style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
+                                Text(AppLocale.tr('قسم الإدارة المالية والمحاسبية · FINANCIAL DEPARTMENT', 'FINANCIAL DEPARTMENT'), style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
+                                Text(AppLocale.tr('${_reportData['hotel_address'] ?? 'الجمهورية العربية السورية'} · هاتف: ${_reportData['hotel_phone'] ?? '—'}', '${_reportData['hotel_address'] ?? 'Syrian Arab Republic'} · Phone: ${_reportData['hotel_phone'] ?? '—'}'), style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
                               ],
                             ),
                           ],
@@ -14415,10 +14462,10 @@ class _ReportsTabState extends State<ReportsTab> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('نوع التقرير: $periodLabel', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF0F172A))),
-                          Text('الفترة: $from ⬅️ $to', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF475569))),
-                          Text('العملة: ${_currency == 'all' ? 'جميع العملات (SYP + USD)' : _currency}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF1D4ED8))),
-                          Text('عدد العمليات: ${rows.length}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF475569))),
+                          Text(AppLocale.tr('نوع التقرير: $periodLabel', 'Report type: $periodLabel'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF0F172A))),
+                          Text(AppLocale.tr('الفترة: $from ⬅️ $to', 'Period: $from ➡️ $to'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF475569))),
+                          Text(AppLocale.tr('العملة: ${_currency == 'all' ? 'جميع العملات (SYP + USD)' : _currency}', 'Currency: ${_currency == 'all' ? 'All currencies (SYP + USD)' : _currency}'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF1D4ED8))),
+                          Text(AppLocale.tr('عدد العمليات: ${rows.length}', 'Number of transactions: ${rows.length}'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF475569))),
                         ],
                       ),
                     ),
@@ -14429,13 +14476,13 @@ class _ReportsTabState extends State<ReportsTab> {
                       builder: (ctx, constraints) {
                         return Row(
                           children: [
-                            _buildStatementKpiCard('الرصيد الافتتاحي (السابق)', _reportData, 'opening', const Color(0xFF475569), const Color(0xFFF8FAFC)),
+                            _buildStatementKpiCard(AppLocale.tr('الرصيد الافتتاحي (السابق)', 'Opening balance'), _reportData, 'opening', const Color(0xFF475569), const Color(0xFFF8FAFC)),
                             const SizedBox(width: 12),
-                            _buildStatementKpiCard('إجمالي الوارد (دائن / إيرادات)', _reportData, 'income', const Color(0xFF059669), const Color(0xFFDCFCE7)),
+                            _buildStatementKpiCard(AppLocale.tr('إجمالي الوارد (دائن / إيرادات)', 'Total incoming (credit / income)'), _reportData, 'income', const Color(0xFF059669), const Color(0xFFDCFCE7)),
                             const SizedBox(width: 12),
-                            _buildStatementKpiCard('إجمالي الصادر (مدين / مصروفات)', _reportData, 'expense', const Color(0xFFDC2626), const Color(0xFFFEE2E2)),
+                            _buildStatementKpiCard(AppLocale.tr('إجمالي الصادر (مدين / مصروفات)', 'Total outgoing (debit / expenses)'), _reportData, 'expense', const Color(0xFFDC2626), const Color(0xFFFEE2E2)),
                             const SizedBox(width: 12),
-                            _buildStatementKpiCard('الرصيد الختامي الحالي', _reportData, 'closing', const Color(0xFF1D4ED8), const Color(0xFFDBEAFE)),
+                            _buildStatementKpiCard(AppLocale.tr('الرصيد الختامي الحالي', 'Closing balance'), _reportData, 'closing', const Color(0xFF1D4ED8), const Color(0xFFDBEAFE)),
                           ],
                         );
                       },
@@ -14443,7 +14490,7 @@ class _ReportsTabState extends State<ReportsTab> {
                     const SizedBox(height: 24),
 
                     // Ledger Table
-                    const Text('📑 حركات كشف الحساب التفصيلي (Transactions Ledger):', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A))),
+                    Text(AppLocale.tr('📑 حركات كشف الحساب التفصيلي (Transactions Ledger):', '📑 Transactions ledger:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A))),
                     const SizedBox(height: 10),
 
                     Container(
@@ -14457,15 +14504,15 @@ class _ReportsTabState extends State<ReportsTab> {
                           constraints: const BoxConstraints(minWidth: 800),
                           child: DataTable(
                             headingRowColor: WidgetStateProperty.all(const Color(0xFFF1F5F9)),
-                            columns: const [
+                            columns: [
                               DataColumn(label: Text('#', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('التاريخ', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('المرجع / الفاتورة', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('البيان وتفاصيل الحركة', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('العملة', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('الوارد (+) دائن', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('الصادر (-) مدين', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('الرصيد التراكمي', style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text(AppLocale.tr('التاريخ', 'Date'), style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text(AppLocale.tr('المرجع / الفاتورة', 'Reference / invoice'), style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text(AppLocale.tr('البيان وتفاصيل الحركة', 'Description'), style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text(AppLocale.tr('العملة', 'Currency'), style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text(AppLocale.tr('الوارد (+) دائن', 'In (+) credit'), style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text(AppLocale.tr('الصادر (-) مدين', 'Out (-) debit'), style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text(AppLocale.tr('الرصيد التراكمي', 'Running balance'), style: TextStyle(fontWeight: FontWeight.bold))),
                             ],
                             rows: rows.asMap().entries.map((entry) {
                               final i = entry.key + 1;
@@ -14544,7 +14591,7 @@ class _ReportsTabState extends State<ReportsTab> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(sypVal, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: color)),
-                  const Text('ل.س', style: TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                  Text(AppLocale.tr('ل.س', 'SYP'), style: TextStyle(fontSize: 10, color: Color(0xFF64748B))),
                 ],
               ),
             if (_currency == 'all' || _currency == 'USD')
@@ -14590,7 +14637,7 @@ class _AccountingStatementPrintDialogState extends State<AccountingStatementPrin
       if (mounted) {
         AppState.showGlobalErrorDialog(
           title: 'تنبيه أثناء طباعة كشف الحساب',
-          message: 'تعذر تشغيل أمر الطباعة: $e',
+          message: AppLocale.tr('تعذر تشغيل أمر الطباعة: $e', 'Could not run the print command: $e'),
         );
       }
     }
@@ -14600,11 +14647,11 @@ class _AccountingStatementPrintDialogState extends State<AccountingStatementPrin
     try {
       setState(() => _isSaving = true);
       final report = AppState.safeMap(widget.report);
-      final defaultFileName = 'كشف_حساب_${report['from'] ?? ''}_${report['to'] ?? ''}.pdf'.replaceAll(' ', '_');
+      final defaultFileName = AppLocale.tr('كشف_حساب_${report['from'] ?? ''}_${report['to'] ?? ''}.pdf', 'statement_${report['from'] ?? ''}_${report['to'] ?? ''}.pdf').replaceAll(' ', '_');
 
       final chosenPath = await NativePrintAndSaveService.showSaveFileDialog(
         defaultFileName: defaultFileName,
-        filter: 'ملفات PDF (*.pdf)|*.pdf|ملفات HTML (*.html)|*.html|جميع الملفات (*.*)|*.*',
+        filter: AppLocale.tr('ملفات PDF (*.pdf)|*.pdf|ملفات HTML (*.html)|*.html|جميع الملفات (*.*)|*.*', 'PDF files (*.pdf)|*.pdf|HTML files (*.html)|*.html|All files (*.*)|*.*'),
       );
 
       if (chosenPath != null && chosenPath.isNotEmpty) {
@@ -14614,12 +14661,12 @@ class _AccountingStatementPrintDialogState extends State<AccountingStatementPrin
           if (success) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('✓ تم حفظ كشف الحساب بنجاح في:\n$chosenPath'),
+                content: Text(AppLocale.tr('✓ تم حفظ كشف الحساب بنجاح في:\n$chosenPath', '✓ Statement saved to:\n$chosenPath')),
                 backgroundColor: const Color(0xFF059669),
                 duration: const Duration(seconds: 6),
                 persist: false,
                 action: SnackBarAction(
-                  label: '📂 فتح الملف',
+                  label: AppLocale.tr('📂 فتح الملف', '📂 Open file'),
                   textColor: Colors.white,
                   onPressed: () => NativePrintAndSaveService.openFile(chosenPath),
                 ),
@@ -14627,7 +14674,7 @@ class _AccountingStatementPrintDialogState extends State<AccountingStatementPrin
             );
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('تعذر حفظ كشف الحساب، يرجى التحقق من أذونات المجلد.'), backgroundColor: Color(0xFFDC2626)),
+              SnackBar(content: Text(AppLocale.tr('تعذر حفظ كشف الحساب، يرجى التحقق من أذونات المجلد.', 'Could not save the statement, check the folder permissions.')), backgroundColor: Color(0xFFDC2626)),
             );
           }
         }
@@ -14636,7 +14683,7 @@ class _AccountingStatementPrintDialogState extends State<AccountingStatementPrin
       if (mounted) {
         AppState.showGlobalErrorDialog(
           title: 'تنبيه أثناء حفظ كشف الحساب',
-          message: 'تعذر حفظ كشف الحساب: $e',
+          message: AppLocale.tr('تعذر حفظ كشف الحساب: $e', 'Could not save the statement: $e'),
         );
       }
     } finally {
@@ -14646,7 +14693,7 @@ class _AccountingStatementPrintDialogState extends State<AccountingStatementPrin
 
   void _openPrinterOptions() {
     final report = widget.report;
-    final defaultFileName = 'كشف_حساب_${report['from'] ?? ''}_${report['to'] ?? ''}.pdf'.replaceAll(' ', '_');
+    final defaultFileName = AppLocale.tr('كشف_حساب_${report['from'] ?? ''}_${report['to'] ?? ''}.pdf', 'statement_${report['from'] ?? ''}_${report['to'] ?? ''}.pdf').replaceAll(' ', '_');
     final html = NativePrintAndSaveService.buildStatementHtml(report);
     showDialog(
       context: context,
@@ -14695,10 +14742,10 @@ class _AccountingStatementPrintDialogState extends State<AccountingStatementPrin
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Row(
-                      children: const [
+                      children: [
                         Icon(Icons.print_outlined, color: Color(0xFF1D4ED8)),
                         SizedBox(width: 8),
-                        Text('معاينة طباعة الكشف المالي الرسمي (Print & PDF)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF0F172A))),
+                        Text(AppLocale.tr('معاينة طباعة الكشف المالي الرسمي (Print & PDF)', 'Official statement print preview (Print & PDF)'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF0F172A))),
                       ],
                     ),
                     Row(
@@ -14712,7 +14759,7 @@ class _AccountingStatementPrintDialogState extends State<AccountingStatementPrin
                           ),
                           onPressed: _openPrinterOptions,
                           icon: const Icon(Icons.settings, size: 16),
-                          label: const Text('⚙️ خيارات الطابعة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                          label: Text(AppLocale.tr('⚙️ خيارات الطابعة', '⚙️ Printer options'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
                         ),
                         const SizedBox(width: 8),
                         OutlinedButton.icon(
@@ -14726,7 +14773,7 @@ class _AccountingStatementPrintDialogState extends State<AccountingStatementPrin
                           icon: _isSaving
                               ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
                               : const Icon(Icons.save_alt, size: 16),
-                          label: const Text('💾 حفظ PDF (اختيار المكان)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                          label: Text(AppLocale.tr('💾 حفظ PDF (اختيار المكان)', '💾 Save PDF (choose location)'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
                         ),
                         const SizedBox(width: 8),
                         ElevatedButton.icon(
@@ -14738,7 +14785,7 @@ class _AccountingStatementPrintDialogState extends State<AccountingStatementPrin
                           ),
                           onPressed: _handlePrint,
                           icon: const Icon(Icons.print, size: 16),
-                          label: const Text('🖨️ طباعة الآن (نافذة الطابعات)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                          label: Text(AppLocale.tr('🖨️ طباعة الآن (نافذة الطابعات)', '🖨️ Print now (printer window)'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
                         ),
                         const SizedBox(width: 10),
                         IconButton(
@@ -14790,7 +14837,7 @@ class _AccountingStatementPrintDialogState extends State<AccountingStatementPrin
                                     children: [
                                       Text(hotelName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
                                       const SizedBox(height: 2),
-                                      const Text('قسم الإدارة المالية والمحاسبية · FINANCIAL DEPARTMENT', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
+                                      Text(AppLocale.tr('قسم الإدارة المالية والمحاسبية · FINANCIAL DEPARTMENT', 'FINANCIAL DEPARTMENT'), style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
                                       Text('${report['hotel_address'] ?? 'الجمهورية العربية السورية'} · هاتف: ${report['hotel_phone'] ?? '—'}', style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
                                     ],
                                   ),
@@ -14820,10 +14867,10 @@ class _AccountingStatementPrintDialogState extends State<AccountingStatementPrin
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text('نوع التقرير: $periodLabel', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF0F172A))),
+                                Text(AppLocale.tr('نوع التقرير: $periodLabel', 'Report type: $periodLabel'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF0F172A))),
                                 Text('الفترة الزمنية: $from ⬅️ $to', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF475569))),
                                 Text('العملة: ${currency == 'all' ? 'جميع العملات (SYP + USD)' : currency}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF1D4ED8))),
-                                Text('عدد العمليات: ${rows.length}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF475569))),
+                                Text(AppLocale.tr('عدد العمليات: ${rows.length}', 'Number of transactions: ${rows.length}'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF475569))),
                               ],
                             ),
                           ),
@@ -14832,13 +14879,13 @@ class _AccountingStatementPrintDialogState extends State<AccountingStatementPrin
                           // 4 Financial Summary KPI Cards
                           Row(
                             children: [
-                              _buildPrintKpi('الرصيد الافتتاحي (السابق)', report, 'opening', const Color(0xFF475569), const Color(0xFFF1F5F9)),
+                              _buildPrintKpi(AppLocale.tr('الرصيد الافتتاحي (السابق)', 'Opening balance'), report, 'opening', const Color(0xFF475569), const Color(0xFFF1F5F9)),
                               const SizedBox(width: 8),
-                              _buildPrintKpi('إجمالي الوارد (دائن / إيرادات)', report, 'income', const Color(0xFF059669), const Color(0xFFDCFCE7)),
+                              _buildPrintKpi(AppLocale.tr('إجمالي الوارد (دائن / إيرادات)', 'Total incoming (credit / income)'), report, 'income', const Color(0xFF059669), const Color(0xFFDCFCE7)),
                               const SizedBox(width: 8),
-                              _buildPrintKpi('إجمالي الصادر (مدين / مصروفات)', report, 'expense', const Color(0xFFDC2626), const Color(0xFFFEE2E2)),
+                              _buildPrintKpi(AppLocale.tr('إجمالي الصادر (مدين / مصروفات)', 'Total outgoing (debit / expenses)'), report, 'expense', const Color(0xFFDC2626), const Color(0xFFFEE2E2)),
                               const SizedBox(width: 8),
-                              _buildPrintKpi('الرصيد الختامي الحالي', report, 'closing', const Color(0xFF1D4ED8), const Color(0xFFDBEAFE)),
+                              _buildPrintKpi(AppLocale.tr('الرصيد الختامي الحالي', 'Closing balance'), report, 'closing', const Color(0xFF1D4ED8), const Color(0xFFDBEAFE)),
                             ],
                           ),
                           const SizedBox(height: 20),
@@ -14865,10 +14912,10 @@ class _AccountingStatementPrintDialogState extends State<AccountingStatementPrin
                                 decoration: const BoxDecoration(color: Color(0xFFF1F5F9)),
                                 children: [
                                   _tableHeader('#'),
-                                  _tableHeader('التاريخ'),
-                                  _tableHeader('المرجع / الفاتورة'),
+                                  _tableHeader(AppLocale.tr('التاريخ', 'Date')),
+                                  _tableHeader(AppLocale.tr('المرجع / الفاتورة', 'Reference / invoice')),
                                   _tableHeader('البيان وتفاصيل العملية'),
-                                  _tableHeader('العملة'),
+                                  _tableHeader(AppLocale.tr('العملة', 'Currency')),
                                   _tableHeader('الوارد (+)'),
                                   _tableHeader('الصادر (-)'),
                                   _tableHeader('الرصيد'),
@@ -14980,7 +15027,7 @@ class _AccountingStatementPrintDialogState extends State<AccountingStatementPrin
             Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color)),
             const SizedBox(height: 4),
             if (currency == 'all' || currency == 'SYP')
-              Text('$sypVal ل.س', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: color)),
+              Text(AppLocale.tr('$sypVal ل.س', '$sypVal SYP'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: color)),
             if (currency == 'all' || currency == 'USD')
               Text('\$$usdVal USD', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: color)),
           ],
@@ -15113,7 +15160,7 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
       _invoiceFormat == 'thermal_80mm' ? 'thermal' : 'a4',
     );
     final chosenPath = await NativePrintAndSaveService.showSaveFileDialog(
-      defaultFileName: 'فاتورة_تجريبية_${_invoiceFormat == 'thermal_80mm' ? 'حراري' : 'A4'}.pdf',
+      defaultFileName: AppLocale.tr('فاتورة_تجريبية_${_invoiceFormat == 'thermal_80mm' ? 'حراري' : 'A4'}.pdf', 'sample_invoice_${_invoiceFormat == 'thermal_80mm' ? 'thermal' : 'A4'}.pdf'),
     );
     if (chosenPath != null && chosenPath.isNotEmpty) {
       final success = await NativePrintAndSaveService.saveDocument(html, chosenPath);
@@ -15121,12 +15168,12 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
         if (success) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('✓ تم حفظ الفاتورة التجريبية بنجاح في:\n$chosenPath'),
+              content: Text(AppLocale.tr('✓ تم حفظ الفاتورة التجريبية بنجاح في:\n$chosenPath', '✓ Sample invoice saved to:\n$chosenPath')),
               backgroundColor: const Color(0xFF059669),
               duration: const Duration(seconds: 6),
               persist: false,
               action: SnackBarAction(
-                label: '📂 فتح الملف',
+                label: AppLocale.tr('📂 فتح الملف', '📂 Open file'),
                 textColor: Colors.white,
                 onPressed: () => NativePrintAndSaveService.openFile(chosenPath),
               ),
@@ -15134,7 +15181,7 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تعذر حفظ الملف.'), backgroundColor: Color(0xFFDC2626)),
+            SnackBar(content: Text(AppLocale.tr('تعذر حفظ الملف.', 'Could not save the file.')), backgroundColor: Color(0xFFDC2626)),
           );
         }
       }
@@ -15152,8 +15199,8 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
         final body = jsonDecode(res.body);
         final data = body['data'] ?? {};
         setState(() {
-          _invoicePrinterCtrl.text = data['invoice_printer'] ?? 'طابعة الفواتير الافتراضية';
-          _reportPrinterCtrl.text = data['report_printer'] ?? 'طابعة التقارير الافتراضية';
+          _invoicePrinterCtrl.text = data['invoice_printer'] ?? AppLocale.tr('طابعة الفواتير الافتراضية', 'Default invoice printer');
+          _reportPrinterCtrl.text = data['report_printer'] ?? AppLocale.tr('طابعة التقارير الافتراضية', 'Default report printer');
           _invoiceFormat = data['invoice_format'] ?? 'thermal_80mm';
           _scannerSource = data['scanner_source'] ?? 'scanner_hardware';
           _autoPrint = data['auto_print'] == true;
@@ -15180,7 +15227,7 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
 
       final data = jsonDecode(res.body);
       if (res.statusCode == 200 && data['status'] == 'success') {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(data['message'] ?? 'تم الحفظ بنجاح')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(data['message'] ?? AppLocale.tr('تم الحفظ بنجاح', 'Saved successfully'))));
       }
     } catch (_) {}
     if (mounted) setState(() => _isLoading = false);
@@ -15226,12 +15273,12 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('🖨️ إعدادات الطباعة والسكنر وأجهزة الاستقبال', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text(AppLocale.tr('🖨️ إعدادات الطباعة والسكنر وأجهزة الاستقبال', '🖨️ Printing, scanner and reception device settings'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   SizedBox(height: 4),
-                  Text('تهيئة طابعات الفواتير والتقارير، تخصيص مقاس الورق الحراري وقارئ الباركود/QR.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                  Text(AppLocale.tr('تهيئة طابعات الفواتير والتقارير، تخصيص مقاس الورق الحراري وقارئ الباركود/QR.', 'Set up invoice and report printers, thermal paper size and barcode/QR reader.'), style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                 ],
               ),
               if (!isOwner)
@@ -15244,7 +15291,7 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
                   ),
                   onPressed: _saveSettings,
                   icon: const Icon(Icons.save, size: 18),
-                  label: const Text('حفظ الإعدادات', style: TextStyle(fontWeight: FontWeight.bold)),
+                  label: Text(AppLocale.tr('حفظ الإعدادات', 'Save settings'), style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
             ],
           ),
@@ -15269,13 +15316,13 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('تكوين الطابعات ومقاس الفواتير', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                        Text(AppLocale.tr('تكوين الطابعات ومقاس الفواتير', 'Printers and invoice size'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                         const SizedBox(height: 16),
                         TextField(
                           controller: _invoicePrinterCtrl,
                           enabled: !isOwner,
                           decoration: InputDecoration(
-                            labelText: 'اسم طابعة الفواتير (Thermal Printer)',
+                            labelText: AppLocale.tr('اسم طابعة الفواتير (Thermal Printer)', 'Invoice printer name (Thermal Printer)'),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                             prefixIcon: const Icon(Icons.receipt),
                           ),
@@ -15285,7 +15332,7 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
                           controller: _reportPrinterCtrl,
                           enabled: !isOwner,
                           decoration: InputDecoration(
-                            labelText: 'اسم طابعة التقارير والمستندات (Standard Printer)',
+                            labelText: AppLocale.tr('اسم طابعة التقارير والمستندات (Standard Printer)', 'Report and document printer name (Standard Printer)'),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                             prefixIcon: const Icon(Icons.print),
                           ),
@@ -15307,11 +15354,11 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Row(
-                                    children: const [
+                                    children: [
                                       Icon(Icons.devices, size: 16, color: Color(0xFF1D4ED8)),
                                       SizedBox(width: 6),
                                       Text(
-                                        'الطابعات المتصلة بنظام Windows حالياً:',
+                                        AppLocale.tr('الطابعات المتصلة بنظام Windows حالياً:', 'Printers currently connected to Windows:'),
                                         style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF1E293B)),
                                       ),
                                     ],
@@ -15321,13 +15368,13 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
                                     icon: _isDetectingPrinters
                                         ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2))
                                         : const Icon(Icons.refresh, size: 14),
-                                    label: const Text('كشف وتحديث الطابعات', style: TextStyle(fontSize: 11)),
+                                    label: Text(AppLocale.tr('كشف وتحديث الطابعات', 'Detect and refresh printers'), style: TextStyle(fontSize: 11)),
                                   ),
                                 ],
                               ),
                               const SizedBox(height: 6),
                               if (_connectedPrinters.isEmpty)
-                                const Text('جاري الكشف عن الطابعات المتصلة بالكمبيوتر...', style: TextStyle(fontSize: 11, color: Color(0xFF64748B)))
+                                Text(AppLocale.tr('جاري الكشف عن الطابعات المتصلة بالكمبيوتر...', 'Detecting connected printers...'), style: TextStyle(fontSize: 11, color: Color(0xFF64748B)))
                               else
                                 Wrap(
                                   spacing: 8,
@@ -15354,7 +15401,7 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
                                             child: Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                               decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(4)),
-                                              child: const Text('للفواتير', style: TextStyle(fontSize: 10, color: Color(0xFF1D4ED8), fontWeight: FontWeight.bold)),
+                                              child: Text(AppLocale.tr('للفواتير', 'For invoices'), style: TextStyle(fontSize: 10, color: Color(0xFF1D4ED8), fontWeight: FontWeight.bold)),
                                             ),
                                           ),
                                           const SizedBox(width: 4),
@@ -15365,7 +15412,7 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
                                             child: Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                               decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(4)),
-                                              child: const Text('للتقارير', style: TextStyle(fontSize: 10, color: Color(0xFF0F172A), fontWeight: FontWeight.bold)),
+                                              child: Text(AppLocale.tr('للتقارير', 'For reports'), style: TextStyle(fontSize: 10, color: Color(0xFF0F172A), fontWeight: FontWeight.bold)),
                                             ),
                                           ),
                                         ],
@@ -15377,7 +15424,7 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
                           ),
                         ),
                         const SizedBox(height: 20),
-                        const Text('مقاس ورقة الفاتورة المعتمد:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                        Text(AppLocale.tr('مقاس ورقة الفاتورة المعتمد:', 'Invoice paper size:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                         const SizedBox(height: 8),
                         Row(
                           children: [
@@ -15395,7 +15442,7 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
                                     children: [
                                       Icon(_invoiceFormat == 'thermal_80mm' ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: const Color(0xFF1D4ED8), size: 18),
                                       const SizedBox(width: 8),
-                                      const Text('حراري 80 ملم (Thermal POS)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                      Text(AppLocale.tr('حراري 80 ملم (Thermal POS)', '80 mm thermal (POS)'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                                     ],
                                   ),
                                 ),
@@ -15416,7 +15463,7 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
                                     children: [
                                       Icon(_invoiceFormat == 'a4' ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: const Color(0xFF1D4ED8), size: 18),
                                       const SizedBox(width: 8),
-                                      const Text('ورق عادي A4 قياسي', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                      Text(AppLocale.tr('ورق عادي A4 قياسي', 'Plain A4 paper'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                                     ],
                                   ),
                                 ),
@@ -15425,14 +15472,14 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
                           ],
                         ),
                         const SizedBox(height: 16),
-                        const Text('مصدر وقارئ الباركود / السكنر:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                        Text(AppLocale.tr('مصدر وقارئ الباركود / السكنر:', 'Barcode reader / scanner source:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                         const SizedBox(height: 8),
                         DropdownButtonFormField<String>(
                           initialValue: _scannerSource,
-                          items: const [
-                            DropdownMenuItem(value: 'scanner_hardware', child: Text('قارئ باركود ليزري مادي (USB / Bluetooth Scanner)')),
-                            DropdownMenuItem(value: 'camera', child: Text('كاميرا الكمبيوتر المدمجة (Webcam)')),
-                            DropdownMenuItem(value: 'custom', child: Text('منفذ تسلسلي مخصص (COM Port / Custom)')),
+                          items: [
+                            DropdownMenuItem(value: 'scanner_hardware', child: Text(AppLocale.tr('قارئ باركود ليزري مادي (USB / Bluetooth Scanner)', 'Laser barcode reader (USB / Bluetooth Scanner)'))),
+                            DropdownMenuItem(value: 'camera', child: Text(AppLocale.tr('كاميرا الكمبيوتر المدمجة (Webcam)', 'Built-in computer camera (Webcam)'))),
+                            DropdownMenuItem(value: 'custom', child: Text(AppLocale.tr('منفذ تسلسلي مخصص (COM Port / Custom)', 'Custom serial port (COM Port / Custom)'))),
                           ],
                           onChanged: isOwner ? null : (v) => setState(() => _scannerSource = v!),
                           decoration: InputDecoration(
@@ -15442,15 +15489,15 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
                         ),
                         const SizedBox(height: 16),
                         SwitchListTile(
-                          title: const Text('الطباعة التلقائية فور سداد الفاتورة'),
-                          subtitle: const Text('إرسال أمر الطباعة تلقائياً للطابعة المحددة بمجرد تأكيد الدفع.'),
+                          title: Text(AppLocale.tr('الطباعة التلقائية فور سداد الفاتورة', 'Print automatically when an invoice is paid')),
+                          subtitle: Text(AppLocale.tr('إرسال أمر الطباعة تلقائياً للطابعة المحددة بمجرد تأكيد الدفع.', 'Send the print job to the chosen printer as soon as payment is confirmed.')),
                           value: _autoPrint,
                           onChanged: isOwner ? null : (v) => setState(() => _autoPrint = v),
                         ),
                         const SizedBox(height: 16),
                         const Divider(),
                         const SizedBox(height: 8),
-                        const Text('🧪 اختبار عمليات الطباعة والحفظ المباشر:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                        Text(AppLocale.tr('🧪 اختبار عمليات الطباعة والحفظ المباشر:', '🧪 Test printing and saving:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                         const SizedBox(height: 10),
                         Wrap(
                           spacing: 10,
@@ -15467,7 +15514,7 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
                               icon: _isTestingPrint
                                   ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                                   : const Icon(Icons.print, size: 16),
-                              label: const Text('🖨️ اختبار طباعة فاتورة (نافذة الطابعات)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              label: Text(AppLocale.tr('🖨️ اختبار طباعة فاتورة (نافذة الطابعات)', '🖨️ Test invoice print (printer window)'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                             ),
                             OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
@@ -15478,7 +15525,7 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
                               ),
                               onPressed: _testSaveInvoicePdf,
                               icon: const Icon(Icons.save_alt, size: 16),
-                              label: const Text('💾 اختبار حفظ PDF (مع تحديد المكان)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              label: Text(AppLocale.tr('💾 اختبار حفظ PDF (مع تحديد المكان)', '💾 Test PDF save (choose location)'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                             ),
                           ],
                         ),
@@ -15501,20 +15548,20 @@ class _PrinterScannerTabState extends State<PrinterScannerTab> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Row(
+                        Row(
                           children: [
                             Icon(Icons.qr_code_scanner, color: Color(0xFF1D4ED8)),
                             SizedBox(width: 8),
-                            Text('اختبار السكنر والبحث الفوري', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                            Text(AppLocale.tr('اختبار السكنر والبحث الفوري', 'Test scanner and instant search'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                           ],
                         ),
                         const SizedBox(height: 8),
-                        const Text('يمكنك إدخال رمز الباركود أو مسحه للتحقق الفوري من الربط مع قاعدة البيانات:', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                        Text(AppLocale.tr('يمكنك إدخال رمز الباركود أو مسحه للتحقق الفوري من الربط مع قاعدة البيانات:', 'Type or scan a barcode to check the link with the database:'), style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                         const SizedBox(height: 16),
                         TextField(
                           controller: _testCodeCtrl,
                           decoration: InputDecoration(
-                            hintText: 'رمز الباركود أو رقم الفاتورة أو الحجز...',
+                            hintText: AppLocale.tr('رمز الباركود أو رقم الفاتورة أو الحجز...', 'Barcode, invoice or booking number...'),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                             suffixIcon: IconButton(
                               icon: const Icon(Icons.search),
