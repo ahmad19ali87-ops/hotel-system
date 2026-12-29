@@ -209,30 +209,13 @@
         </div>
 
         {{-- Invoice Sheet --}}
+        <style>
+        .invoice-wrapper .inv-table th { background: {{ $design['accent'] }} !important; color: #fff !important; }
+        .invoice-wrapper .inv-info-val, .invoice-wrapper .inv-info-label { color: {{ $design['accent'] }} !important; }
+        @media print { .invoice-wrapper, .invoice-wrapper * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+    </style>
         <div class="invoice-wrapper">
-            {{-- Header --}}
-            <div class="inv-header">
-                <div>
-                    <div class="d-flex align-items-center gap-3">
-                        @if($hotel?->logo_url)
-                            <img src="{{ $hotel->logo_url }}" alt="شعار الفندق" style="max-height: 52px; max-width: 90px; object-fit: contain;">
-                        @endif
-                        <div>
-                            <div class="inv-hotel-title">🏨 {{ $hotel?->name ?? 'الفندق' }}</div>
-                            <div class="inv-subtitle">نظام الإدارة الفندقية المتكامل · قسم المحاسبة والفوترة الرسمية</div>
-                            <div class="inv-subtitle">المصدر / المحاسب: {{ $cashier }} · تاريخ الإصدار: {{ $dateStr }}</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="text-start">
-                    <span class="{{ $isPaid ? 'badge-paid' : 'badge-unpaid' }}">
-                        {{ $isPaid ? 'مدفوعة بالكامل ✓' : 'غير مسددة ⚠️' }}
-                    </span>
-                    <div style="font-size: 11px; color: #64748b; margin-top: 6px; font-weight: bold; font-family: monospace;">
-                        REF: {{ $invoice->invoice_number }}
-                    </div>
-                </div>
-            </div>
+            @include('invoices.partials.header', ['logoSrc' => $hotel?->logo_url])
 
             {{-- Info Grid (3 Columns) --}}
             <div class="inv-info-grid">
@@ -309,6 +292,7 @@
             {{-- Bottom Section: QR Code and Totals Box --}}
             <div class="inv-bottom-section">
                 {{-- QR Code Box --}}
+                @if($design['show_qr'])
                 <div class="inv-qr-box">
                     @if(isset($qrCode) && $qrCode)
                         {!! $qrCode !!}
@@ -318,6 +302,9 @@
                         /{{ $hotel?->slug ?: 'hotel' }}/invoices/{{ $invoice->id }}
                     </div>
                 </div>
+                @else
+                <div></div>
+                @endif
 
                 {{-- Totals Box --}}
                 <div class="inv-totals-box">
@@ -351,6 +338,7 @@
                 </div>
             </div>
 
+            @if($design['show_signatures'])
             {{-- Signatures --}}
             <div class="inv-signatures">
                 <div>
@@ -366,13 +354,9 @@
                     <div class="inv-sign-line"></div>
                 </div>
             </div>
+            @endif
 
-            {{-- Footer --}}
-            <div class="inv-footer">
-                <div>{{ $hotel?->name }} · {{ $hotel?->address }} — {{ $hotel?->province }}</div>
-                <div>{{ implode(' | ', $hotelPhones) }} @if($hotel?->email) · {{ $hotel->email }} @endif</div>
-                <div style="color: #94a3b8; margin-top: 4px;">شكراً لاختياركم فندقنا · نتمنى لكم إقامة سعيدة ومميزة</div>
-            </div>
+            @include('invoices.partials.footer')
         </div>
     </div>
 </body>

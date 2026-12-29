@@ -2055,7 +2055,7 @@
                             const parent = node.parentElement;
                             if (!parent) return NodeFilter.FILTER_REJECT;
                             const tag = parent.tagName;
-                            if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'CODE' || tag === 'PRE') {
+                            if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'CODE' || tag === 'PRE' || parent.closest('[data-no-translate]')) {
                                 return NodeFilter.FILTER_REJECT;
                             }
                             return NodeFilter.FILTER_ACCEPT;

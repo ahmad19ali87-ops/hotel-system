@@ -20,6 +20,12 @@
                     <span>👁️</span> وضع اطلاع مالك الفندق (قراءة ومراقبة فقط)
                 </span>
             @endif
+            @if(in_array(auth()->user()->role, ['hotel_admin', 'admin']))
+                <a href="{{ route('invoice-templates.index') }}" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1">
+                    <span>🎨</span>
+                    <span>قوالب شكل الفاتورة</span>
+                </a>
+            @endif
             <a href="{{ route('deletion-logs.index') }}?type=invoice" class="btn btn-outline-danger btn-sm d-flex align-items-center gap-1">
                 <span>🗑️</span>
                 <span>سجل الفواتير المحذوفة</span>

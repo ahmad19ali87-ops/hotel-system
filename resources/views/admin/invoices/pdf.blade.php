@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <style>
         body {
-            font-family: dejavusans, sans-serif;
+            font-family: {{ \App\Support\InvoiceDesign::FONTS[$design['font']][1] ?? 'dejavusans' }};
             color: #1e293b;
             font-size: 11px;
             direction: rtl;
@@ -168,6 +168,11 @@
             font-size: 8.5px;
             color: #64748b;
         }
+
+        /* لون القالب المختار */
+        .inv-table th { background-color: {{ $design['accent'] }}; color: #ffffff; border-color: {{ $design['accent'] }}; }
+        .info-val, .info-label { color: {{ $design['accent'] }}; }
+        .totals-final { color: {{ $design['accent'] }}; }
     </style>
 </head>
 <body>
@@ -189,35 +194,7 @@
         $dateStr = $invoice->created_at?->format('Y-m-d H:i') ?? date('Y-m-d H:i');
     @endphp
 
-    {{-- Header Table --}}
-    <table class="header-table">
-        <tr>
-            <td style="width: 70%;">
-                <table style="border: none;">
-                    <tr>
-                        @if($logoData)
-                            <td style="border: none; padding-left: 10px;">
-                                <img src="{{ $logoData }}" style="max-height: 48px; max-width: 80px;" alt="شعار الفندق">
-                            </td>
-                        @endif
-                        <td style="border: none;">
-                            <div class="hotel-title">{{ $hotel?->name ?? 'الفندق' }}</div>
-                            <div class="subtitle">نظام الإدارة الفندقية المتكامل · قسم المحاسبة والفوترة الرسمية</div>
-                            <div class="subtitle">المصدر / المحاسب: {{ $cashier }} · تاريخ الإصدار: {{ $dateStr }}</div>
-                        </td>
-                    </tr>
-                </table>
-            </td>
-            <td style="width: 30%; text-align: left;">
-                <span class="{{ $isPaid ? 'badge-paid' : 'badge-unpaid' }}">
-                    {{ $isPaid ? 'مدفوعة بالكامل ✓' : 'غير مسددة' }}
-                </span>
-                <div style="font-size: 9.5px; color: #64748b; margin-top: 5px; font-weight: bold; font-family: monospace;">
-                    REF: {{ $invoice->invoice_number }}
-                </div>
-            </td>
-        </tr>
-    </table>
+    @include('invoices.partials.header', ['logoSrc' => $logoData, 'forPdf' => true])
 
     {{-- Info Grid (3 Columns) --}}
     <table class="info-table">
@@ -297,13 +274,15 @@
     <table class="bottom-table">
         <tr>
             <td style="width: 45%;">
+                @if($design['show_qr'])
                 <table class="qr-box" style="border-collapse: collapse;">
-                    @if(isset($qrCode) && $qrCode)
+                    @if($design['show_qr'] && isset($qrCode) && $qrCode)
                         <tr><td style="text-align: center; padding: 8px 8px 4px;"><img src="data:image/svg+xml;base64,{{ base64_encode($qrCode) }}" width="95" height="95" alt="QR"></td></tr>
                     @endif
                     <tr><td style="text-align: center; font-size: 8.5px; font-weight: bold; color: #0f172a; padding: 2px 8px;">رمز التحقق الرقمي من الفاتورة</td></tr>
                     <tr><td style="text-align: center; font-size: 7.5px; color: #64748b; padding: 2px 8px 8px;">/{{ $hotel?->slug ?: 'hotel' }}/invoices/{{ $invoice->id }}</td></tr>
                 </table>
+                @endif
             </td>
             <td style="width: 55%; text-align: left;">
                 <div class="totals-box" style="margin-left: 0; margin-right: auto;">
@@ -341,6 +320,7 @@
         </tr>
     </table>
 
+    @if($design['show_signatures'])
     {{-- Signatures Table --}}
     <table class="signatures-table">
         <tr>
@@ -358,12 +338,8 @@
             </td>
         </tr>
     </table>
+    @endif
 
-    {{-- Footer --}}
-    <div class="footer">
-        <div>{{ $hotel?->name }} · {{ $hotel?->address }} — {{ $hotel?->province }}</div>
-        <div>{{ implode(' | ', $hotelPhones) }} @if($hotel?->email) · {{ $hotel->email }} @endif</div>
-        <div style="color: #94a3b8; margin-top: 3px;">شكراً لاختياركم فندقنا · نتمنى لكم إقامة سعيدة ومميزة</div>
-    </div>
+    @include('invoices.partials.footer', ['forPdf' => true])
 </body>
 </html>

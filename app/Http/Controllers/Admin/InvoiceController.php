@@ -9,6 +9,7 @@ use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\DeletionLog;
 use App\Services\InvoicePdfService;
+use App\Support\InvoiceDesign;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -85,7 +86,9 @@ class InvoiceController extends Controller
         $publicUrl = $invoice->publicUrl();
         $qrCode = $this->inlineQrCode($publicUrl);
 
-        return view('admin.invoices.show', compact('invoice', 'publicUrl', 'qrCode'));
+        $design = InvoiceDesign::for($invoice);
+
+        return view('admin.invoices.show', compact('invoice', 'publicUrl', 'qrCode', 'design'));
     }
 
     public function markPaid(Request $request, Invoice $invoice, InvoicePdfService $pdfService)
@@ -197,7 +200,9 @@ class InvoiceController extends Controller
         $publicUrl = $invoice->publicUrl();
         $qrCode = $this->inlineQrCode($publicUrl);
 
-        return view('public.invoice', compact('invoice', 'hotelPhones', 'publicUrl', 'qrCode'));
+        $design = InvoiceDesign::for($invoice);
+
+        return view('public.invoice', compact('invoice', 'hotelPhones', 'publicUrl', 'qrCode', 'design'));
     }
 
     public function destroy(Request $request, Invoice $invoice)

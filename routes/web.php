@@ -254,6 +254,16 @@ Route::middleware(['auth', 'role:hotel_admin,reception,accountant'])->prefix('da
 
 });
 
+Route::middleware(['auth', 'role:hotel_admin'])->prefix('dashboard/hotel/invoice-templates')->name('invoice-templates.')->group(function () {
+    $controller = \App\Http\Controllers\Admin\InvoiceTemplateController::class;
+    Route::get('/', [$controller, 'index'])->name('index');
+    Route::get('/{key}', [$controller, 'edit'])->name('edit');
+    Route::put('/{key}', [$controller, 'update'])->name('update');
+    Route::post('/{key}/preview', [$controller, 'preview'])->name('preview');
+    Route::post('/{key}/activate', [$controller, 'activate'])->name('activate');
+    Route::delete('/{key}', [$controller, 'reset'])->name('reset');
+});
+
 Route::middleware(['auth', 'role:hotel_admin,accountant'])->prefix('dashboard/hotel')->group(function () {
     Route::get('/accounts/reports', [AccountController::class, 'reports'])->name('accounts.reports');
     Route::get('/accounts/reports/pdf', [AccountController::class, 'reportsPdf'])->name('accounts.reports.pdf');
