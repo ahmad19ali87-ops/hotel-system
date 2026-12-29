@@ -313,8 +313,9 @@ class HotelStayActualDatesAndPricingTest extends TestCase
         $this->assertSame('Asia/Damascus', config('app.timezone'));
         $this->travelTo(Carbon::parse('2026-10-25 09:00:00'));
 
+        // لكل نزيل غرفة مستقلة: لا يمكن تسكين نزيلين في غرفة واحدة
         $make = fn () => Booking::create([
-            'hotel_id' => $this->hotel->id, 'room_id' => $this->room->id, 'guest_id' => $this->guest->id,
+            'hotel_id' => $this->hotel->id, 'room_id' => tap($this->room->replicate())->save()->id, 'guest_id' => $this->guest->id,
             'check_in' => '2026-10-25', 'check_out' => '2026-10-27', 'total_price' => 100,
             'currency' => 'USD', 'status' => 'confirmed',
         ]);

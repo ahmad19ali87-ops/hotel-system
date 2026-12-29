@@ -6463,7 +6463,8 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
         final body = jsonDecode(res.body);
         final all = (body['data'] as List?) ?? [];
         setState(() {
-          _availableRooms = all.where((r) => r['status'] == 'available' || r['id'] == widget.preselectedRoomId).toList();
+          // كل الغرف العاملة: الخادم يتحقق من التوفر حسب التواريخ المختارة
+          _availableRooms = all.where((r) => (r['status'] != 'maintenance' && r['status'] != 'reserved') || r['id'] == widget.preselectedRoomId).toList();
           if (widget.preselectedRoomId != null) {
             _selectedRoomId = widget.preselectedRoomId;
           } else if (_availableRooms.isNotEmpty) {

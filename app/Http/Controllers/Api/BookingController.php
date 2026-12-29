@@ -9,6 +9,7 @@ use App\Models\Hotel;
 use App\Models\Room;
 use App\Models\User;
 use App\Services\NotificationService;
+use App\Services\RoomAvailabilityService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -31,19 +32,8 @@ class BookingController extends Controller
         $user = $request->user();
         $room = Room::where('hotel_id', $validated['hotel_id'])->findOrFail($validated['room_id']);
 
-        // Check if room is already booked on those dates
-        $overlap = Booking::where('room_id', $room->id)
-            ->where('status', '!=', 'cancelled')
-            ->where('check_in', '<', $validated['check_out'])
-            ->where('check_out', '>', $validated['check_in'])
-            ->exists();
-
-        if ($overlap) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'عذراً، هذه الغرفة محجوزة بالفعل خلال التواريخ المحددة. يرجى اختيار غرفة أخرى أو تعديل التواريخ.',
-            ], 422);
-        }
+        // Check if room is free on those dates
+        RoomAvailabilityService::assertFree($room, $validated['check_in'], $validated['check_out']);
 
         // Calculate nights and price
         $nights = max(1, Carbon::parse($validated['check_in'])->diffInDays(Carbon::parse($validated['check_out'])));

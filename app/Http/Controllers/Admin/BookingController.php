@@ -10,6 +10,7 @@ use App\Models\Hotel;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Room;
+use App\Services\RoomAvailabilityService;
 use App\Models\DeletionLog;
 use App\Models\User;
 use App\Services\NotificationService;
@@ -32,8 +33,9 @@ class BookingController extends Controller
 
     public function create()
     {
+        // كل الغرف العاملة: التوفر يُفحص على التواريخ المختارة عند الحفظ
         $rooms = Room::where('hotel_id', $this->hotelId())
-            ->where('status', 'available')
+            ->whereNotIn('status', RoomAvailabilityService::BLOCKED)
             ->orderBy('room_number')
             ->get();
 
@@ -56,9 +58,9 @@ class BookingController extends Controller
         DB::transaction(function () use ($hotelId, $validated) {
             $room = Room::where('hotel_id', $hotelId)
                 ->whereKey($validated['room_id'])
-                ->where('status', 'available')
                 ->lockForUpdate()
                 ->firstOrFail();
+            RoomAvailabilityService::assertFree($room, $validated['check_in'], $validated['check_out']);
 
             $guest = Guest::create([
                 'hotel_id' => $hotelId,
@@ -89,8 +91,6 @@ class BookingController extends Controller
                 'total_price_usd' => $totalPriceUSD,
                 'status' => 'confirmed',
             ]);
-
-            $room->update(['status' => 'booked']);
         });
 
         return redirect()->route('bookings.index')->with('status', 'تم إنشاء وتأكيد الحجز بنجاح.');
@@ -122,7 +122,17 @@ class BookingController extends Controller
         $oldStatus = $booking->status;
 
         DB::transaction(function () use ($booking, $validated, $hotelId) {
-            $room = Room::where('hotel_id', $hotelId)->whereKey($validated['room_id'])->firstOrFail();
+            $room = Room::where('hotel_id', $hotelId)->whereKey($validated['room_id'])->lockForUpdate()->firstOrFail();
+            // لا يُفحص التوفر إلا إذا تغيرت الغرفة أو التواريخ
+            if (in_array($validated['status'], RoomAvailabilityService::HOLDING, true)
+                && ((int) $booking->room_id !== (int) $room->id
+                    || substr((string) $booking->check_in, 0, 10) !== substr($validated['check_in'], 0, 10)
+                    || substr((string) $booking->check_out, 0, 10) !== substr($validated['check_out'], 0, 10))) {
+                RoomAvailabilityService::assertFree($room, $validated['check_in'], $validated['check_out'], $booking->id);
+            }
+            if ($validated['status'] === 'checked_in' && $booking->status !== 'checked_in') {
+                RoomAvailabilityService::assertVacant($room, $booking->id);
+            }
             $guest = $booking->guest;
             if (! $guest) {
                 $guest = new Guest(['hotel_id' => $hotelId]);

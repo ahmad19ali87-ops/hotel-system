@@ -51,6 +51,17 @@ class Room extends Model
 
         return $value;
     }
+    protected static function booted(): void
+    {
+        // غرفة أصبحت متاحة (بعد تنظيف أو صيانة) ولها حجز يشمل اليوم تظهر «محجوزة»
+        static::saving(function (Room $room) {
+            if ($room->exists && $room->status === 'available' && $room->isDirty('status')
+                && \App\Services\RoomAvailabilityService::hasBookingToday($room)) {
+                $room->status = 'booked';
+            }
+        });
+    }
+
 public function hotel()
 {
     return $this->belongsTo(Hotel::class, 'hotel_id');

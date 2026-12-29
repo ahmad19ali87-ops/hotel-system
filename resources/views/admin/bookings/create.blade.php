@@ -2,6 +2,9 @@
 
 @section('content')
 <div class="container my-4">
+    @if($errors->any())
+        <div class="alert alert-danger mb-3">{{ $errors->first() }}</div>
+    @endif
 
     <h2 class="mb-4">إنشاء حجز جديد</h2>
 

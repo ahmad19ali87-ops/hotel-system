@@ -65,12 +65,7 @@ class HotelController extends Controller
             $checkOut = $request->check_out;
 
             $query->whereHas('rooms', function ($roomQuery) use ($checkIn, $checkOut) {
-                $roomQuery->whereNotIn('status', ['maintenance', 'cleaning', 'reserved'])
-                    ->whereDoesntHave('bookings', function ($bQuery) use ($checkIn, $checkOut) {
-                        $bQuery->where('status', '!=', 'cancelled')
-                               ->where('check_in', '<', $checkOut)
-                               ->where('check_out', '>', $checkIn);
-                    });
+                \App\Services\RoomAvailabilityService::freeRooms($roomQuery, $checkIn, $checkOut);
             });
         }
 
@@ -89,12 +84,7 @@ class HotelController extends Controller
                 if ($request->filled('check_in') && $request->filled('check_out')) {
                     $cIn = $request->check_in;
                     $cOut = $request->check_out;
-                    $q->whereNotIn('status', ['maintenance', 'cleaning', 'reserved'])
-                      ->whereDoesntHave('bookings', function ($bQ) use ($cIn, $cOut) {
-                          $bQ->where('status', '!=', 'cancelled')
-                             ->where('check_in', '<', $cOut)
-                             ->where('check_out', '>', $cIn);
-                      });
+                    \App\Services\RoomAvailabilityService::freeRooms($q, $cIn, $cOut);
                 } else {
                     $q->where('status', 'available');
                 }
@@ -160,12 +150,7 @@ class HotelController extends Controller
             ->with([
                 'rooms' => function ($roomQuery) use ($checkIn, $checkOut) {
                     if ($checkIn && $checkOut) {
-                        $roomQuery->whereNotIn('status', ['maintenance', 'cleaning', 'reserved'])
-                            ->whereDoesntHave('bookings', function ($bQuery) use ($checkIn, $checkOut) {
-                                $bQuery->where('status', '!=', 'cancelled')
-                                       ->where('check_in', '<', $checkOut)
-                                       ->where('check_out', '>', $checkIn);
-                            });
+                        \App\Services\RoomAvailabilityService::freeRooms($roomQuery, $checkIn, $checkOut);
                     } else {
                         $roomQuery->where('status', 'available');
                     }

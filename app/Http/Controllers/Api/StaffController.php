@@ -18,6 +18,7 @@ use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\User;
 use App\Services\NotificationService;
+use App\Services\RoomAvailabilityService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -391,7 +392,13 @@ class StaffController extends Controller
             ->get();
 
         $data = $rooms->map(function ($r) {
-            $activeBooking = $r->bookings->first();
+            // النزيل المقيم، وإلا الحجز الذي يشمل اليوم. الحجوزات المستقبلية لا تظهر كأنها حالية
+            $today = now()->toDateString();
+            $activeBooking = $r->bookings->firstWhere('status', 'checked_in')
+                ?? $r->bookings->first(fn ($b) => substr((string) $b->check_in, 0, 10) <= $today && substr((string) $b->check_out, 0, 10) > $today);
+            $nextBooking = $r->bookings
+                ->filter(fn ($b) => $b->status === 'confirmed' && substr((string) $b->check_in, 0, 10) > $today)
+                ->sortBy('check_in')->first();
             $latestInvoice = $activeBooking?->invoices?->sortByDesc('id')->first();
 
             // Status normalization: cleaning priority if needs_cleaning is true
@@ -412,6 +419,7 @@ class StaffController extends Controller
                 'status' => $status,
                 'needs_cleaning' => (bool) $r->needs_cleaning,
                 'maintenance_notes' => $r->maintenance_notes,
+                'next_booking_date' => $nextBooking ? substr((string) $nextBooking->check_in, 0, 10) : null,
                 'active_booking' => $activeBooking ? [
                     'id' => $activeBooking->id,
                     'guest_name' => $activeBooking->guest?->name ?? $activeBooking->guest_name ?? 'نزيل',
@@ -698,8 +706,9 @@ class StaffController extends Controller
 
         $room = Room::where('hotel_id', $hotelId)->findOrFail($request->room_id);
 
-        if ($room->status === 'occupied') {
-            return response()->json(['status' => 'error', 'message' => 'الغرفة المختارة مشغولة حالياً بنزيل آخر.'], 422);
+        RoomAvailabilityService::assertFree($room, $request->check_in, $request->check_out);
+        if ($request->input('status') === 'checked_in') {
+            RoomAvailabilityService::assertVacant($room);
         }
 
         $guest = null;
@@ -761,8 +770,6 @@ class StaffController extends Controller
         if ($bookingStatus === 'checked_in') {
             $room->update(['status' => 'occupied']);
             \App\Services\GuestStayNotificationService::sendCheckInEmail($booking);
-        } else {
-            $room->update(['status' => 'booked']);
         }
 
         NotificationService::sendToHotelStaff(
@@ -1019,6 +1026,17 @@ class StaffController extends Controller
             : $booking->room;
 
         $oldBookingStatus = $booking->status;
+        $newStatus = $request->input('status', $booking->status);
+
+        if ($room && in_array($newStatus, RoomAvailabilityService::HOLDING, true)
+            && ((int) $room->id !== (int) $booking->room_id
+                || substr((string) $booking->check_in, 0, 10) !== substr((string) $request->check_in, 0, 10)
+                || substr((string) $booking->check_out, 0, 10) !== substr((string) $request->check_out, 0, 10))) {
+            RoomAvailabilityService::assertFree($room, $request->check_in, $request->check_out, $booking->id);
+        }
+        if ($room && $newStatus === 'checked_in' && $oldBookingStatus !== 'checked_in') {
+            RoomAvailabilityService::assertVacant($room, $booking->id);
+        }
 
         if ($booking->guest) {
             $gUpdates = [];
@@ -1063,8 +1081,6 @@ class StaffController extends Controller
 
         if ($status === 'checked_in') {
             $room?->update(['status' => 'occupied']);
-        } elseif ($status === 'confirmed') {
-            $room?->update(['status' => 'booked']);
         } elseif ($status === 'cancelled' || $status === 'checked_out') {
             if ($room && ($room->status === 'occupied' || $room->status === 'booked')) {
                 $room->update([

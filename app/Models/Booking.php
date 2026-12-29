@@ -32,6 +32,17 @@ class Booking extends Model
                 $booking->guest_phone = $booking->guest_phone ?: $guest?->phone;
             }
         });
+
+        // حالة الغرفة تتبع حجوزاتها مهما كان مصدر التعديل (ويب، تطبيق، استقبال)
+        static::saved(function (Booking $booking) {
+            if ($booking->wasRecentlyCreated || $booking->wasChanged(['status', 'room_id', 'check_in', 'check_out'])) {
+                \App\Services\RoomAvailabilityService::sync((int) $booking->room_id);
+                if ($booking->wasChanged('room_id')) {
+                    \App\Services\RoomAvailabilityService::sync((int) $booking->getPrevious()['room_id'] ?? 0);
+                }
+            }
+        });
+        static::deleted(fn (Booking $booking) => \App\Services\RoomAvailabilityService::sync((int) $booking->room_id));
     }
 
     public function room()

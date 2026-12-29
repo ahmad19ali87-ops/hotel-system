@@ -2,6 +2,9 @@
 
 @section('content')
 <div class="container my-4">
+    @if($errors->any())
+        <div class="alert alert-danger mb-3">{{ $errors->first() }}</div>
+    @endif
 
     {{-- App Header Toolbar --}}
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">

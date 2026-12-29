@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 \App\Http\Middleware\SetLocale::class,
                 \App\Http\Middleware\DetectSqlInjection::class,
                 \App\Http\Middleware\SecurityHeadersMiddleware::class,
+                \App\Http\Middleware\SyncRoomStatuses::class,
             ]
         );
 
@@ -31,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 \App\Http\Middleware\DetectSqlInjection::class,
                 \App\Http\Middleware\PreventApiReplayAttacks::class,
                 \App\Http\Middleware\SecurityHeadersMiddleware::class,
+                \App\Http\Middleware\SyncRoomStatuses::class,
             ]
         );
 

@@ -126,6 +126,12 @@ class HotelStayCalculatorService
             $booking->total_price_usd = $newTotal;
         }
 
+        if ($booking->room) {
+            RoomAvailabilityService::assertVacant($booking->room, $booking->id);
+            // التسكين المبكر قد يمد الفترة على حجز آخر
+            RoomAvailabilityService::assertFree($booking->room, $booking->check_in, $booking->check_out, $booking->id);
+        }
+
         $booking->status = 'checked_in';
         $booking->save();
 

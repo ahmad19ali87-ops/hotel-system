@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Hotel;
 use App\Models\Room;
+use App\Services\RoomAvailabilityService;
 use App\Models\Booking;
 use App\Models\Guest;
 use App\Models\Complaint;
@@ -43,13 +44,7 @@ public function index(string $hotelSlug)
         $rooms = collect();
 
         if ($checkIn && $checkOut) {
-            $rooms = $hotel->rooms()
-                ->whereNotIn('status', ['maintenance', 'cleaning', 'reserved'])
-                ->whereDoesntHave('bookings', function ($query) use ($checkIn, $checkOut) {
-                    $query->whereIn('status', ['confirmed', 'checked_in'])
-                        ->where('check_in', '<', $checkOut)
-                        ->where('check_out', '>', $checkIn);
-                })
+            $rooms = RoomAvailabilityService::freeRooms($hotel->rooms(), $checkIn, $checkOut)
                 ->with('type')
                 ->orderBy('room_number')
                 ->get();
@@ -101,14 +96,9 @@ public function index(string $hotelSlug)
         DB::transaction(function () use ($hotel, $validated, $user) {
             $room = Room::where('hotel_id', $hotel->id)
                 ->whereKey($validated['room_id'])
-                ->whereNotIn('status', ['maintenance', 'cleaning', 'reserved'])
-                ->whereDoesntHave('bookings', function ($query) use ($validated) {
-                    $query->whereIn('status', ['confirmed', 'checked_in'])
-                        ->where('check_in', '<', $validated['check_out'])
-                        ->where('check_out', '>', $validated['check_in']);
-                })
                 ->lockForUpdate()
                 ->firstOrFail();
+            RoomAvailabilityService::assertFree($room, $validated['check_in'], $validated['check_out']);
 
             // Find existing guest or create new one linked to user
             $guest = Guest::firstOrNew([
@@ -152,8 +142,6 @@ public function index(string $hotelSlug)
                 'total_price_usd' => $totalPriceUSD,
                 'status' => 'pending',
             ]);
-
-            $room->update(['status' => 'booked']);
 
             \App\Services\NotificationService::sendToRole(
                 ['hotel_admin', 'admin', 'reception'],
