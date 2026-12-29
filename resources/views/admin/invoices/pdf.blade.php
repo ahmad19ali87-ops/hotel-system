@@ -228,10 +228,10 @@
     <table class="inv-table">
         <thead>
             <tr>
-                <th style="width: 50%;">بيان الخدمة / بند الإقامة</th>
-                <th style="width: 15%; text-align: center;">الكمية</th>
-                <th style="width: 15%; text-align: left;">السعر الفردي</th>
-                <th style="width: 20%; text-align: left;">الإجمالي</th>
+                <th style="width: 50%;">{{ $design['label_col_item'] }}</th>
+                <th style="width: 15%; text-align: center;">{{ $design['label_col_qty'] }}</th>
+                <th style="width: 15%; text-align: left;">{{ $design['label_col_price'] }}</th>
+                <th style="width: 20%; text-align: left;">{{ $design['label_col_total'] }}</th>
             </tr>
         </thead>
         <tbody>
@@ -279,7 +279,7 @@
                     @if($design['show_qr'] && isset($qrCode) && $qrCode)
                         <tr><td style="text-align: center; padding: 8px 8px 4px;"><img src="data:image/svg+xml;base64,{{ base64_encode($qrCode) }}" width="95" height="95" alt="QR"></td></tr>
                     @endif
-                    <tr><td style="text-align: center; font-size: 8.5px; font-weight: bold; color: #0f172a; padding: 2px 8px;">رمز التحقق الرقمي من الفاتورة</td></tr>
+                    <tr><td style="text-align: center; font-size: 8.5px; font-weight: bold; color: #0f172a; padding: 2px 8px;">{{ $design['label_qr'] }}</td></tr>
                     <tr><td style="text-align: center; font-size: 7.5px; color: #64748b; padding: 2px 8px 8px;">/{{ $hotel?->slug ?: 'hotel' }}/invoices/{{ $invoice->id }}</td></tr>
                 </table>
                 @endif
@@ -304,7 +304,7 @@
                             </tr>
                         @endif
                         <tr>
-                            <td class="totals-final">المبلغ الإجمالي النهائي:</td>
+                            <td class="totals-final">{{ $design['label_grand_total'] }}:</td>
                             <td class="totals-final" style="text-align: left;">{{ number_format((float) $invoice->total, 2) }} {{ $currSymbol }}</td>
                         </tr>
                     </table>
@@ -325,15 +325,15 @@
     <table class="signatures-table">
         <tr>
             <td>
-                <div class="sign-title">توقيع النزيل المستلم</div>
+                <div class="sign-title">{{ $design['label_sign_guest'] }}</div>
                 <div class="sign-line"></div>
             </td>
             <td>
-                <div class="sign-title">المحاسب المسؤول</div>
+                <div class="sign-title">{{ $design['label_sign_cashier'] }}</div>
                 <div class="sign-line"></div>
             </td>
             <td>
-                <div class="sign-title">ختم وتوقيع إدارة الفندق</div>
+                <div class="sign-title">{{ $design['label_sign_manager'] }}</div>
                 <div class="sign-line"></div>
             </td>
         </tr>

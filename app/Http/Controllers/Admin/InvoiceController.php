@@ -149,6 +149,11 @@ class InvoiceController extends Controller
         $pdfService->store($invoice);
         $invoice->refresh();
 
+        // ?inline=1 يفتح الملف في المتصفح للطباعة بنفس قياس القالب
+        if (request()->boolean('inline')) {
+            return Storage::disk('local')->response($invoice->pdf_path, $invoice->id . '.pdf', ['Content-Type' => 'application/pdf']);
+        }
+
         return Storage::disk('local')->download(
             $invoice->pdf_path,
             $invoice->id . '.pdf'

@@ -68,4 +68,24 @@ class InvoiceTemplateTest extends TestCase
         $this->actingAs($manager)->put(route('invoice-templates.update', 'classic'), $this->input('classic', ['accent' => 'red;}']))
             ->assertSessionHasErrors('accent');
     }
+
+    public function test_paper_sizes_and_custom_labels(): void
+    {
+        $user = $this->manager();
+
+        foreach (array_keys(InvoiceDesign::PAPERS) as $paper) {
+            $response = $this->actingAs($user)->post(route('invoice-templates.preview', 'classic'), $this->input('classic', ['paper' => $paper]));
+            $response->assertOk();
+            $this->assertStringStartsWith('%PDF', $response->getContent());
+        }
+
+        $this->actingAs($user)->put(route('invoice-templates.update', 'classic'), $this->input('classic', [
+            'paper' => 'thermal', 'label_col_item' => 'الوصف', 'label_qr' => '',
+        ]))->assertSessionHasNoErrors();
+
+        $settings = InvoiceDesign::settings($user->hotel_id, 'classic');
+        $this->assertSame('thermal', $settings['paper']);
+        $this->assertSame('الوصف', $settings['label_col_item']);
+        $this->assertSame(InvoiceDesign::LABELS['label_qr'][1], $settings['label_qr']);
+    }
 }

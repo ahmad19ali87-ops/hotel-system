@@ -43,27 +43,51 @@ class InvoicePdfService
         $qrCode = QrCode::format('svg')->size(180)->margin(1)->generate($publicUrl);
         $logoData = $this->hotelLogoData($invoice);
 
-        $html = view('admin.invoices.pdf', compact('invoice', 'publicUrl', 'qrCode', 'logoData', 'design'))->render();
+        $paper = $design['paper'] ?? 'a4';
+        $data = compact('invoice', 'publicUrl', 'qrCode', 'logoData', 'design');
+
+        if ($paper === 'thermal') {
+            // طول الورقة الحرارية حسب المحتوى: نقيسه أولاً على ورقة طويلة ثم نولّد بالطول الفعلي
+            $html = view('admin.invoices.pdf_thermal', $data)->render();
+            $measure = $this->write($invoice, $design, $html, [80, 1000], 4);
+            $height = (int) ceil($measure->y) + 8;
+
+            return $this->write($invoice, $design, $html, [80, max(100, $height)], 4)->Output('', Destination::STRING_RETURN);
+        }
+
+        $html = view('admin.invoices.pdf', $data)->render();
+
+        // A5 بنفس تصميم A4 مع خط أصغر وهوامش أضيق
+        return $this->write($invoice, $design, $html, $paper === 'a5' ? 'A5' : 'A4', $paper === 'a5' ? 8 : 12)
+            ->Output('', Destination::STRING_RETURN);
+    }
+
+    private function write(Invoice $invoice, array $design, string $html, string|array $format, int $margin): Mpdf
+    {
         $mpdf = new Mpdf([
             'mode' => 'utf-8',
-            'format' => 'A4',
+            'format' => $format,
             'orientation' => 'P',
             'directionality' => 'rtl',
             'default_font' => InvoiceDesign::FONTS[$design['font']][1] ?? 'dejavusans',
             'tempDir' => storage_path('app/mpdf-temp'),
-            'margin_left' => 12,
-            'margin_right' => 12,
-            'margin_top' => 12,
-            'margin_bottom' => 12,
+            'margin_left' => $margin,
+            'margin_right' => $margin,
+            'margin_top' => $margin,
+            'margin_bottom' => $margin,
         ]);
         $mpdf->autoScriptToLang = true;
         // الخط يحدده القالب، فلا نترك mPDF يبدله حسب اللغة
         $mpdf->autoLangToFont = false;
+        $mpdf->shrink_tables_to_fit = 1.4;
         $mpdf->SetDirectionality('rtl');
         $mpdf->SetTitle('فاتورة ' . $invoice->invoice_number);
+        if (($design['paper'] ?? 'a4') === 'a5') {
+            $html = str_replace('</head>', '<style>body { font-size: 8px; }</style></head>', $html);
+        }
         $mpdf->WriteHTML($html);
 
-        return $mpdf->Output('', Destination::STRING_RETURN);
+        return $mpdf;
     }
 
     private function hotelLogoData(Invoice $invoice): ?string

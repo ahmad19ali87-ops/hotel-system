@@ -33,6 +33,15 @@
         <div class="card shadow-sm mb-3"><div class="card-body">
             <h3 class="h6 fw-bold">الشكل العام</h3>
             <div class="row g-3">
+                <div class="col-md-12">
+                    <label class="form-label">قياس الورق</label>
+                    <select name="paper" class="form-select">
+                        @foreach(\App\Support\InvoiceDesign::PAPERS as $paperKey => $paperName)
+                            <option value="{{ $paperKey }}" @selected($v('paper') === $paperKey)>{{ $paperName }}</option>
+                        @endforeach
+                    </select>
+                    <div class="form-text">في الحراري تُرتّب الفاتورة في عمود واحد بالأبيض والأسود، ولا تُطبق ألوان القالب.</div>
+                </div>
                 <div class="col-md-4">
                     <label class="form-label">الخط</label>
                     <select name="font" class="form-select">
@@ -98,6 +107,19 @@
                 </div>
             </div></div>
         @endforeach
+
+        <div class="card shadow-sm mb-3"><div class="card-body">
+            <h3 class="h6 fw-bold">عناوين الفاتورة</h3>
+            <p class="small text-muted">اترك الخانة فارغة لاستعادة نصها الأصلي.</p>
+            <div class="row g-3">
+                @foreach(\App\Support\InvoiceDesign::LABELS as $labelKey => $label)
+                    <div class="col-md-4">
+                        <label class="form-label">{{ $label[0] }}</label>
+                        <input type="text" name="{{ $labelKey }}" maxlength="60" class="form-control" value="{{ $v($labelKey) }}">
+                    </div>
+                @endforeach
+            </div>
+        </div></div>
 
         <div class="d-flex flex-wrap gap-2">
             {{-- المعاينة ترسل النموذج نفسه إلى رابط المعاينة دون حفظ --}}

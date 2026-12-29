@@ -195,9 +195,9 @@
                     💳 تسجيل سداد الفاتورة
                 </button>
             @endif
-            <button type="button" onclick="window.print()" class="btn btn-outline-primary btn-sm font-bold">
-                🖨️ طباعة الفاتورة (A4)
-            </button>
+            <a href="{{ route('invoices.pdf', $invoice) }}?inline=1" target="_blank" class="btn btn-outline-primary btn-sm font-bold">
+                🖨️ طباعة الفاتورة ({{ ['a4' => 'A4', 'a5' => 'A5', 'thermal' => 'حراري 80مم'][$design['paper']] ?? 'A4' }})
+            </a>
             <a href="{{ route('invoices.pdf', $invoice) }}" class="btn btn-primary btn-sm font-bold">
                 ⬇️ تنزيل كملف PDF
             </a>
@@ -243,10 +243,10 @@
         <table class="inv-table">
             <thead>
                 <tr>
-                    <th style="width: 50%;">بيان الخدمة / بند الإقامة</th>
-                    <th style="width: 15%; text-align: center;">الكمية</th>
-                    <th style="width: 15%; text-align: left;">السعر الفردي</th>
-                    <th style="width: 20%; text-align: left;">الإجمالي</th>
+                    <th style="width: 50%;">{{ $design['label_col_item'] }}</th>
+                    <th style="width: 15%; text-align: center;">{{ $design['label_col_qty'] }}</th>
+                    <th style="width: 15%; text-align: left;">{{ $design['label_col_price'] }}</th>
+                    <th style="width: 20%; text-align: left;">{{ $design['label_col_total'] }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -293,7 +293,7 @@
                 @if(isset($qrCode) && $qrCode)
                     {!! $qrCode !!}
                 @endif
-                <div style="font-size: 11px; font-weight: bold; color: #0f172a; margin-top: 6px;">رمز التحقق الرقمي من الفاتورة</div>
+                <div style="font-size: 11px; font-weight: bold; color: #0f172a; margin-top: 6px;">{{ $design['label_qr'] }}</div>
                 <div style="font-size: 10px; color: #64748b; word-break: break-all; margin-top: 2px;">
                     /{{ $hotel?->slug ?: 'hotel' }}/invoices/{{ $invoice->id }}
                 </div>
@@ -321,7 +321,7 @@
                     </div>
                 @endif
                 <div class="inv-totals-row inv-totals-final">
-                    <span>المبلغ الإجمالي النهائي:</span>
+                    <span>{{ $design['label_grand_total'] }}:</span>
                     <span>{{ number_format((float) $invoice->total, 2) }} {{ $currSymbol }}</span>
                 </div>
 
@@ -338,15 +338,15 @@
         {{-- Signatures --}}
         <div class="inv-signatures">
             <div>
-                <div style="font-weight: bold; font-size: 12px; color: #475569;">توقيع النزيل المستلم</div>
+                <div style="font-weight: bold; font-size: 12px; color: #475569;">{{ $design['label_sign_guest'] }}</div>
                 <div class="inv-sign-line"></div>
             </div>
             <div>
-                <div style="font-weight: bold; font-size: 12px; color: #475569;">المحاسب المسؤول</div>
+                <div style="font-weight: bold; font-size: 12px; color: #475569;">{{ $design['label_sign_cashier'] }}</div>
                 <div class="inv-sign-line"></div>
             </div>
             <div>
-                <div style="font-weight: bold; font-size: 12px; color: #475569;">ختم وتوقيع إدارة الفندق</div>
+                <div style="font-weight: bold; font-size: 12px; color: #475569;">{{ $design['label_sign_manager'] }}</div>
                 <div class="inv-sign-line"></div>
             </div>
         </div>

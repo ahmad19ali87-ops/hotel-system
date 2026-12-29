@@ -26,6 +26,25 @@ class InvoiceDesign
         'lateef' => ['لطيف (رفيع)', 'lateef', "Lateef, 'Traditional Arabic', serif"],
     ];
 
+    public const PAPERS = [
+        'a4' => 'A4 (الافتراضي)',
+        'a5' => 'A5 (نصف صفحة)',
+        'thermal' => 'حراري 80مم (طابعة الإيصالات)',
+    ];
+
+    /** العناوين القابلة للتعديل: المفتاح => [وصف الخانة، النص الافتراضي] */
+    public const LABELS = [
+        'label_col_item' => ['عمود البيان', 'بيان الخدمة / بند الإقامة'],
+        'label_col_qty' => ['عمود الكمية', 'الكمية'],
+        'label_col_price' => ['عمود السعر', 'السعر الفردي'],
+        'label_col_total' => ['عمود الإجمالي', 'الإجمالي'],
+        'label_grand_total' => ['المبلغ النهائي', 'المبلغ الإجمالي النهائي'],
+        'label_qr' => ['النص تحت رمز QR', 'رمز التحقق الرقمي من الفاتورة'],
+        'label_sign_guest' => ['التوقيع الأول', 'توقيع النزيل المستلم'],
+        'label_sign_cashier' => ['التوقيع الثاني', 'المحاسب المسؤول'],
+        'label_sign_manager' => ['التوقيع الثالث', 'ختم وتوقيع إدارة الفندق'],
+    ];
+
     public const POSITIONS = ['right' => 'يمين', 'center' => 'وسط', 'left' => 'يسار'];
 
     public const PLACEHOLDERS = [
@@ -72,7 +91,9 @@ class InvoiceDesign
                 'header_right' => "{hotel_name}\n{phones}"],
         ];
 
-        return array_merge($base, $variants[$key] ?? []);
+        $labels = array_map(fn ($label) => $label[1], self::LABELS);
+
+        return array_merge(['paper' => 'a4'], $base, $labels, $variants[$key] ?? []);
     }
 
     public static function rules(): array
@@ -86,7 +107,12 @@ class InvoiceDesign
             }
         }
 
+        foreach (array_keys(self::LABELS) as $label) {
+            $zones[$label] = ['nullable', 'string', 'max:60'];
+        }
+
         return $zones + [
+            'paper' => ['required', 'in:' . implode(',', array_keys(self::PAPERS))],
             'font' => ['required', 'in:' . implode(',', array_keys(self::FONTS))],
             'accent' => $color,
             'header_bg' => $color,
@@ -112,6 +138,13 @@ class InvoiceDesign
         foreach ($validated as $name => $value) {
             if ($value === null) {
                 $validated[$name] = '';
+            }
+        }
+
+        // العنوان المتروك فارغاً يعود إلى نصه الافتراضي
+        foreach (self::LABELS as $name => $label) {
+            if (($validated[$name] ?? '') === '') {
+                $validated[$name] = $label[1];
             }
         }
 
