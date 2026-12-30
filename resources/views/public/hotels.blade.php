@@ -6,10 +6,10 @@
     {{-- Hero Banner Section --}}
     @php
         $heroCover = \App\Models\SiteSetting::getImageUrl('hero_cover_image');
-        $heroBadge = \App\Models\SiteSetting::get('hero_badge', '✨ بوابتك لحجز أرقى الفنادق والمنتجعات السياحية');
-        $heroTitle = \App\Models\SiteSetting::get('hero_title', 'إقامتك المثالية تبدأ هنا');
-        $heroSubtitle = \App\Models\SiteSetting::get('hero_subtitle', 'بأعلى معايير الضيافة العالمية');
-        $heroDesc = \App\Models\SiteSetting::get('hero_description', 'اختر من بين أفخم الفنادق والوجهات السياحية، استعرض الغرف المتوفرة لحظياً، واستمتع بخيارات تسعير منفصلة بالليرة السورية والدولار الأمريكي مع تأكيد فوري للحجز.');
+        $heroBadge = __(\App\Models\SiteSetting::get('hero_badge', '✨ بوابتك لحجز أرقى الفنادق والمنتجعات السياحية'));
+        $heroTitle = __(\App\Models\SiteSetting::get('hero_title', 'إقامتك المثالية تبدأ هنا'));
+        $heroSubtitle = __(\App\Models\SiteSetting::get('hero_subtitle', 'بأعلى معايير الضيافة العالمية'));
+        $heroDesc = __(\App\Models\SiteSetting::get('hero_description', 'اختر من بين أفخم الفنادق والوجهات السياحية، استعرض الغرف المتوفرة لحظياً، واستمتع بخيارات تسعير منفصلة بالليرة السورية والدولار الأمريكي مع تأكيد فوري للحجز.'));
     @endphp
 
     <style>
@@ -88,16 +88,16 @@
             {{-- Feature Showcase Chips --}}
             <div class="flex flex-wrap items-center justify-center gap-2 mb-8 text-xs text-slate-300">
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/10 backdrop-blur-md">
-                    <span class="text-emerald-400">●</span> حجز فوري مؤكد
+                    <span class="text-emerald-400">●</span> {{ __('حجز فوري مؤكد') }}
                 </span>
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/10 backdrop-blur-md">
-                    <span class="text-blue-400">●</span> تسعير منفصل بالليرة السورية والدولار
+                    <span class="text-blue-400">●</span> {{ __('تسعير منفصل بالليرة السورية والدولار') }}
                 </span>
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/10 backdrop-blur-md">
-                    <span class="text-amber-400">●</span> فواتير بباركود إلكتروني لمجلد الفندق
+                    <span class="text-amber-400">●</span> {{ __('فواتير بباركود إلكتروني لمجلد الفندق') }}
                 </span>
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/10 backdrop-blur-md">
-                    <span class="text-purple-400">●</span> تطبيق سطح مكتب + ويب متزامن
+                    <span class="text-purple-400">●</span> {{ __('تطبيق سطح مكتب + ويب متزامن') }}
                 </span>
             </div>
 
@@ -107,8 +107,8 @@
                 <a href="{{ route('demo.enter') }}" class="group relative inline-flex items-center gap-3 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 font-black text-sm sm:text-base shadow-xl shadow-amber-500/30 hover:shadow-amber-500/50 hover:scale-105 active:scale-95 transition-all duration-300 text-decoration-none">
                     <span class="inline-flex items-center justify-center h-7 w-7 rounded-xl bg-slate-950 text-amber-300 text-xs shadow-inner group-hover:rotate-12 transition">⚡</span>
                     <div class="text-end">
-                        <span class="block leading-tight font-black text-slate-950">تجربة النظام الحي (Demo)</span>
-                        <span class="block text-[11px] font-bold text-slate-900/80">دخول فوري بدون تسجيل للوحة فندق</span>
+                        <span class="block leading-tight font-black text-slate-950">{{ __('تجربة النظام الحي (Demo)') }}</span>
+                        <span class="block text-[11px] font-bold text-slate-900/80">{{ __('دخول فوري بدون تسجيل للوحة فندق') }}</span>
                     </div>
                     <span class="text-xs transition-transform group-hover:-translate-x-1">➔</span>
                 </a>
@@ -116,20 +116,20 @@
                 {{-- Pricing & Subscriptions Button --}}
                 <a href="{{ route('pricing') }}" class="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm sm:text-base backdrop-blur-md border border-white/20 hover:border-white/40 transition-all duration-200 text-decoration-none">
                     <span>💳</span>
-                    <span>خطط وباقات الاشتراك</span>
+                    <span>{{ __('خطط وباقات الاشتراك') }}</span>
                 </a>
 
                 {{-- Hotel Booking Direct Button --}}
                 <a href="#bookingSearchForm" class="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-blue-600/80 hover:bg-blue-600 text-white font-bold text-sm sm:text-base backdrop-blur-md border border-blue-400/30 transition-all duration-200 text-decoration-none">
                     <span>🏨</span>
-                    <span>ابحث واحجز فندقك الآن</span>
+                    <span>{{ __('ابحث واحجز فندقك الآن') }}</span>
                 </a>
             </div>
 
             {{-- Safe Sandbox Guarantee Note --}}
             <div class="mt-4 inline-flex items-center gap-2 text-xs text-amber-200/90 font-medium px-4 py-1.5 rounded-full bg-slate-900/70 border border-amber-400/20 backdrop-blur-md">
                 <span class="text-emerald-400 font-bold">✓</span>
-                <span>بيئة تجريبية معزولة: يمكنك اختبار إدارة الغرف والحجوزات والفواتير بكل حرية، وتُحذف كافة بيانات التجربة تلقائياً عند الخروج.</span>
+                <span>{{ __('بيئة تجريبية معزولة: يمكنك اختبار إدارة الغرف والحجوزات والفواتير بكل حرية، وتُحذف كافة بيانات التجربة تلقائياً عند الخروج.') }}</span>
             </div>
         </div>
     </section>
@@ -144,23 +144,23 @@
                     {{-- 1. Keyword / Destination Search --}}
                     <div class="lg:col-span-2">
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                            🔍 الوجهة أو اسم الفندق
+                            {{ __('🔍 الوجهة أو اسم الفندق') }}
                         </label>
                         <div class="relative">
-                            <input type="text" name="q" value="{{ request('q') }}" placeholder="اسم الفندق، العنوان، أو المعلم..." class="w-full rounded-2xl border border-slate-300 bg-slate-50/80 px-4 py-3 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 transition">
+                            <input type="text" name="q" value="{{ request('q') }}" placeholder="{{ __('اسم الفندق، العنوان، أو المعلم...') }}" class="w-full rounded-2xl border border-slate-300 bg-slate-50/80 px-4 py-3 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 transition">
                         </div>
                     </div>
 
                     {{-- 2. Province Filter --}}
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                            📍 المحافظة / المدينة
+                            {{ __('📍 المحافظة / المدينة') }}
                         </label>
                         <select name="province" class="w-full rounded-2xl border border-slate-300 bg-slate-50/80 px-3 py-3 text-sm font-medium text-slate-900 focus:bg-white focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 transition">
-                            <option value="all">كل المحافظات</option>
+                            <option value="all">{{ __('كل المحافظات') }}</option>
                             @foreach($provinces as $province)
                                 <option value="{{ $province }}" @selected(request('province') == $province)>
-                                    {{ $province }}
+                                    {{ __($province) }}
                                 </option>
                             @endforeach
                         </select>
@@ -169,7 +169,7 @@
                     {{-- 3. Check-in Date --}}
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                            📅 تاريخ الوصول
+                            {{ __('📅 تاريخ الوصول') }}
                         </label>
                         <input type="date" name="check_in" id="searchCheckIn" value="{{ request('check_in', $checkIn) }}" min="{{ date('Y-m-d') }}" class="w-full rounded-2xl border border-slate-300 bg-slate-50/80 px-3 py-3 text-sm font-medium text-slate-900 focus:bg-white focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 transition">
                     </div>
@@ -177,7 +177,7 @@
                     {{-- 4. Check-out Date --}}
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                            📅 تاريخ المغادرة
+                            {{ __('📅 تاريخ المغادرة') }}
                         </label>
                         <input type="date" name="check_out" id="searchCheckOut" value="{{ request('check_out', $checkOut) }}" min="{{ request('check_in') ? date('Y-m-d', strtotime(request('check_in') . ' +1 day')) : date('Y-m-d', strtotime('+1 day')) }}" class="w-full rounded-2xl border border-slate-300 bg-slate-50/80 px-3 py-3 text-sm font-medium text-slate-900 focus:bg-white focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 transition">
                     </div>
@@ -186,7 +186,7 @@
                     <div>
                         <button type="submit" class="w-full rounded-2xl bg-gradient-to-r from-blue-700 to-indigo-700 hover:from-blue-800 hover:to-indigo-800 py-3.5 px-4 text-sm font-bold text-white shadow-lg shadow-blue-700/25 transition-all transform active:scale-95 flex items-center justify-center gap-1.5">
                             <span>🔍</span>
-                            <span>بحث وتأكيد</span>
+                            <span>{{ __('بحث وتأكيد') }}</span>
                         </button>
                     </div>
                 </div>
@@ -196,26 +196,26 @@
                     
                     {{-- Sort Dropdown --}}
                     <div class="flex items-center gap-2">
-                        <span class="font-bold text-slate-600">ترتيب النتائج:</span>
+                        <span class="font-bold text-slate-600">{{ __('ترتيب النتائج:') }}</span>
                         <select name="sort" onchange="this.form.submit()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800 focus:bg-white focus:border-blue-600 focus:outline-none">
-                            <option value="name" @selected(request('sort') == 'name')>الافتراضي (حسب الاسم)</option>
-                            <option value="price_asc" @selected(request('sort') == 'price_asc')>💰 السعر: من الأقل إلى الأعلى</option>
-                            <option value="price_desc" @selected(request('sort') == 'price_desc')>💎 السعر: من الأعلى إلى الأقل</option>
-                            <option value="rating_desc" @selected(request('sort') == 'rating_desc')>⭐ تقييم النزلاء: الأعلى تقييماً</option>
-                            <option value="stars_desc" @selected(request('sort') == 'stars_desc')>🌟 التصنيف: الأكثر نجوماً</option>
+                            <option value="name" @selected(request('sort') == 'name')>{{ __('الافتراضي (حسب الاسم)') }}</option>
+                            <option value="price_asc" @selected(request('sort') == 'price_asc')>{{ __('💰 السعر: من الأقل إلى الأعلى') }}</option>
+                            <option value="price_desc" @selected(request('sort') == 'price_desc')>{{ __('💎 السعر: من الأعلى إلى الأقل') }}</option>
+                            <option value="rating_desc" @selected(request('sort') == 'rating_desc')>{{ __('⭐ تقييم النزلاء: الأعلى تقييماً') }}</option>
+                            <option value="stars_desc" @selected(request('sort') == 'stars_desc')>{{ __('🌟 التصنيف: الأكثر نجوماً') }}</option>
                         </select>
                     </div>
 
                     {{-- Quick Amenity / Conditions Filter --}}
                     <div class="flex items-center gap-2 flex-wrap">
-                        <span class="font-bold text-slate-600">شروط ومرافق:</span>
+                        <span class="font-bold text-slate-600">{{ __('شروط ومرافق:') }}</span>
                         @php
                             $amenityOptions = [
-                                'واي فاي' => '📶 واي فاي',
-                                'مسبح' => '🏊‍♂️ مسبح',
-                                'إفطار' => '🍳 إفطار فاخر',
-                                'مواقف' => '🚗 مواقف سيارات',
-                                'تكييف' => '❄️ تكييف مركزي',
+                                'واي فاي' => __('📶 واي فاي'),
+                                'مسبح' => __('🏊‍♂️ مسبح'),
+                                'إفطار' => __('🍳 إفطار فاخر'),
+                                'مواقف' => __('🚗 مواقف سيارات'),
+                                'تكييف' => __('❄️ تكييف مركزي'),
                             ];
                         @endphp
                         @foreach($amenityOptions as $key => $label)
@@ -230,7 +230,7 @@
                         <div>
                             <a href="{{ route('hotels.list') }}" class="text-rose-600 hover:text-rose-800 font-bold flex items-center gap-1 transition">
                                 <span>🔄</span>
-                                <span>إعادة تعيين الفلاتر</span>
+                                <span>{{ __('إعادة تعيين الفلاتر') }}</span>
                             </a>
                         </div>
                     @endif
@@ -246,32 +246,32 @@
             <div class="flex items-center gap-3.5 rounded-2xl bg-white p-4 border border-slate-200/80 shadow-sm">
                 <span class="text-2xl p-2.5 rounded-xl bg-blue-50 text-blue-600">🛡️</span>
                 <div>
-                    <h4 class="font-bold text-slate-800 text-sm">ضمان أفضل الأسعار</h4>
-                    <p class="text-xs text-slate-500 mt-0.5">أسعار مباشرة وبدون عمولات وسيطة</p>
+                    <h4 class="font-bold text-slate-800 text-sm">{{ __('ضمان أفضل الأسعار') }}</h4>
+                    <p class="text-xs text-slate-500 mt-0.5">{{ __('أسعار مباشرة وبدون عمولات وسيطة') }}</p>
                 </div>
             </div>
 
             <div class="flex items-center gap-3.5 rounded-2xl bg-white p-4 border border-slate-200/80 shadow-sm">
                 <span class="text-2xl p-2.5 rounded-xl bg-emerald-50 text-emerald-600">💱</span>
                 <div>
-                    <h4 class="font-bold text-slate-800 text-sm">تسعير بالعملتين</h4>
-                    <p class="text-xs text-slate-500 mt-0.5">بالليرة السورية والدولار الأمريكي</p>
+                    <h4 class="font-bold text-slate-800 text-sm">{{ __('تسعير بالعملتين') }}</h4>
+                    <p class="text-xs text-slate-500 mt-0.5">{{ __('بالليرة السورية والدولار الأمريكي') }}</p>
                 </div>
             </div>
 
             <div class="flex items-center gap-3.5 rounded-2xl bg-white p-4 border border-slate-200/80 shadow-sm">
                 <span class="text-2xl p-2.5 rounded-xl bg-amber-50 text-amber-600">⚡</span>
                 <div>
-                    <h4 class="font-bold text-slate-800 text-sm">تأكيد حجز فوري</h4>
-                    <p class="text-xs text-slate-500 mt-0.5">تحديث مباشر لتوافر الغرف</p>
+                    <h4 class="font-bold text-slate-800 text-sm">{{ __('تأكيد حجز فوري') }}</h4>
+                    <p class="text-xs text-slate-500 mt-0.5">{{ __('تحديث مباشر لتوافر الغرف') }}</p>
                 </div>
             </div>
 
             <div class="flex items-center gap-3.5 rounded-2xl bg-white p-4 border border-slate-200/80 shadow-sm">
                 <span class="text-2xl p-2.5 rounded-xl bg-purple-50 text-purple-600">🛎️</span>
                 <div>
-                    <h4 class="font-bold text-slate-800 text-sm">خدمة استقبال 24/7</h4>
-                    <p class="text-xs text-slate-500 mt-0.5">جاهزون لخدمتكم على مدار الساعة</p>
+                    <h4 class="font-bold text-slate-800 text-sm">{{ __('خدمة استقبال 24/7') }}</h4>
+                    <p class="text-xs text-slate-500 mt-0.5">{{ __('جاهزون لخدمتكم على مدار الساعة') }}</p>
                 </div>
             </div>
         </div>
@@ -281,12 +281,12 @@
     <section class="mx-auto max-w-6xl px-4 pb-16">
         <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
             <div>
-                <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">الفنادق والمنتجعات المتاحة</h2>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{{ __('الفنادق والمنتجعات المتاحة') }}</h2>
                 <p class="text-sm text-slate-500 mt-1">
-                    تم العثور على <strong class="text-slate-800 font-bold">{{ $hotels->count() }}</strong> فندق وفق معايير البحث الحالية
+                    {{ __('تم العثور على') }} <strong class="text-slate-800 font-bold">{{ $hotels->count() }}</strong> {{ __('فندق وفق معايير البحث الحالية') }}
                     @if(request('check_in') && request('check_out'))
                         <span class="inline-block bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full font-bold text-xs ms-1">
-                            متاحة للإقامة من {{ request('check_in') }} إلى {{ request('check_out') }}
+                            {{ __('متاحة للإقامة من :p1 إلى', ['p1' => request('check_in')]) }} {{ request('check_out') }}
                         </span>
                     @endif
                 </p>
@@ -298,16 +298,16 @@
                     $queryParams = request()->except('stars');
                 @endphp
                 <a href="{{ route('hotels.list', $queryParams) }}" class="rounded-full px-4 py-1.5 text-xs font-bold border transition {{ !request('stars') ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50' }}">
-                    جميع التصنيفات
+                    {{ __('جميع التصنيفات') }}
                 </a>
                 <a href="{{ route('hotels.list', array_merge($queryParams, ['stars' => 5])) }}" class="rounded-full px-4 py-1.5 text-xs font-bold border transition {{ request('stars') == 5 ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50' }}">
-                    ⭐⭐⭐⭐⭐ 5 نجوم
+                    {{ __('⭐⭐⭐⭐⭐ 5 نجوم') }}
                 </a>
                 <a href="{{ route('hotels.list', array_merge($queryParams, ['stars' => 4])) }}" class="rounded-full px-4 py-1.5 text-xs font-bold border transition {{ request('stars') == 4 ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50' }}">
-                    ⭐⭐⭐⭐ 4 نجوم
+                    {{ __('⭐⭐⭐⭐ 4 نجوم') }}
                 </a>
                 <a href="{{ route('hotels.list', array_merge($queryParams, ['stars' => 3])) }}" class="rounded-full px-4 py-1.5 text-xs font-bold border transition {{ request('stars') == 3 ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50' }}">
-                    ⭐⭐⭐ 3 نجوم
+                    {{ __('⭐⭐⭐ 3 نجوم') }}
                 </a>
             </div>
         </div>
@@ -346,7 +346,7 @@
 
                         <div class="absolute top-3 left-3">
                             <span class="rounded-full bg-white/90 backdrop-blur-md px-3 py-1 text-xs font-bold text-slate-800 shadow">
-                                📍 {{ $hotel->province ?: 'سوريا' }}
+                                📍 {{ __($hotel->province ?: 'سوريا') }}
                             </span>
                         </div>
 
@@ -386,11 +386,11 @@
                                         </span>
                                     </div>
                                     <span class="text-[10px] text-slate-400 mt-0.5 block">
-                                        {{ $hotel->reviews_count }} تقييم
+                                        {{ $hotel->reviews_count }} {{ __('تقييم') }}
                                     </span>
                                 @else
                                     <span class="rounded-xl bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200">
-                                        مميز جديد
+                                        {{ __('مميز جديد') }}
                                     </span>
                                 @endif
                             </div>
@@ -419,19 +419,19 @@
                         <div class="mt-auto border-t border-slate-100 pt-4">
                             <div class="flex items-end justify-between gap-3 mb-4">
                                 <div>
-                                    <span class="text-[11px] text-slate-500 block font-medium">يبدأ سعر الإقامة من:</span>
+                                    <span class="text-[11px] text-slate-500 block font-medium">{{ __('يبدأ سعر الإقامة من:') }}</span>
                                     @if($minPriceSYP)
                                         <div class="text-lg font-black text-slate-900 leading-tight">
-                                            {{ number_format((float) $minPriceSYP) }} <span class="text-xs font-bold text-blue-700">ل.س</span>
-                                            <span class="text-[10px] font-normal text-slate-400">/ ليلة</span>
+                                            {{ number_format((float) $minPriceSYP) }} <span class="text-xs font-bold text-blue-700">{{ __('ل.س') }}</span>
+                                            <span class="text-[10px] font-normal text-slate-400">{{ __('/ ليلة') }}</span>
                                         </div>
                                     @else
-                                        <div class="text-sm font-bold text-slate-600">أسعار الغرف حسب التوافر</div>
+                                        <div class="text-sm font-bold text-slate-600">{{ __('أسعار الغرف حسب التوافر') }}</div>
                                     @endif
 
                                     @if($minPriceUSD && (float)$minPriceUSD > 0)
                                         <div class="text-xs font-bold text-emerald-700 mt-0.5">
-                                            ${{ number_format((float) $minPriceUSD, 2) }} <span class="text-[10px]">USD / ليلة</span>
+                                            ${{ number_format((float) $minPriceUSD, 2) }} <span class="text-[10px]">{{ __('USD / ليلة') }}</span>
                                         </div>
                                     @endif
                                 </div>
@@ -440,11 +440,11 @@
                                     @if($availableRooms > 0)
                                         <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
                                             <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                                            {{ $availableRooms }} غرف متاحة
+                                            {{ $availableRooms }} {{ __('غرف متاحة') }}
                                         </span>
                                     @else
                                         <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded-full">
-                                            استعلم للتوافر
+                                            {{ __('استعلم للتوافر') }}
                                         </span>
                                     @endif
                                 </div>
@@ -453,10 +453,10 @@
                             {{-- Dual Actions: Book Rooms vs Hotel Profile --}}
                             <div class="grid grid-cols-2 gap-2">
                                 <a href="{{ route('hotel.rooms', array_filter(['hotelSlug' => $hotel->slug, 'check_in' => request('check_in'), 'check_out' => request('check_out')])) }}" class="rounded-xl bg-slate-900 hover:bg-slate-800 text-center py-2.5 px-3 text-xs font-bold text-white shadow-sm transition">
-                                    🛎️ حجز الغرف
+                                    {{ __('🛎️ حجز الغرف') }}
                                 </a>
                                 <a href="{{ route('hotel.front', $hotel->slug) }}" class="rounded-xl border border-slate-300 hover:bg-slate-50 text-center py-2.5 px-3 text-xs font-bold text-slate-700 transition">
-                                    استكشف الفندق
+                                    {{ __('استكشف الفندق') }}
                                 </a>
                             </div>
                         </div>
@@ -467,13 +467,13 @@
                     <div class="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-3xl">
                         🔍
                     </div>
-                    <h3 class="text-lg font-bold text-slate-800">لا توجد فنادق مطابقة لمعايير البحث الحالية</h3>
+                    <h3 class="text-lg font-bold text-slate-800">{{ __('لا توجد فنادق مطابقة لمعايير البحث الحالية') }}</h3>
                     <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">
-                        يرجى تجربة تغيير المحافظة، إزالة كلمات البحث، أو استعراض جميع الفنادق المسجلة في النظام.
+                        {{ __('يرجى تجربة تغيير المحافظة، إزالة كلمات البحث، أو استعراض جميع الفنادق المسجلة في النظام.') }}
                     </p>
                     <div class="mt-5">
                         <a href="{{ route('hotels.list') }}" class="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-blue-800 transition">
-                            عرض جميع الفنادق
+                            {{ __('عرض جميع الفنادق') }}
                         </a>
                     </div>
                 </div>
@@ -486,9 +486,9 @@
     <section class="border-t border-slate-200/80 bg-white py-16 px-4">
         <div class="mx-auto max-w-6xl">
             <div class="text-center mb-10">
-                <span class="text-xs font-bold uppercase tracking-wider text-blue-600 block mb-1">وجهات مميزة للإقامة والسياحة</span>
-                <h2 class="text-2xl sm:text-3xl font-black text-slate-900">أشهر المدن والمحافظات السياحية</h2>
-                <p class="text-sm text-slate-500 mt-1">اختر وجهتك المفضلة واستعرض الفنادق المتاحة فيها فوراً</p>
+                <span class="text-xs font-bold uppercase tracking-wider text-blue-600 block mb-1">{{ __('وجهات مميزة للإقامة والسياحة') }}</span>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-900">{{ __('أشهر المدن والمحافظات السياحية') }}</h2>
+                <p class="text-sm text-slate-500 mt-1">{{ __('اختر وجهتك المفضلة واستعرض الفنادق المتاحة فيها فوراً') }}</p>
             </div>
 
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -534,13 +534,13 @@
             {{-- Header --}}
             <div class="text-center max-w-2xl mx-auto mb-14">
                 <div class="inline-flex items-center gap-2 rounded-full border border-blue-500/20 bg-blue-500/10 px-4 py-1.5 text-xs font-black text-blue-700 dark:text-blue-400 mb-3">
-                    <span>📲 تطبيقات نظام الفنادق الرسمية</span>
+                    <span>{{ __('📲 تطبيقات نظام الفنادق الرسمية') }}</span>
                 </div>
                 <h2 class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight mb-3">
-                    حمّل تطبيقات النظام للكمبيوتر والجوال
+                    {{ __('حمّل تطبيقات النظام للكمبيوتر والجوال') }}
                 </h2>
                 <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
-                    منظومة متكاملة تلبي احتياجات موظفي وإدارات الفنادق على أجهزة الكمبيوتر، وتمنح النزلاء والزوار تجربة حجز سلسة تحاكي منصات الحجز العالمية على هواتفهم الذكية.
+                    {{ __('منظومة متكاملة تلبي احتياجات موظفي وإدارات الفنادق على أجهزة الكمبيوتر، وتمنح النزلاء والزوار تجربة حجز سلسة تحاكي منصات الحجز العالمية على هواتفهم الذكية.') }}
                 </p>
             </div>
 
@@ -558,18 +558,18 @@
                                 </svg>
                             </div>
                             <span class="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-[11px] font-black text-blue-800">
-                                للإدارة والموظفين 💻
+                                {{ __('للإدارة والموظفين 💻') }}
                             </span>
                         </div>
 
-                        <h3 class="text-xl font-black text-slate-900 mb-2">تطبيق الكمبيوتر (Windows)</h3>
+                        <h3 class="text-xl font-black text-slate-900 mb-2">{{ __('تطبيق الكمبيوتر (Windows)') }}</h3>
                         <p class="text-xs text-slate-600 leading-relaxed mb-4">
-                            لوحة تحكم سطح المكتب فائقة السرعة للمدراء، موظفي الاستقبال، المحاسبين، فرق الصيانة والتنظيف. تدعم الصلاحيات المخصصة وفصل العملات الدقيق بالليرة والدولار.
+                            {{ __('لوحة تحكم سطح المكتب فائقة السرعة للمدراء، موظفي الاستقبال، المحاسبين، فرق الصيانة والتنظيف. تدعم الصلاحيات المخصصة وفصل العملات الدقيق بالليرة والدولار.') }}
                         </p>
 
                         {{-- Staff-only Alert Notice --}}
                         <div class="rounded-2xl border border-amber-200 bg-amber-50/80 p-3 text-[11px] text-amber-900 mb-5 leading-normal">
-                            <span class="font-bold">🔒 تنبيه تسجيل الدخول:</span> مخصص لطاقم الفنادق حصراً. حسابات الزوار لا تفتح التطبيق. للتسجيل راجع مسؤول النظام.
+                            <span class="font-bold">{{ __('🔒 تنبيه تسجيل الدخول:') }}</span> {{ __('مخصص لطاقم الفنادق حصراً. حسابات الزوار لا تفتح التطبيق. للتسجيل راجع مسؤول النظام.') }}
                         </div>
                     </div>
 
@@ -579,14 +579,14 @@
                         @if($hasSetup || file_exists(public_path('downloads/hotel_desktop_windows.zip')))
                         <a href="{{ route('downloads.windows') }}" class="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-blue-600 px-4 py-3 text-sm font-black text-white shadow-md hover:bg-blue-700 hover:shadow-lg transition">
                             <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M13 8V2H7v6H2l8 8 8-8h-5zM0 18h20v2H0v-2z"/></svg>
-                            <span>{{ $hasSetup ? 'تحميل برنامج التثبيت لويندوز' : 'تحميل نسخة ويندوز (.zip مجمعة)' }}</span>
+                            <span>{{ $hasSetup ? __('تحميل برنامج التثبيت لويندوز') : __('تحميل نسخة ويندوز (.zip مجمعة)') }}</span>
                         </a>
                         @else
-                        <div class="w-full rounded-2xl bg-slate-100 px-4 py-3 text-center text-sm font-black text-slate-500">نسخة ويندوز قريباً</div>
+                        <div class="w-full rounded-2xl bg-slate-100 px-4 py-3 text-center text-sm font-black text-slate-500">{{ __('نسخة ويندوز قريباً') }}</div>
                         @endif
 
                         <div class="flex items-center justify-between text-[10px] text-slate-400 px-1 pt-1">
-                            <span>الإصدار: v1.0.0 Release</span>
+                            <span>{{ __('الإصدار: v1.0.0 Release') }}</span>
                             <span>Windows 10 / 11 (64-bit)</span>
                         </div>
                     </div>
@@ -596,7 +596,7 @@
                 <div class="group relative flex flex-col justify-between rounded-3xl border-2 border-emerald-300 bg-white p-7 shadow-xl hover:shadow-2xl hover:border-emerald-500 transition-all duration-300 ring-2 ring-emerald-500/10">
                     {{-- Highlight banner --}}
                     <div class="absolute -top-3.5 right-6 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-3.5 py-0.5 text-[10px] font-black text-white shadow-sm uppercase tracking-wider">
-                        ⭐ متاح للجميع مجاناً
+                        {{ __('⭐ متاح للجميع مجاناً') }}
                     </div>
 
                     <div>
@@ -608,21 +608,21 @@
                                 </svg>
                             </div>
                             <span class="inline-flex items-center rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-black text-emerald-800">
-                                للنزلاء والزوار 📱
+                                {{ __('للنزلاء والزوار 📱') }}
                             </span>
                         </div>
 
-                        <h3 class="text-xl font-black text-slate-900 mb-2">تطبيق الأندرويد (Android APK)</h3>
+                        <h3 class="text-xl font-black text-slate-900 mb-2">{{ __('تطبيق الأندرويد (Android APK)') }}</h3>
                         <p class="text-xs text-slate-600 leading-relaxed mb-4">
-                            تصميم بوكينغ العالمي الأنيق. تصفح الفنادق والغرف بدون تسجيل مسبق، أو سجّل ببريدك الإلكتروني واستمتع بحجز فوري، نظام شات تفاعلي مباشر مع إدارة الفندق، وإشعارات حية.
+                            {{ __('تصميم بوكينغ العالمي الأنيق. تصفح الفنادق والغرف بدون تسجيل مسبق، أو سجّل ببريدك الإلكتروني واستمتع بحجز فوري، نظام شات تفاعلي مباشر مع إدارة الفندق، وإشعارات حية.') }}
                         </p>
 
                         {{-- Features mini tags --}}
                         <div class="flex flex-wrap gap-1.5 mb-5">
-                            <span class="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700">🏨 تصفح حر كالموقع</span>
-                            <span class="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700">💬 شات تفاعلي موحد</span>
-                            <span class="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700">🔔 إشعارات لحظية</span>
-                            <span class="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700">⚡ تسجيل جيميل وإيميل</span>
+                            <span class="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700">{{ __('🏨 تصفح حر كالموقع') }}</span>
+                            <span class="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700">{{ __('💬 شات تفاعلي موحد') }}</span>
+                            <span class="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700">{{ __('🔔 إشعارات لحظية') }}</span>
+                            <span class="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700">{{ __('⚡ تسجيل جيميل وإيميل') }}</span>
                         </div>
                     </div>
 
@@ -630,12 +630,12 @@
                     <div class="space-y-2.5 pt-2">
                         <a href="{{ route('downloads.android') }}" class="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-3.5 text-sm font-black text-white shadow-lg shadow-emerald-600/25 hover:from-emerald-700 hover:to-teal-700 hover:shadow-xl transition">
                             <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path d="M13 8V2H7v6H2l8 8 8-8h-5zM0 18h20v2H0v-2z"/></svg>
-                            <span>تحميل ملف التثبيت المباشر (APK)</span>
+                            <span>{{ __('تحميل ملف التثبيت المباشر (APK)') }}</span>
                         </a>
 
                         <div class="flex items-center justify-between text-[10px] text-slate-400 px-1 pt-1">
-                            <span>الحجم: 51.2 ميغابايت</span>
-                            <span>Android 8.0 فما فوق</span>
+                            <span>{{ __('الحجم: 51.2 ميغابايت') }}</span>
+                            <span>{{ __('Android 8.0 فما فوق') }}</span>
                         </div>
                     </div>
                 </div>
@@ -651,26 +651,26 @@
                                 </svg>
                             </div>
                             <span class="inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-[11px] font-black text-amber-900 border border-amber-300">
-                                ⏳ قريباً
+                                {{ __('⏳ قريباً') }}
                             </span>
                         </div>
 
-                        <h3 class="text-xl font-black text-slate-900 mb-2">تطبيق الآيفون (Apple iOS)</h3>
+                        <h3 class="text-xl font-black text-slate-900 mb-2">{{ __('تطبيق الآيفون (Apple iOS)') }}</h3>
                         <p class="text-xs text-slate-600 leading-relaxed mb-4">
-                            النسخة المخصصة لأجهزة iPhone و iPad قيد التحضير والرفع لمتجر App Store الرسمي، وتتضمن كافة ميزات الحجز السريع والمحادثة والإشعارات المباشرة.
+                            {{ __('النسخة المخصصة لأجهزة iPhone و iPad قيد التحضير والرفع لمتجر App Store الرسمي، وتتضمن كافة ميزات الحجز السريع والمحادثة والإشعارات المباشرة.') }}
                         </p>
 
                         <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center mb-5">
                             <span class="text-2xl block mb-1">🍏</span>
-                            <span class="text-xs font-bold text-slate-700">جاري الاعتماد على متجر Apple App Store</span>
-                            <p class="text-[11px] text-slate-400 mt-0.5">ستتوفر النسخة للتنزيل قريباً جداً</p>
+                            <span class="text-xs font-bold text-slate-700">{{ __('جاري الاعتماد على متجر Apple App Store') }}</span>
+                            <p class="text-[11px] text-slate-400 mt-0.5">{{ __('ستتوفر النسخة للتنزيل قريباً جداً') }}</p>
                         </div>
                     </div>
 
                     {{-- Disabled Action --}}
                     <div class="pt-2">
                         <button disabled class="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-2xl bg-slate-200 px-4 py-3.5 text-sm font-black text-slate-400">
-                            <span>متاح قريباً على App Store</span>
+                            <span>{{ __('متاح قريباً على App Store') }}</span>
                         </button>
                         <div class="text-center text-[10px] text-slate-400 pt-2">
                             iPhone • iPad • iOS 15+

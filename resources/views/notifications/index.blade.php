@@ -74,7 +74,7 @@
                                     </form>
                                 @endif
 
-                                <form action="{{ route('notifications.destroy', $notification) }}" method="POST" class="m-0" onsubmit="return confirm('هل تريد حذف هذا الإشعار؟')">
+                                <form action="{{ route('notifications.destroy', $notification) }}" method="POST" class="m-0" onsubmit="return confirm(@js(__('هل تريد حذف هذا الإشعار؟')))">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-link text-rose-500 hover:text-rose-700 text-xs p-1 text-decoration-none" title="{{ __('حذف الإشعار') }}">

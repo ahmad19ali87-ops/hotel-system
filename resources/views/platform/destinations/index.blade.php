@@ -4,23 +4,23 @@
 <div class="mx-auto max-w-6xl py-6 px-4">
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-blue-600 block mb-1">لوحة إدارة المنصة</span>
-            <h1 class="text-2xl sm:text-3xl font-black text-slate-900">تخصيص الوجهات السياحية والمظهر الخارجي</h1>
-            <p class="text-sm text-slate-500 mt-1">تعديل صور المحافظات، العبارات الترويجية، وروابط التوجيه في الصفحة الرئيسية للموقع</p>
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-600 block mb-1">{{ __('لوحة إدارة المنصة') }}</span>
+            <h1 class="text-2xl sm:text-3xl font-black text-slate-900">{{ __('تخصيص الوجهات السياحية والمظهر الخارجي') }}</h1>
+            <p class="text-sm text-slate-500 mt-1">{{ __('تعديل صور المحافظات، العبارات الترويجية، وروابط التوجيه في الصفحة الرئيسية للموقع') }}</p>
         </div>
         <div class="flex items-center gap-2">
             <a href="{{ route('home') }}" target="_blank" class="btn btn-outline-secondary btn-sm">
-                👁️ معاينة الموقع
+                {{ __('👁️ معاينة الموقع') }}
             </a>
             <a href="{{ route('platform.destinations.create') }}" class="btn btn-primary btn-sm shadow-sm font-bold">
-                ➕ إضافة وجهة / محافظة جديدة
+                {{ __('➕ إضافة وجهة / محافظة جديدة') }}
             </a>
         </div>
     </div>
 
     @if(session('status'))
         <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
-            {{ session('status') }}
+            {{ __(session('status')) }}
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     @endif
@@ -39,7 +39,7 @@
                     <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
                     <div class="absolute top-2.5 right-2.5">
                         <span class="badge {{ $dest->is_active ? 'bg-success' : 'bg-secondary' }}">
-                            {{ $dest->is_active ? 'نشط' : 'معطل' }}
+                            {{ $dest->is_active ? __('نشط') : __('معطل') }}
                         </span>
                     </div>
                     <div class="absolute bottom-2.5 right-3 left-3 text-white">
@@ -55,19 +55,19 @@
 
                 <div class="p-4 flex flex-col justify-between flex-1">
                     <div class="text-xs text-slate-500 mb-3 space-y-1">
-                        <div><strong class="text-slate-700">الرابط:</strong> <span class="text-blue-600 break-all">{{ $dest->link ?: 'تلقائي (فلتر المحافظة)' }}</span></div>
-                        <div><strong class="text-slate-700">الترتيب:</strong> {{ $dest->sort_order }}</div>
+                        <div><strong class="text-slate-700">{{ __('الرابط:') }}</strong> <span class="text-blue-600 break-all">{{ $dest->link ?: __('تلقائي (فلتر المحافظة)') }}</span></div>
+                        <div><strong class="text-slate-700">{{ __('الترتيب:') }}</strong> {{ $dest->sort_order }}</div>
                     </div>
 
                     <div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
                         <a href="{{ route('platform.destinations.edit', $dest) }}" class="btn btn-outline-primary btn-sm flex-1 text-xs font-bold">
-                            ✏️ تعديل
+                            {{ __('✏️ تعديل') }}
                         </a>
-                        <form action="{{ route('platform.destinations.destroy', $dest) }}" method="POST" onsubmit="return confirm('هل أنت متأكد من حذف هذه الوجهة السياحية؟');" class="m-0">
+                        <form action="{{ route('platform.destinations.destroy', $dest) }}" method="POST" onsubmit="return confirm(@js(__('هل أنت متأكد من حذف هذه الوجهة السياحية؟')));" class="m-0">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-outline-danger btn-sm text-xs font-bold">
-                                🗑️ حذف
+                                {{ __('🗑️ حذف') }}
                             </button>
                         </form>
                     </div>
@@ -76,10 +76,10 @@
         @empty
             <div class="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
                 <span class="text-4xl block mb-2">🏛️</span>
-                <h3 class="text-base font-bold text-slate-800">لا توجد وجهات سياحية مضافة حالياً</h3>
-                <p class="text-xs text-slate-500 mt-1">أضف محافظات ووجهات مميزة لتظهر في واجهة الموقع الخارجية أمام الزوار.</p>
+                <h3 class="text-base font-bold text-slate-800">{{ __('لا توجد وجهات سياحية مضافة حالياً') }}</h3>
+                <p class="text-xs text-slate-500 mt-1">{{ __('أضف محافظات ووجهات مميزة لتظهر في واجهة الموقع الخارجية أمام الزوار.') }}</p>
                 <a href="{{ route('platform.destinations.create') }}" class="btn btn-primary btn-sm mt-4 font-bold">
-                    ➕ إضافة وجهة الآن
+                    {{ __('➕ إضافة وجهة الآن') }}
                 </a>
             </div>
         @endforelse

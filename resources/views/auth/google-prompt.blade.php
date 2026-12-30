@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'تسجيل الدخول عبر حساب Google')
+@section('title', __('تسجيل الدخول عبر حساب Google'))
 
 @section('content')
 <div class="row justify-content-center py-5">
@@ -15,20 +15,20 @@
                         <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
                     </svg>
                 </div>
-                <h4 class="font-black text-2xl mb-1 text-white">تسجيل الدخول بحساب Google</h4>
-                <p class="text-xs text-blue-100 mb-0">اختر حسابك الرسمي للمتابعة وتأكيد الهوية بأمان</p>
+                <h4 class="font-black text-2xl mb-1 text-white">{{ __('تسجيل الدخول بحساب Google') }}</h4>
+                <p class="text-xs text-blue-100 mb-0">{{ __('اختر حسابك الرسمي للمتابعة وتأكيد الهوية بأمان') }}</p>
             </div>
 
             <div class="card-body p-4 sm:p-5">
                 @if(session('info'))
                     <div class="alert alert-info rounded-2xl text-xs font-semibold mb-3">
-                        ℹ️ {{ session('info') }}
+                        ℹ️ {{ __(session('info')) }}
                     </div>
                 @endif
 
                 @if(session('warning'))
                     <div class="alert alert-warning rounded-2xl text-xs font-semibold mb-3">
-                        ⚠️ {{ session('warning') }}
+                        ⚠️ {{ __(session('warning')) }}
                     </div>
                 @endif
 
@@ -66,13 +66,13 @@
                             <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
                             <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
                         </svg>
-                        <span>التوجيه المباشر إلى صفحة حسابات Google</span>
+                        <span>{{ __('التوجيه المباشر إلى صفحة حسابات Google') }}</span>
                     </a>
                 </div>
 
                 <div class="text-center mt-4 pt-3 border-top border-slate-100 dark:border-slate-800">
                     <a href="{{ route('login') }}" class="text-xs font-bold text-slate-500 hover:text-slate-800 text-decoration-none">
-                        &larr; العودة لصفحة تسجيل الدخول المعتادة
+                        {!! __('&larr; العودة لصفحة تسجيل الدخول المعتادة') !!}
                     </a>
                 </div>
             </div>

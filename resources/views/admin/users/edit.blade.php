@@ -3,13 +3,13 @@
 @section('content')
 <div class="container my-4">
 
-    <h2 class="mb-4">تعديل بيانات الموظف</h2>
+    <h2 class="mb-4">{{ __('تعديل بيانات الموظف') }}</h2>
 
     @if($errors->any())
         <div class="alert alert-danger mb-4">
             <ul class="mb-0">
                 @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
+                    <li>{{ __($error) }}</li>
                 @endforeach
             </ul>
         </div>
@@ -19,28 +19,28 @@
         @csrf @method('PUT')
 
         <div class="mb-3">
-            <label class="form-label">الاسم</label>
+            <label class="form-label">{{ __('الاسم') }}</label>
             <input type="text" name="name" value="{{ old('name', $user->name) }}" required class="form-control">
         </div>
 
         <div class="mb-3">
-            <label class="form-label">البريد الإلكتروني</label>
+            <label class="form-label">{{ __('البريد الإلكتروني') }}</label>
             <input type="email" name="email" value="{{ old('email', $user->email) }}" required class="form-control">
         </div>
 
         <div class="mb-3">
-            <label class="form-label">الدور الوظيفي</label>
+            <label class="form-label">{{ __('الدور الوظيفي') }}</label>
             <select name="role" class="form-select" required>
-                <option value="hotel_owner" {{ old('role', $user->role) == 'hotel_owner' ? 'selected' : '' }}>مالك الفندق (اطلاع وقراءة كاملة فقط)</option>
-                <option value="reception" {{ old('role', $user->role) == 'reception' ? 'selected' : '' }}>استقبال</option>
-                <option value="accountant" {{ old('role', $user->role) == 'accountant' ? 'selected' : '' }}>محاسب</option>
-                <option value="maintenance" {{ old('role', $user->role) == 'maintenance' ? 'selected' : '' }}>صيانة</option>
-                <option value="cleaner" {{ old('role', $user->role) == 'cleaner' ? 'selected' : '' }}>تنظيف</option>
+                <option value="hotel_owner" {{ old('role', $user->role) == 'hotel_owner' ? 'selected' : '' }}>{{ __('مالك الفندق (اطلاع وقراءة كاملة فقط)') }}</option>
+                <option value="reception" {{ old('role', $user->role) == 'reception' ? 'selected' : '' }}>{{ __('استقبال') }}</option>
+                <option value="accountant" {{ old('role', $user->role) == 'accountant' ? 'selected' : '' }}>{{ __('محاسب') }}</option>
+                <option value="maintenance" {{ old('role', $user->role) == 'maintenance' ? 'selected' : '' }}>{{ __('صيانة') }}</option>
+                <option value="cleaner" {{ old('role', $user->role) == 'cleaner' ? 'selected' : '' }}>{{ __('تنظيف') }}</option>
             </select>
         </div>
 
         <div class="mb-3">
-            <label class="form-label">كلمة المرور الجديدة (اتركها فارغة إذا لا تريد تغييرها)</label>
+            <label class="form-label">{{ __('كلمة المرور الجديدة (اتركها فارغة إذا لا تريد تغييرها)') }}</label>
             <input type="password" name="password" minlength="8" class="form-control" autocomplete="new-password">
         </div>
 
@@ -48,10 +48,10 @@
         <div class="card bg-light border-primary-subtle p-3 mb-4 rounded-3">
             <h5 class="fw-bold text-primary mb-1 d-flex align-items-center gap-2">
                 <span>🛡️</span>
-                <span>صلاحيات وميزات إضافية للموظف</span>
+                <span>{{ __('صلاحيات وميزات إضافية للموظف') }}</span>
             </h5>
             <p class="text-muted small mb-3">
-                يمكن لمدير الفندق منح هذا الموظف ميزات إضافية بجانب دوره الوظيفي الأساسي (مثل منح موظف الاستقبال صلاحيات المحاسبة أو الفواتير).
+                {{ __('يمكن لمدير الفندق منح هذا الموظف ميزات إضافية بجانب دوره الوظيفي الأساسي (مثل منح موظف الاستقبال صلاحيات المحاسبة أو الفواتير).') }}
             </p>
             @php
                 $userPerms = old('permissions', $user->permissions_list ?? []);
@@ -68,7 +68,7 @@
             </div>
         </div>
 
-        <button class="btn btn-success w-100 py-2.5 fw-bold shadow-sm">حفظ التعديلات والصلاحيات</button>
+        <button class="btn btn-success w-100 py-2.5 fw-bold shadow-sm">{{ __('حفظ التعديلات والصلاحيات') }}</button>
     </form>
 
 </div>

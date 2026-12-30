@@ -8,8 +8,8 @@
 
     {{-- المحافظة والتصنيف --}}
     <p class="text-muted">
-        المحافظة: {{ $hotel->province }} <br>
-        التصنيف:
+        {{ __('المحافظة:') }} {{ __($hotel->province) }} <br>
+        {{ __('التصنيف:') }}
         @for($i = 0; $i < $hotel->stars; $i++)
             ⭐
         @endfor
@@ -38,13 +38,13 @@
 
     {{-- وصف الفندق --}}
     <div class="mb-4">
-        <h4>وصف الفندق</h4>
+        <h4>{{ __('وصف الفندق') }}</h4>
         <p>{{ $hotel->description }}</p>
     </div>
 
     {{-- زر الغرف المتاحة --}}
     <a href="/hotel/{{ $hotel->slug }}/rooms" class="btn btn-primary btn-lg w-100">
-        شاهد الغرف المتاحة
+        {{ __('شاهد الغرف المتاحة') }}
     </a>
 
 </div>

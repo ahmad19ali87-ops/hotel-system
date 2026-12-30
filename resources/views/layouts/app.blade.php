@@ -2,7 +2,7 @@
     $siteFavicon = \App\Models\SiteSetting::getImageUrl('site_favicon'); 
     $siteLogo = \App\Models\SiteSetting::getImageUrl('site_logo');
     $siteIcon = \App\Models\SiteSetting::get('site_icon', '🏨');
-    $siteName = \App\Models\SiteSetting::get('site_name', 'نظام إدارة وحجز الفنادق');
+    $siteName = __(\App\Models\SiteSetting::get('site_name', 'نظام إدارة وحجز الفنادق'));
     $locale = $currentLocale ?? session('locale', 'ar');
     $isEn = ($locale === 'en');
     $dir = $isEn ? 'ltr' : 'rtl';
@@ -12,9 +12,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <title>{{ \App\Models\SiteSetting::get('meta_title', config('app.name', $siteName)) }}</title>
-    <meta name="description" content="{{ \App\Models\SiteSetting::get('meta_description') }}">
-    <meta name="keywords" content="{{ \App\Models\SiteSetting::get('meta_keywords') }}">
+    <title>{{ __(\App\Models\SiteSetting::get('meta_title', config('app.name', $siteName))) }}</title>
+    <meta name="description" content="{{ __(\App\Models\SiteSetting::get('meta_description') ?? '') }}">
+    <meta name="keywords" content="{{ __(\App\Models\SiteSetting::get('meta_keywords') ?? '') }}">
     @if($siteFavicon)
         <link rel="icon" href="{{ $siteFavicon }}">
     @endif
@@ -654,19 +654,19 @@
             <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2 text-xs sm:text-sm">
                 <div class="d-flex align-items-center gap-2">
                     <span class="inline-flex items-center justify-center h-6 w-6 rounded-full bg-slate-950 text-amber-300 text-xs shadow-inner">⚡</span>
-                    <span><strong>{{ $isEn ? 'Demo Mode Active' : 'وضع التجربة الفندقية التفاعلي (Demo Mode)' }}:</strong> {{ $isEn ? 'You are exploring the hotel management dashboard in sandbox mode. Changes are isolated.' : 'أنت الآن في لوحة إدارة تجريبية معزولة. يمكنك تجربة كل الخصائص، وتُحذف كافة البيانات تلقائياً عند الخروج.' }}</span>
+                    <span><strong>{{ $isEn ? 'Demo Mode Active' : __('وضع التجربة الفندقية التفاعلي (Demo Mode)') }}:</strong> {{ $isEn ? 'You are exploring the hotel management dashboard in sandbox mode. Changes are isolated.' : __('أنت الآن في لوحة إدارة تجريبية معزولة. يمكنك تجربة كل الخصائص، وتُحذف كافة البيانات تلقائياً عند الخروج.') }}</span>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <form action="{{ route('demo.reset') }}" method="POST" class="m-0" onsubmit="return confirm('{{ $isEn ? 'Reset demo data back to clean state?' : 'هل تريد إعادة ضبط بيانات التجربة للحالة النظيفة؟' }}')">
                         @csrf
                         <button type="submit" class="btn btn-dark btn-sm py-1 px-2.5 font-bold text-xs rounded-lg shadow-sm">
-                            🔄 {{ $isEn ? 'Reset Data' : 'إعادة ضبط التجربة' }}
+                            🔄 {{ $isEn ? 'Reset Data' : __('إعادة ضبط التجربة') }}
                         </button>
                     </form>
                     <form action="{{ route('demo.exit') }}" method="POST" class="m-0">
                         @csrf
                         <button type="submit" class="btn btn-danger btn-sm py-1 px-3 font-bold text-xs rounded-lg shadow-sm">
-                            🚪 {{ $isEn ? 'Exit Demo' : 'إنهاء التجربة والخروج' }}
+                            🚪 {{ $isEn ? 'Exit Demo' : __('إنهاء التجربة والخروج') }}
                         </button>
                     </form>
                 </div>
@@ -697,7 +697,7 @@
                         {{ Auth::user()?->hotel?->name ?? $siteName }}
                     </span>
                     <span class="text-[10px] text-slate-300 font-semibold tracking-wider block">
-                        {{ Auth::user()?->hotel ? ($isEn ? 'Hotel Management System' : 'نظام الإدارة الفندقية المتكامل') : ($isEn ? 'Hotel Booking Portal' : 'بوابة حجز الفنادق') }}
+                        {{ Auth::user()?->hotel ? ($isEn ? 'Hotel Management System' : __('نظام الإدارة الفندقية المتكامل')) : ($isEn ? 'Hotel Booking Portal' : __('بوابة حجز الفنادق')) }}
                     </span>
                 </div>
             </a>
@@ -711,42 +711,42 @@
                     {{-- 0. GUEST USER (حساب زائر / نزيل) --}}
                     @if(Auth::user()->role === 'guest')
                         <a href="{{ route('home') }}" class="nav-link-direct">
-                            <span>🏠</span> {{ $isEn ? 'Home' : 'الرئيسية' }}
+                            <span>🏠</span> {{ $isEn ? 'Home' : __('الرئيسية') }}
                         </a>
                         <a href="{{ route('guest.bookings') }}" class="nav-link-direct">
-                            <span>🛎️</span> {{ $isEn ? 'My Bookings' : 'حجوزاتي' }}
+                            <span>🛎️</span> {{ $isEn ? 'My Bookings' : __('حجوزاتي') }}
                         </a>
                         <a href="{{ route('offers.index') }}" class="nav-link-direct">
-                            <span>🏷️</span> {{ $isEn ? 'Current Offers' : 'العروض الحالية' }}
+                            <span>🏷️</span> {{ $isEn ? 'Current Offers' : __('العروض الحالية') }}
                         </a>
                         <a href="{{ route('home') }}#downloads" class="nav-link-direct">
-                            <span>📲</span> {{ $isEn ? 'Apps' : 'التطبيقات' }}
+                            <span>📲</span> {{ $isEn ? 'Apps' : __('التطبيقات') }}
                         </a>
                         <a href="{{ route('guest.messages') }}" class="nav-link-direct position-relative">
-                            <span>✉️</span> {{ $isEn ? 'Messages' : 'صندوق الرسائل' }}
+                            <span>✉️</span> {{ $isEn ? 'Messages' : __('صندوق الرسائل') }}
                             @if($unreadMessagesCount > 0)
                                 <span class="badge bg-danger rounded-pill ms-1 text-[10px]">{{ $unreadMessagesCount }}</span>
                             @endif
                         </a>
                         <a href="{{ route('guest.profile') }}" class="nav-link-direct">
-                            <span>👤</span> {{ $isEn ? 'My Profile' : 'ملفي الشخصي' }}
+                            <span>👤</span> {{ $isEn ? 'My Profile' : __('ملفي الشخصي') }}
                         </a>
 
                     {{-- 1. SUPER ADMIN / PLATFORM ADMIN --}}
                     @elseif(in_array(Auth::user()->role, ['super_admin', 'platform_admin']))
                         <a href="{{ route('platform.dashboard') }}" class="nav-link-direct">
-                            <span>📊</span> {{ $isEn ? 'Platform Dashboard' : 'لوحة المنصة' }}
+                            <span>📊</span> {{ $isEn ? 'Platform Dashboard' : __('لوحة المنصة') }}
                         </a>
 
                         <a href="{{ route('platform.crm.index') }}" class="nav-link-direct text-indigo-700 fw-bold">
-                            <span>💼</span> {{ $isEn ? 'Platform CRM' : 'نظام CRM والاشتراكات' }}
+                            <span>💼</span> {{ $isEn ? 'Platform CRM' : __('نظام CRM والاشتراكات') }}
                         </a>
 
                         @if(Auth::user()->hasPermission('hotels_create') || Auth::user()->hasPermission('hotels_edit') || Auth::user()->role === 'super_admin')
                             <div class="nav-item dropdown">
                                 <button class="nav-dropdown-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                     <span>🏨</span>
-                                    <span>{{ $isEn ? 'Hotel Management' : 'إدارة الفنادق' }}</span>
+                                    <span>{{ $isEn ? 'Hotel Management' : __('إدارة الفنادق') }}</span>
                                     <span class="dropdown-chevron">▼</span>
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-end custom-dropdown-menu">
@@ -754,8 +754,8 @@
                                         <a class="custom-dropdown-item" href="{{ route('platform.hotels.index') }}">
                                             <span class="dropdown-item-icon bg-blue-100 text-blue-700">🏨</span>
                                             <div>
-                                                <span class="dropdown-item-title">{{ $isEn ? 'Subscribed Hotels' : 'الفنادق المشتركة' }}</span>
-                                                <span class="dropdown-item-desc">{{ $isEn ? 'Add, edit and manage hotels' : 'إضافة وتعديل وحظر الفنادق' }}</span>
+                                                <span class="dropdown-item-title">{{ $isEn ? 'Subscribed Hotels' : __('الفنادق المشتركة') }}</span>
+                                                <span class="dropdown-item-desc">{{ $isEn ? 'Add, edit and manage hotels' : __('إضافة وتعديل وحظر الفنادق') }}</span>
                                             </div>
                                         </a>
                                     </li>
@@ -763,8 +763,8 @@
                                         <a class="custom-dropdown-item" href="{{ route('platform.destinations.index') }}">
                                             <span class="dropdown-item-icon bg-emerald-100 text-emerald-700">📍</span>
                                             <div>
-                                                <span class="dropdown-item-title">{{ $isEn ? 'Destinations & Cities' : 'الوجهات والمحافظات' }}</span>
-                                                <span class="dropdown-item-desc">{{ $isEn ? 'Manage destination photos & links' : 'إدارة صور وروابط المدن' }}</span>
+                                                <span class="dropdown-item-title">{{ $isEn ? 'Destinations & Cities' : __('الوجهات والمحافظات') }}</span>
+                                                <span class="dropdown-item-desc">{{ $isEn ? 'Manage destination photos & links' : __('إدارة صور وروابط المدن') }}</span>
                                             </div>
                                         </a>
                                     </li>
@@ -772,8 +772,8 @@
                                         <a class="custom-dropdown-item" href="{{ route('admin.app-manager.index') }}">
                                             <span class="dropdown-item-icon bg-purple-100 text-purple-700">📱</span>
                                             <div>
-                                                <span class="dropdown-item-title">{{ $isEn ? 'Mobile App Manager' : 'إدارة تطبيق الجوال' }}</span>
-                                                <span class="dropdown-item-desc">{{ $isEn ? 'Destinations photos & promo banners' : 'صور الوجهات والبنرات الإعلانية' }}</span>
+                                                <span class="dropdown-item-title">{{ $isEn ? 'Mobile App Manager' : __('إدارة تطبيق الجوال') }}</span>
+                                                <span class="dropdown-item-desc">{{ $isEn ? 'Destinations photos & promo banners' : __('صور الوجهات والبنرات الإعلانية') }}</span>
                                             </div>
                                         </a>
                                     </li>
@@ -782,12 +782,12 @@
                         @endif
 
                         <a href="{{ route('admin.app-manager.index') }}" class="nav-link-direct">
-                            <span>📱</span> {{ $isEn ? 'Mobile App' : 'تطبيق الجوال' }}
+                            <span>📱</span> {{ $isEn ? 'Mobile App' : __('تطبيق الجوال') }}
                         </a>
 
                         @if(Auth::user()->role === 'super_admin')
                             <a href="{{ route('platform.security.index') }}" class="nav-link-direct text-danger fw-bold">
-                                <span>🛡️</span> {{ $isEn ? 'Security Monitoring' : 'لوحة الأمان والمراقبة' }}
+                                <span>🛡️</span> {{ $isEn ? 'Security Monitoring' : __('لوحة الأمان والمراقبة') }}
                             </a>
                         @endif
 
@@ -795,7 +795,7 @@
                             <div class="nav-item dropdown">
                                 <button class="nav-dropdown-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                     <span>⚙️</span>
-                                    <span>{{ $isEn ? 'Platform Settings' : 'إعدادات المنصة' }}</span>
+                                    <span>{{ $isEn ? 'Platform Settings' : __('إعدادات المنصة') }}</span>
                                     <span class="dropdown-chevron">▼</span>
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-end custom-dropdown-menu">
@@ -804,8 +804,8 @@
                                             <a class="custom-dropdown-item" href="{{ route('platform.settings.edit') }}">
                                                 <span class="dropdown-item-icon bg-amber-100 text-amber-700">🎨</span>
                                                 <div>
-                                                    <span class="dropdown-item-title">{{ $isEn ? 'Appearance & Theme' : 'مظهر المنصة والواجهة' }}</span>
-                                                    <span class="dropdown-item-desc">{{ $isEn ? 'Hero banner, logos and site texts' : 'البانر واللوجو ونصوص الموقع' }}</span>
+                                                    <span class="dropdown-item-title">{{ $isEn ? 'Appearance & Theme' : __('مظهر المنصة والواجهة') }}</span>
+                                                    <span class="dropdown-item-desc">{{ $isEn ? 'Hero banner, logos and site texts' : __('البانر واللوجو ونصوص الموقع') }}</span>
                                                 </div>
                                             </a>
                                         </li>
@@ -815,8 +815,8 @@
                                             <a class="custom-dropdown-item" href="{{ route('platform.admins.index') }}">
                                                 <span class="dropdown-item-icon bg-purple-100 text-purple-700">👥</span>
                                                 <div>
-                                                    <span class="dropdown-item-title">{{ $isEn ? 'Platform Admins & Roles' : 'مدراء المنصة والصلاحيات' }}</span>
-                                                    <span class="dropdown-item-desc">{{ $isEn ? 'Manage admins and granular permissions' : 'إدارة الحسابات وتوزيع الصلاحيات' }}</span>
+                                                    <span class="dropdown-item-title">{{ $isEn ? 'Platform Admins & Roles' : __('مدراء المنصة والصلاحيات') }}</span>
+                                                    <span class="dropdown-item-desc">{{ $isEn ? 'Manage admins and granular permissions' : __('إدارة الحسابات وتوزيع الصلاحيات') }}</span>
                                                 </div>
                                             </a>
                                         </li>
@@ -832,7 +832,7 @@
                         <div class="nav-item dropdown">
                             <button class="nav-dropdown-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 <span>🏢</span>
-                                <span>{{ $isEn ? 'Hotel Management' : 'إدارة الفندق' }}</span>
+                                <span>{{ $isEn ? 'Hotel Management' : __('إدارة الفندق') }}</span>
                                 <span class="dropdown-chevron">▼</span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end custom-dropdown-menu">
@@ -840,8 +840,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('admin.dashboard') }}">
                                         <span class="dropdown-item-icon bg-blue-100 text-blue-700">📊</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Hotel Dashboard' : 'لوحة الفندق' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Quick stats and occupancy summary' : 'الإحصائيات السريعة ومعدل الإشغال' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Hotel Dashboard' : __('لوحة الفندق') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Quick stats and occupancy summary' : __('الإحصائيات السريعة ومعدل الإشغال') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -849,8 +849,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('admin.offers.index') }}">
                                         <span class="dropdown-item-icon bg-pink-100 text-pink-700">🏷️</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Promotional Offers' : 'العروض الترويجية' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Discounts & special pricing packages' : 'إدارة وتخصيص باقات العروض والخصومات' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Promotional Offers' : __('العروض الترويجية') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Discounts & special pricing packages' : __('إدارة وتخصيص باقات العروض والخصومات') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -858,8 +858,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('admin.hotel-profile.edit') }}">
                                         <span class="dropdown-item-icon bg-amber-100 text-amber-700">🏨</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Hotel Profile' : 'بروفايل الفندق' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Photos, amenities, tagline and phone' : 'تعديل الصور والمزايا وأرقام الهاتف' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Hotel Profile' : __('بروفايل الفندق') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Photos, amenities, tagline and phone' : __('تعديل الصور والمزايا وأرقام الهاتف') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -867,8 +867,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('employees.index') }}">
                                         <span class="dropdown-item-icon bg-indigo-100 text-indigo-700">👥</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Staff Management' : 'شؤون الموظفين' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Staff accounts and assigned roles' : 'حسابات الموظفين وصلاحيات العمل' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Staff Management' : __('شؤون الموظفين') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Staff accounts and assigned roles' : __('حسابات الموظفين وصلاحيات العمل') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -876,8 +876,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('admin.reports') }}">
                                         <span class="dropdown-item-icon bg-purple-100 text-purple-700">📈</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Comprehensive Reports' : 'التقارير الشاملة' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Daily, monthly and annual reports' : 'تقارير الإيرادات والإشغال والصيانة' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Comprehensive Reports' : __('التقارير الشاملة') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Daily, monthly and annual reports' : __('تقارير الإيرادات والإشغال والصيانة') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -885,8 +885,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('admin.subscription.index') }}">
                                         <span class="dropdown-item-icon bg-emerald-100 text-emerald-700">💳</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Hotel Subscription' : 'باقتي واشتراك الفندق' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Plan details, expiry & renewal' : 'تفاصيل الخطة، الصلاحية، وطلب التجديد' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Hotel Subscription' : __('باقتي واشتراك الفندق') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Plan details, expiry & renewal' : __('تفاصيل الخطة، الصلاحية، وطلب التجديد') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -894,8 +894,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('admin.support.index') }}">
                                         <span class="dropdown-item-icon bg-cyan-100 text-cyan-700">🎧</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Technical Support' : 'الدعم الفني والمساعدة' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Open and follow up support tickets' : 'فتح ومتابعة تذاكر الدعم الفني الفوري' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Technical Support' : __('الدعم الفني والمساعدة') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Open and follow up support tickets' : __('فتح ومتابعة تذاكر الدعم الفني الفوري') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -906,7 +906,7 @@
                         <div class="nav-item dropdown">
                             <button class="nav-dropdown-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 <span>🛎️</span>
-                                <span>{{ $isEn ? 'Bookings & Stays' : 'الحجوزات والتسكين' }}</span>
+                                <span>{{ $isEn ? 'Bookings & Stays' : __('الحجوزات والتسكين') }}</span>
                                 <span class="dropdown-chevron">▼</span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end custom-dropdown-menu">
@@ -914,8 +914,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('bookings.index') }}">
                                         <span class="dropdown-item-icon bg-blue-100 text-blue-700">📅</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Bookings' : 'الحجوزات' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'New bookings, confirmation & check-in' : 'إدارة وتأكيد حجوزات النزلاء' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Bookings' : __('الحجوزات') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'New bookings, confirmation & check-in' : __('إدارة وتأكيد حجوزات النزلاء') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -923,8 +923,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('rooms.index') }}">
                                         <span class="dropdown-item-icon bg-emerald-100 text-emerald-700">🚪</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Rooms' : 'الغرف' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Pricing in SYP & USD, room status' : 'تسعير بالليرة والدولار وحالة الغرفة' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Rooms' : __('الغرف') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Pricing in SYP & USD, room status' : __('تسعير بالليرة والدولار وحالة الغرفة') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -932,8 +932,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('room-types.index') }}">
                                         <span class="dropdown-item-icon bg-cyan-100 text-cyan-700">🏷️</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Room Types' : 'أنواع الغرف' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Single, double, luxury suites' : 'مفردة، مزدوجة، أجنحة ملكية' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Room Types' : __('أنواع الغرف') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Single, double, luxury suites' : __('مفردة، مزدوجة، أجنحة ملكية') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -941,8 +941,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('guests.index') }}">
                                         <span class="dropdown-item-icon bg-violet-100 text-violet-700">👤</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Guests Directory' : 'سجل النزلاء' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Guest records, ID scan and documents' : 'بيانات النزلاء ورفع ومسح الوثائق' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Guests Directory' : __('سجل النزلاء') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Guest records, ID scan and documents' : __('بيانات النزلاء ورفع ومسح الوثائق') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -953,7 +953,7 @@
                         <div class="nav-item dropdown">
                             <button class="nav-dropdown-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 <span>💼</span>
-                                <span>{{ $isEn ? 'Finance & Accounts' : 'المحاسبة والمالية' }}</span>
+                                <span>{{ $isEn ? 'Finance & Accounts' : __('المحاسبة والمالية') }}</span>
                                 <span class="dropdown-chevron">▼</span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end custom-dropdown-menu">
@@ -961,8 +961,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('invoices.index') }}">
                                         <span class="dropdown-item-icon bg-emerald-100 text-emerald-700">🧾</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Invoices' : 'الفواتير' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Issue invoices, checkout & payments' : 'إصدار وتسديد فواتير الإقامة' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Invoices' : __('الفواتير') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Issue invoices, checkout & payments' : __('إصدار وتسديد فواتير الإقامة') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -970,8 +970,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('accounts.index') }}">
                                         <span class="dropdown-item-icon bg-blue-100 text-blue-700">💰</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Accounting' : 'المحاسبة' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Inflows, outflows and cash book' : 'حركات القبض والصرف والمصروفات' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Accounting' : __('المحاسبة') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Inflows, outflows and cash book' : __('حركات القبض والصرف والمصروفات') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -979,8 +979,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('accounts.reports') }}">
                                         <span class="dropdown-item-icon bg-indigo-100 text-indigo-700">🏦</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Bank Statement & Ledger' : 'كشف الحساب والستيتمنت' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Strict currency separation (SYP / USD)' : 'كشف بنكي مفصول بالليرة والدولار' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Bank Statement & Ledger' : __('كشف الحساب والستيتمنت') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Strict currency separation (SYP / USD)' : __('كشف بنكي مفصول بالليرة والدولار') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -988,8 +988,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('deletion-logs.index') }}">
                                         <span class="dropdown-item-icon bg-rose-100 text-rose-700">🗑️</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Deletion Logs & Audit' : 'سجل المحذوفات والرقابة' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Audit deleted invoices & bookings with reasons' : 'سجل الحذف وسبب العمليات المحذوفة' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Deletion Logs & Audit' : __('سجل المحذوفات والرقابة') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Audit deleted invoices & bookings with reasons' : __('سجل الحذف وسبب العمليات المحذوفة') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -1000,7 +1000,7 @@
                         <div class="nav-item dropdown">
                             <button class="nav-dropdown-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 <span>🛠️</span>
-                                <span>{{ $isEn ? 'Operations & Services' : 'التشغيل والخدمات' }}</span>
+                                <span>{{ $isEn ? 'Operations & Services' : __('التشغيل والخدمات') }}</span>
                                 <span class="dropdown-chevron">▼</span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end custom-dropdown-menu">
@@ -1008,8 +1008,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('maintenance.index') }}">
                                         <span class="dropdown-item-icon bg-amber-100 text-amber-700">🔧</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Maintenance' : 'إدارة الصيانة' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Work orders and room maintenance' : 'بلاغات الأعطال وأوامر الصيانة' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Maintenance' : __('إدارة الصيانة') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Work orders and room maintenance' : __('بلاغات الأعطال وأوامر الصيانة') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -1017,8 +1017,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('cleaning.index') }}">
                                         <span class="dropdown-item-icon bg-teal-100 text-teal-700">🧹</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Housekeeping & Cleaning' : 'التدبير الفندقي والتنظيف' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Room cleaning tasks and inspection' : 'مهام تنظيف وتجهيز الغرف' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Housekeeping & Cleaning' : __('التدبير الفندقي والتنظيف') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Room cleaning tasks and inspection' : __('مهام تنظيف وتجهيز الغرف') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -1026,8 +1026,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('complaints.index') }}">
                                         <span class="dropdown-item-icon bg-rose-100 text-rose-700">💬</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Guest Complaints' : 'شكاوى النزلاء' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Review and resolve guest issues' : 'متابعة ومعالجة ملاحظات النزلاء' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Guest Complaints' : __('شكاوى النزلاء') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Review and resolve guest issues' : __('متابعة ومعالجة ملاحظات النزلاء') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -1041,12 +1041,12 @@
                                         </span>
                                         <div>
                                             <span class="dropdown-item-title d-flex align-items-center gap-1.5">
-                                                {{ $isEn ? 'Message Inbox' : 'صندوق الرسائل' }}
+                                                {{ $isEn ? 'Message Inbox' : __('صندوق الرسائل') }}
                                                 @if($unreadMessagesCount > 0)
                                                     <span class="badge bg-danger rounded-pill text-[10px]">{{ $unreadMessagesCount }}</span>
                                                 @endif
                                             </span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Internal staff communications' : 'المراسلات الداخلية بين الموظفين' }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Internal staff communications' : __('المراسلات الداخلية بين الموظفين') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -1057,7 +1057,7 @@
                         <div class="nav-item dropdown">
                             <button class="nav-dropdown-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 <span>⚙️</span>
-                                <span>{{ $isEn ? 'System Tools' : 'أدوات النظام' }}</span>
+                                <span>{{ $isEn ? 'System Tools' : __('أدوات النظام') }}</span>
                                 <span class="dropdown-chevron">▼</span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end custom-dropdown-menu">
@@ -1065,8 +1065,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('admin.printer-settings.edit') }}">
                                         <span class="dropdown-item-icon bg-emerald-100 text-emerald-700">🖨️</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Printers & Scanner' : 'إعدادات الطباعة والسكنر' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Printers, webcam & scanner settings' : 'طابعات الفواتير والكاميرا والماسح' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Printers & Scanner' : __('إعدادات الطباعة والسكنر') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Printers, webcam & scanner settings' : __('طابعات الفواتير والكاميرا والماسح') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -1074,8 +1074,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('admin.backup.index') }}">
                                         <span class="dropdown-item-icon bg-amber-100 text-amber-700">💾</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Backup & Restore' : 'النسخ الاحتياطي والاستعادة' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Export and restore JSON hotel backup' : 'تصدير واسترجاع بيانات الفندق JSON' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Backup & Restore' : __('النسخ الاحتياطي والاستعادة') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Export and restore JSON hotel backup' : __('تصدير واسترجاع بيانات الفندق JSON') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -1087,7 +1087,7 @@
                         <div class="nav-item dropdown">
                             <button class="nav-dropdown-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 <span>🛎️</span>
-                                <span>{{ $isEn ? 'Front Desk' : 'الاستقبال والتسكين' }}</span>
+                                <span>{{ $isEn ? 'Front Desk' : __('الاستقبال والتسكين') }}</span>
                                 <span class="dropdown-chevron">▼</span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end custom-dropdown-menu">
@@ -1095,8 +1095,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('bookings.index') }}">
                                         <span class="dropdown-item-icon bg-blue-100 text-blue-700">📅</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Bookings' : 'الحجوزات' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Check-ins and guest reservations' : 'حجوزات النزلاء وإجراءات الدخول' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Bookings' : __('الحجوزات') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Check-ins and guest reservations' : __('حجوزات النزلاء وإجراءات الدخول') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -1104,18 +1104,18 @@
                                     <a class="custom-dropdown-item" href="{{ route('guests.index') }}">
                                         <span class="dropdown-item-icon bg-emerald-100 text-emerald-700">👤</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Guests' : 'النزلاء' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Guest records and document uploads' : 'بيانات النزلاء ورفع الوثائق' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Guests' : __('النزلاء') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Guest records and document uploads' : __('بيانات النزلاء ورفع الوثائق') }}</span>
                                         </div>
                                     </a>
                                 </li>
                             </ul>
                         </div>
                         <a href="{{ route('invoices.index') }}" class="nav-link-direct">
-                            <span>🧾</span> {{ $isEn ? 'Invoices' : 'الفواتير' }}
+                            <span>🧾</span> {{ $isEn ? 'Invoices' : __('الفواتير') }}
                         </a>
                         <a href="{{ route('messages.inbox') }}" class="nav-link-direct position-relative">
-                            <span>✉️</span> {{ $isEn ? 'Messages' : 'الرسائل' }}
+                            <span>✉️</span> {{ $isEn ? 'Messages' : __('الرسائل') }}
                             @if($unreadMessagesCount > 0)
                                 <span class="badge bg-danger rounded-pill ms-1 text-[10px]">{{ $unreadMessagesCount }}</span>
                             @endif
@@ -1126,7 +1126,7 @@
                         <div class="nav-item dropdown">
                             <button class="nav-dropdown-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 <span>💼</span>
-                                <span>{{ $isEn ? 'Finance & Accounts' : 'المحاسبة والمالية' }}</span>
+                                <span>{{ $isEn ? 'Finance & Accounts' : __('المحاسبة والمالية') }}</span>
                                 <span class="dropdown-chevron">▼</span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end custom-dropdown-menu">
@@ -1134,8 +1134,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('accounts.index') }}">
                                         <span class="dropdown-item-icon bg-emerald-100 text-emerald-700">💰</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Accounting' : 'المحاسبة' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Inflow & outflow entries' : 'دفتر القيود والصادر والوارد' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Accounting' : __('المحاسبة') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Inflow & outflow entries' : __('دفتر القيود والصادر والوارد') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -1143,8 +1143,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('invoices.index') }}">
                                         <span class="dropdown-item-icon bg-blue-100 text-blue-700">🧾</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Invoices' : 'الفواتير' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Billing and payments' : 'إدارة وسداد فواتير الإقامة' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Invoices' : __('الفواتير') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Billing and payments' : __('إدارة وسداد فواتير الإقامة') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -1152,8 +1152,8 @@
                                     <a class="custom-dropdown-item" href="{{ route('accounts.reports') }}">
                                         <span class="dropdown-item-icon bg-indigo-100 text-indigo-700">🏦</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Bank Statement & Ledger' : 'كشف الحساب والستيتمنت' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Separated statement for SYP & USD' : 'تقرير بنكي مفصول بالعملتين' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Bank Statement & Ledger' : __('كشف الحساب والستيتمنت') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Separated statement for SYP & USD' : __('تقرير بنكي مفصول بالعملتين') }}</span>
                                         </div>
                                     </a>
                                 </li>
@@ -1161,15 +1161,15 @@
                                     <a class="custom-dropdown-item" href="{{ route('deletion-logs.index') }}">
                                         <span class="dropdown-item-icon bg-rose-100 text-rose-700">🗑️</span>
                                         <div>
-                                            <span class="dropdown-item-title">{{ $isEn ? 'Deletion Logs & Audit' : 'سجل المحذوفات والرقابة' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Deleted invoices and bookings audit' : 'الفواتير والحجوزات المحذوفة' }}</span>
+                                            <span class="dropdown-item-title">{{ $isEn ? 'Deletion Logs & Audit' : __('سجل المحذوفات والرقابة') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Deleted invoices and bookings audit' : __('الفواتير والحجوزات المحذوفة') }}</span>
                                         </div>
                                     </a>
                                 </li>
                             </ul>
                         </div>
                         <a href="{{ route('messages.inbox') }}" class="nav-link-direct position-relative">
-                            <span>✉️</span> {{ $isEn ? 'Messages' : 'الرسائل' }}
+                            <span>✉️</span> {{ $isEn ? 'Messages' : __('الرسائل') }}
                             @if($unreadMessagesCount > 0)
                                 <span class="badge bg-danger rounded-pill ms-1 text-[10px]">{{ $unreadMessagesCount }}</span>
                             @endif
@@ -1178,20 +1178,20 @@
                     {{-- 5. MAINTENANCE & CLEANER --}}
                     @elseif(Auth::user()->role === 'maintenance')
                         <a href="{{ route('maintenance.index') }}" class="nav-link-direct">
-                            <span>🔧</span> {{ $isEn ? 'Maintenance' : 'الصيانة' }}
+                            <span>🔧</span> {{ $isEn ? 'Maintenance' : __('الصيانة') }}
                         </a>
                         <a href="{{ route('messages.inbox') }}" class="nav-link-direct position-relative">
-                            <span>✉️</span> {{ $isEn ? 'Messages' : 'الرسائل' }}
+                            <span>✉️</span> {{ $isEn ? 'Messages' : __('الرسائل') }}
                             @if($unreadMessagesCount > 0)
                                 <span class="badge bg-danger rounded-pill ms-1 text-[10px]">{{ $unreadMessagesCount }}</span>
                             @endif
                         </a>
                     @elseif(Auth::user()->role === 'cleaner')
                         <a href="{{ route('cleaning.index') }}" class="nav-link-direct">
-                            <span>🧹</span> {{ $isEn ? 'Cleaning Tasks' : 'مهام التنظيف' }}
+                            <span>🧹</span> {{ $isEn ? 'Cleaning Tasks' : __('مهام التنظيف') }}
                         </a>
                         <a href="{{ route('messages.inbox') }}" class="nav-link-direct position-relative">
-                            <span>✉️</span> {{ $isEn ? 'Messages' : 'الرسائل' }}
+                            <span>✉️</span> {{ $isEn ? 'Messages' : __('الرسائل') }}
                             @if($unreadMessagesCount > 0)
                                 <span class="badge bg-danger rounded-pill ms-1 text-[10px]">{{ $unreadMessagesCount }}</span>
                             @endif
@@ -1199,15 +1199,15 @@
                     @endif
 
                 @else
-                    <a href="{{ route('home') }}" class="nav-link-direct">{{ $isEn ? 'Home' : 'الرئيسية' }}</a>
-                    <a href="{{ route('pricing') }}" class="nav-link-direct">{{ $isEn ? 'Plans & Pricing' : 'الأسعار والاشتراكات' }}</a>
-                    <a href="{{ route('offers.index') }}" class="nav-link-direct">{{ $isEn ? 'Special Offers' : 'العروض الحالية' }}</a>
+                    <a href="{{ route('home') }}" class="nav-link-direct">{{ $isEn ? 'Home' : __('الرئيسية') }}</a>
+                    <a href="{{ route('pricing') }}" class="nav-link-direct">{{ $isEn ? 'Plans & Pricing' : __('الأسعار والاشتراكات') }}</a>
+                    <a href="{{ route('offers.index') }}" class="nav-link-direct">{{ $isEn ? 'Special Offers' : __('العروض الحالية') }}</a>
                     <a href="{{ route('demo.enter') }}" class="nav-link-direct text-amber-300 font-bold hover:text-amber-200">
-                        <span class="inline-block animate-pulse">⚡</span> {{ $isEn ? 'Live Demo' : 'تجربة النظام (Demo)' }}
+                        <span class="inline-block animate-pulse">⚡</span> {{ $isEn ? 'Live Demo' : __('تجربة النظام (Demo)') }}
                     </a>
-                    <a href="{{ route('home') }}#downloads" class="nav-link-direct">{{ $isEn ? '📲 Apps' : '📲 التطبيقات' }}</a>
-                    <a href="{{ route('login') }}" class="btn btn-sm btn-light text-blue-900 font-bold px-3 py-1.5 rounded-xl shadow-sm hover:bg-white transition">{{ $isEn ? 'Login' : 'تسجيل الدخول' }}</a>
-                    <a href="{{ route('register') }}" class="btn btn-sm btn-outline-light font-bold px-3 py-1.5 rounded-xl transition">{{ $isEn ? 'Register' : 'إنشاء حساب' }}</a>
+                    <a href="{{ route('home') }}#downloads" class="nav-link-direct">{{ $isEn ? '📲 Apps' : __('📲 التطبيقات') }}</a>
+                    <a href="{{ route('login') }}" class="btn btn-sm btn-light text-blue-900 font-bold px-3 py-1.5 rounded-xl shadow-sm hover:bg-white transition">{{ $isEn ? 'Login' : __('تسجيل الدخول') }}</a>
+                    <a href="{{ route('register') }}" class="btn btn-sm btn-outline-light font-bold px-3 py-1.5 rounded-xl transition">{{ $isEn ? 'Register' : __('إنشاء حساب') }}</a>
                 @endauth
             </nav>
 
@@ -1216,9 +1216,9 @@
 
                 {{-- 1. Language Switcher (Segmented Pill) --}}
                 <div class="lang-segmented-pill">
-                    <a href="{{ route('locale.switch', 'ar') }}" class="lang-pill-item {{ !$isEn ? 'active' : '' }}" title="التبديل إلى العربية">
+                    <a href="{{ route('locale.switch', 'ar') }}" class="lang-pill-item {{ !$isEn ? 'active' : '' }}" title="{{ __('التبديل إلى العربية') }}">
                         <span>🇸🇦</span>
-                        <span class="d-none d-sm-inline">عربي</span>
+                        <span class="d-none d-sm-inline">{{ __('عربي') }}</span>
                     </a>
                     <a href="{{ route('locale.switch', 'en') }}" class="lang-pill-item {{ $isEn ? 'active' : '' }}" title="Switch to English">
                         <span>🇬🇧</span>
@@ -1227,7 +1227,7 @@
                 </div>
 
                 {{-- 2. Dark / Light Mode Toggle Button --}}
-                <button id="themeToggleBtn" type="button" class="theme-toggle-btn" aria-label="Toggle theme" title="{{ $isEn ? 'Toggle Dark / Light Mode' : 'تبديل الوضع داكن / فاتح' }}">
+                <button id="themeToggleBtn" type="button" class="theme-toggle-btn" aria-label="Toggle theme" title="{{ $isEn ? 'Toggle Dark / Light Mode' : __('تبديل الوضع داكن / فاتح') }}">
                     <span class="theme-icon-moon">🌙</span>
                     <span class="theme-icon-sun">☀️</span>
                 </button>
@@ -1237,7 +1237,7 @@
                     @php
                         $messagesLink = Auth::user()->role === 'guest' ? route('guest.messages') : route('messages.inbox');
                     @endphp
-                    <a href="{{ $messagesLink }}" class="nav-dropdown-btn !p-2 !rounded-xl position-relative d-flex align-items-center justify-content-center text-decoration-none" title="{{ $isEn ? 'Messages & Mailbox' : 'صندوق البريد والرسائل' }}" id="messagesMailboxBtn">
+                    <a href="{{ $messagesLink }}" class="nav-dropdown-btn !p-2 !rounded-xl position-relative d-flex align-items-center justify-content-center text-decoration-none" title="{{ $isEn ? 'Messages & Mailbox' : __('صندوق البريد والرسائل') }}" id="messagesMailboxBtn">
                         <span class="text-base leading-none">✉️</span>
                         @if($unreadMessagesCount > 0)
                             <span class="position-absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-rose-600 text-[10px] font-black text-white border-2 border-slate-900 shadow-sm animate-pulse">
@@ -1254,7 +1254,7 @@
                         $recentNotifications = Auth::user()->notifications()->latest()->take(6)->get();
                     @endphp
                     <div class="nav-item dropdown position-relative">
-                        <button class="nav-dropdown-btn !p-2 !rounded-xl position-relative d-flex align-items-center justify-content-center" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="{{ $isEn ? 'Notifications' : 'الإشعارات' }}" id="notificationBellBtn">
+                        <button class="nav-dropdown-btn !p-2 !rounded-xl position-relative d-flex align-items-center justify-content-center" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="{{ $isEn ? 'Notifications' : __('الإشعارات') }}" id="notificationBellBtn">
                             <span class="text-base leading-none">🔔</span>
                             @if($unreadNotificationsCount > 0)
                                 <span class="position-absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-rose-500 text-[10px] font-black text-white border-2 border-slate-900 shadow-sm animate-pulse">
@@ -1266,13 +1266,13 @@
                             <div class="p-3 bg-slate-900 text-white d-flex align-items-center justify-content-between border-b border-white/10">
                                 <div class="d-flex align-items-center gap-2">
                                     <span>🔔</span>
-                                    <span class="font-bold text-xs">{{ $isEn ? 'Notifications' : 'الإشعارات والتنبيهات' }}</span>
+                                    <span class="font-bold text-xs">{{ $isEn ? 'Notifications' : __('الإشعارات والتنبيهات') }}</span>
                                 </div>
                                 @if($unreadNotificationsCount > 0)
                                     <form action="{{ route('notifications.read-all') }}" method="POST" class="m-0">
                                         @csrf
                                         <button type="submit" class="text-[11px] text-blue-300 hover:text-white bg-transparent border-0 p-0 text-decoration-none font-semibold">
-                                            {{ $isEn ? 'Mark all read' : 'قراءة الكل' }}
+                                            {{ $isEn ? 'Mark all read' : __('قراءة الكل') }}
                                         </button>
                                     </form>
                                 @endif
@@ -1297,14 +1297,14 @@
                                 @empty
                                     <div class="p-4 text-center text-slate-400 text-xs">
                                         <span class="text-2xl d-block mb-1">🔕</span>
-                                        {{ $isEn ? 'No notifications yet' : 'لا توجد إشعارات حالياً' }}
+                                        {{ $isEn ? 'No notifications yet' : __('لا توجد إشعارات حالياً') }}
                                     </div>
                                 @endforelse
                             </div>
 
                             <div class="p-2 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 text-center">
                                 <a href="{{ route('notifications.index') }}" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
-                                    {{ $isEn ? 'View all notifications' : 'عرض كل الإشعارات' }} ←
+                                    {{ $isEn ? 'View all notifications' : __('عرض كل الإشعارات') }} ←
                                 </a>
                             </div>
                         </div>
@@ -1321,18 +1321,18 @@
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end custom-dropdown-menu" style="min-width: 240px;">
                             <li class="px-3 py-2 border-b border-slate-100 mb-1">
-                                <span class="text-xs text-slate-400 block">{{ $isEn ? 'Signed in as:' : 'تسجيل الدخول كـ:' }}</span>
+                                <span class="text-xs text-slate-400 block">{{ $isEn ? 'Signed in as:' : __('تسجيل الدخول كـ:') }}</span>
                                 <strong class="text-xs text-slate-800 font-bold block">{{ Auth::user()->email }}</strong>
                                 <span class="badge bg-blue-100 text-blue-800 text-[10px] mt-1">
-                                    {{ Auth::user()->role === 'hotel_owner' ? ($isEn ? 'Hotel Owner (Observer)' : 'مالك الفندق (اطلاع ومراقبة فقط)') : Auth::user()->role }}
+                                    {{ Auth::user()->role === 'hotel_owner' ? ($isEn ? 'Hotel Owner (Observer)' : __('مالك الفندق (اطلاع ومراقبة فقط)')) : Auth::user()->role }}
                                 </span>
                             </li>
                             <li>
                                 <a class="custom-dropdown-item" href="{{ route('notifications.index') }}">
                                     <span class="dropdown-item-icon bg-amber-100 text-amber-700">🔔</span>
                                     <div>
-                                        <span class="dropdown-item-title">{{ $isEn ? 'Notifications Center' : 'مركز الإشعارات' }}</span>
-                                        <span class="dropdown-item-desc">{{ $isEn ? 'All activity alerts and updates' : 'كل التنبيهات والإشعارات والرسائل' }}</span>
+                                        <span class="dropdown-item-title">{{ $isEn ? 'Notifications Center' : __('مركز الإشعارات') }}</span>
+                                        <span class="dropdown-item-desc">{{ $isEn ? 'All activity alerts and updates' : __('كل التنبيهات والإشعارات والرسائل') }}</span>
                                     </div>
                                 </a>
                             </li>
@@ -1340,8 +1340,8 @@
                                 <a class="custom-dropdown-item" href="{{ route('profile.edit') }}">
                                     <span class="dropdown-item-icon bg-slate-100 text-slate-700">👤</span>
                                     <div>
-                                        <span class="dropdown-item-title">{{ $isEn ? 'My Profile' : 'الملف الشخصي' }}</span>
-                                        <span class="dropdown-item-desc">{{ $isEn ? 'Account info & password' : 'تعديل البيانات وكلمة المرور' }}</span>
+                                        <span class="dropdown-item-title">{{ $isEn ? 'My Profile' : __('الملف الشخصي') }}</span>
+                                        <span class="dropdown-item-desc">{{ $isEn ? 'Account info & password' : __('تعديل البيانات وكلمة المرور') }}</span>
                                     </div>
                                 </a>
                             </li>
@@ -1351,8 +1351,8 @@
                                     <button type="submit" class="w-full custom-dropdown-item text-rose-600 hover:!bg-rose-50 text-start border-0 bg-transparent">
                                         <span class="dropdown-item-icon bg-rose-100 text-rose-600">🚪</span>
                                         <div>
-                                            <span class="dropdown-item-title text-rose-600">{{ $isEn ? 'Logout' : 'تسجيل الخروج' }}</span>
-                                            <span class="dropdown-item-desc">{{ $isEn ? 'Sign out safely' : 'إنهاء الجلسة الحالية بأمان' }}</span>
+                                            <span class="dropdown-item-title text-rose-600">{{ $isEn ? 'Logout' : __('تسجيل الخروج') }}</span>
+                                            <span class="dropdown-item-desc">{{ $isEn ? 'Sign out safely' : __('إنهاء الجلسة الحالية بأمان') }}</span>
                                         </div>
                                     </button>
                                 </form>
@@ -1379,7 +1379,7 @@
                         {{ Auth::user()?->hotel?->name ?? $siteName }}
                     </h5>
                     <span class="text-[10px] text-slate-400 block">
-                        {{ $isEn ? 'Quick Navigation' : 'القائمة الرئيسية' }}
+                        {{ $isEn ? 'Quick Navigation' : __('القائمة الرئيسية') }}
                     </span>
                 </div>
             </div>
@@ -1396,7 +1396,7 @@
                         <span class="text-xs text-slate-400 block truncate">{{ Auth::user()->email }}</span>
                         <span class="badge bg-blue-600/80 text-white text-[10px] mt-1">{{ Auth::user()->role }}</span>
                     </div>
-                    <a href="{{ route('profile.edit') }}" class="btn btn-sm btn-outline-light rounded-xl text-xs py-1 px-2" title="{{ $isEn ? 'Edit Profile' : 'تعديل البروفايل' }}">
+                    <a href="{{ route('profile.edit') }}" class="btn btn-sm btn-outline-light rounded-xl text-xs py-1 px-2" title="{{ $isEn ? 'Edit Profile' : __('تعديل البروفايل') }}">
                         ✏️
                     </a>
                 </div>
@@ -1405,7 +1405,7 @@
                 <a href="{{ route('notifications.index') }}" class="mobile-nav-link d-flex align-items-center justify-content-between mb-3 bg-blue-600/20 border-blue-500/30">
                     <div class="d-flex align-items-center gap-2.5">
                         <span class="text-lg">🔔</span>
-                        <span class="font-bold">{{ $isEn ? 'Notifications Center' : 'مركز الإشعارات والتنبيهات' }}</span>
+                        <span class="font-bold">{{ $isEn ? 'Notifications Center' : __('مركز الإشعارات والتنبيهات') }}</span>
                     </div>
                     @if(Auth::user()->unreadNotificationsCount() > 0)
                         <span class="badge rounded-pill bg-rose-500 text-[11px] px-2 py-0.5">
@@ -1418,23 +1418,23 @@
 
                 {{-- GUEST USER (حساب زائر / نزيل) --}}
                 @if(Auth::user()->role === 'guest')
-                    <div class="mobile-category-title">🛎️ {{ $isEn ? 'Guest Portal' : 'بوابة النزيل' }}</div>
+                    <div class="mobile-category-title">🛎️ {{ $isEn ? 'Guest Portal' : __('بوابة النزيل') }}</div>
                     <a href="{{ route('home') }}" class="mobile-nav-link">
                         <span class="text-lg">🏠</span>
-                        <span>{{ $isEn ? 'Home' : 'الرئيسية' }}</span>
+                        <span>{{ $isEn ? 'Home' : __('الرئيسية') }}</span>
                     </a>
                     <a href="{{ route('guest.bookings') }}" class="mobile-nav-link">
                         <span class="text-lg">🛎️</span>
-                        <span>{{ $isEn ? 'My Bookings' : 'حجوزاتي' }}</span>
+                        <span>{{ $isEn ? 'My Bookings' : __('حجوزاتي') }}</span>
                     </a>
                     <a href="{{ route('offers.index') }}" class="mobile-nav-link">
                         <span class="text-lg">🏷️</span>
-                        <span>{{ $isEn ? 'Current Offers' : 'العروض الحالية' }}</span>
+                        <span>{{ $isEn ? 'Current Offers' : __('العروض الحالية') }}</span>
                     </a>
                     <a href="{{ route('guest.messages') }}" class="mobile-nav-link d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center gap-2">
                             <span class="text-lg">✉️</span>
-                            <span>{{ $isEn ? 'Messages' : 'صندوق الرسائل' }}</span>
+                            <span>{{ $isEn ? 'Messages' : __('صندوق الرسائل') }}</span>
                         </div>
                         @if($unreadMessagesCount > 0)
                             <span class="badge bg-danger rounded-pill">{{ $unreadMessagesCount }}</span>
@@ -1442,42 +1442,42 @@
                     </a>
                     <a href="{{ route('guest.profile') }}" class="mobile-nav-link">
                         <span class="text-lg">👤</span>
-                        <span>{{ $isEn ? 'My Profile' : 'ملفي الشخصي' }}</span>
+                        <span>{{ $isEn ? 'My Profile' : __('ملفي الشخصي') }}</span>
                     </a>
 
                 {{-- SUPER ADMIN / PLATFORM ADMIN --}}
                 @elseif(in_array(Auth::user()->role, ['super_admin', 'platform_admin']))
-                    <div class="mobile-category-title">📊 {{ $isEn ? 'Platform Administration' : 'إدارة المنصة' }}</div>
+                    <div class="mobile-category-title">📊 {{ $isEn ? 'Platform Administration' : __('إدارة المنصة') }}</div>
                     <a href="{{ route('platform.dashboard') }}" class="mobile-nav-link">
                         <span class="text-lg">📊</span>
-                        <span>{{ $isEn ? 'Platform Dashboard' : 'لوحة المنصة' }}</span>
+                        <span>{{ $isEn ? 'Platform Dashboard' : __('لوحة المنصة') }}</span>
                     </a>
                     @if(Auth::user()->hasPermission('hotels_create') || Auth::user()->hasPermission('hotels_edit') || Auth::user()->role === 'super_admin')
                         <a href="{{ route('platform.hotels.index') }}" class="mobile-nav-link">
                             <span class="text-lg">🏨</span>
-                            <span>{{ $isEn ? 'Subscribed Hotels' : 'الفنادق المشتركة' }}</span>
+                            <span>{{ $isEn ? 'Subscribed Hotels' : __('الفنادق المشتركة') }}</span>
                         </a>
                         <a href="{{ route('platform.destinations.index') }}" class="mobile-nav-link">
                             <span class="text-lg">📍</span>
-                            <span>{{ $isEn ? 'Destinations & Cities' : 'الوجهات والمحافظات' }}</span>
+                            <span>{{ $isEn ? 'Destinations & Cities' : __('الوجهات والمحافظات') }}</span>
                         </a>
                     @endif
                     @if(Auth::user()->hasPermission('appearance') || Auth::user()->role === 'super_admin')
                         <a href="{{ route('platform.settings.edit') }}" class="mobile-nav-link">
                             <span class="text-lg">🎨</span>
-                            <span>{{ $isEn ? 'Appearance & Theme' : 'مظهر المنصة والواجهة' }}</span>
+                            <span>{{ $isEn ? 'Appearance & Theme' : __('مظهر المنصة والواجهة') }}</span>
                         </a>
                     @endif
                     @if(Auth::user()->hasPermission('admins') || Auth::user()->role === 'super_admin')
                         <a href="{{ route('platform.admins.index') }}" class="mobile-nav-link">
                             <span class="text-lg">👥</span>
-                            <span>{{ $isEn ? 'Platform Admins & Roles' : 'مدراء المنصة والصلاحيات' }}</span>
+                            <span>{{ $isEn ? 'Platform Admins & Roles' : __('مدراء المنصة والصلاحيات') }}</span>
                         </a>
                     @endif
                     @if(Auth::user()->role === 'super_admin')
                         <a href="{{ route('platform.security.index') }}" class="mobile-nav-link text-danger font-bold">
                             <span class="text-lg">🛡️</span>
-                            <span>{{ $isEn ? 'Security Monitoring' : 'لوحة الأمان والمراقبة' }}</span>
+                            <span>{{ $isEn ? 'Security Monitoring' : __('لوحة الأمان والمراقبة') }}</span>
                         </a>
                     @endif
 
@@ -1485,84 +1485,84 @@
                 @elseif(in_array(Auth::user()->role, ['hotel_admin', 'admin', 'hotel_owner']))
                     
                     {{-- 1. إدارة الفندق --}}
-                    <div class="mobile-category-title">🏢 {{ $isEn ? 'Hotel Management' : 'إدارة الفندق' }}</div>
+                    <div class="mobile-category-title">🏢 {{ $isEn ? 'Hotel Management' : __('إدارة الفندق') }}</div>
                     <a href="{{ route('admin.dashboard') }}" class="mobile-nav-link">
                         <span class="text-lg">📊</span>
-                        <span>{{ $isEn ? 'Hotel Dashboard' : 'لوحة الفندق' }}</span>
+                        <span>{{ $isEn ? 'Hotel Dashboard' : __('لوحة الفندق') }}</span>
                     </a>
                     <a href="{{ route('admin.offers.index') }}" class="mobile-nav-link">
                         <span class="text-lg">🏷️</span>
-                        <span>{{ $isEn ? 'Promotional Offers' : 'العروض الترويجية' }}</span>
+                        <span>{{ $isEn ? 'Promotional Offers' : __('العروض الترويجية') }}</span>
                     </a>
                     <a href="{{ route('admin.hotel-profile.edit') }}" class="mobile-nav-link">
                         <span class="text-lg">🏨</span>
-                        <span>{{ $isEn ? 'Hotel Profile' : 'بروفايل الفندق' }}</span>
+                        <span>{{ $isEn ? 'Hotel Profile' : __('بروفايل الفندق') }}</span>
                     </a>
                     <a href="{{ route('employees.index') }}" class="mobile-nav-link">
                         <span class="text-lg">👥</span>
-                        <span>{{ $isEn ? 'Staff Management' : 'شؤون الموظفين' }}</span>
+                        <span>{{ $isEn ? 'Staff Management' : __('شؤون الموظفين') }}</span>
                     </a>
                     <a href="{{ route('admin.reports') }}" class="mobile-nav-link">
                         <span class="text-lg">📈</span>
-                        <span>{{ $isEn ? 'Comprehensive Reports' : 'التقارير الشاملة' }}</span>
+                        <span>{{ $isEn ? 'Comprehensive Reports' : __('التقارير الشاملة') }}</span>
                     </a>
 
                     {{-- 2. الحجوزات والتسكين --}}
-                    <div class="mobile-category-title">🛎️ {{ $isEn ? 'Bookings & Stays' : 'الحجوزات والتسكين' }}</div>
+                    <div class="mobile-category-title">🛎️ {{ $isEn ? 'Bookings & Stays' : __('الحجوزات والتسكين') }}</div>
                     <a href="{{ route('bookings.index') }}" class="mobile-nav-link">
                         <span class="text-lg">📅</span>
-                        <span>{{ $isEn ? 'Bookings' : 'الحجوزات' }}</span>
+                        <span>{{ $isEn ? 'Bookings' : __('الحجوزات') }}</span>
                     </a>
                     <a href="{{ route('rooms.index') }}" class="mobile-nav-link">
                         <span class="text-lg">🚪</span>
-                        <span>{{ $isEn ? 'Rooms' : 'الغرف' }}</span>
+                        <span>{{ $isEn ? 'Rooms' : __('الغرف') }}</span>
                     </a>
                     <a href="{{ route('room-types.index') }}" class="mobile-nav-link">
                         <span class="text-lg">🏷️</span>
-                        <span>{{ $isEn ? 'Room Types' : 'أنواع الغرف' }}</span>
+                        <span>{{ $isEn ? 'Room Types' : __('أنواع الغرف') }}</span>
                     </a>
                     <a href="{{ route('guests.index') }}" class="mobile-nav-link">
                         <span class="text-lg">👤</span>
-                        <span>{{ $isEn ? 'Guests Directory' : 'سجل النزلاء' }}</span>
+                        <span>{{ $isEn ? 'Guests Directory' : __('سجل النزلاء') }}</span>
                     </a>
 
                     {{-- 3. المحاسبة والمالية --}}
-                    <div class="mobile-category-title">💼 {{ $isEn ? 'Finance & Accounts' : 'المحاسبة والمالية' }}</div>
+                    <div class="mobile-category-title">💼 {{ $isEn ? 'Finance & Accounts' : __('المحاسبة والمالية') }}</div>
                     <a href="{{ route('invoices.index') }}" class="mobile-nav-link">
                         <span class="text-lg">🧾</span>
-                        <span>{{ $isEn ? 'Invoices' : 'الفواتير' }}</span>
+                        <span>{{ $isEn ? 'Invoices' : __('الفواتير') }}</span>
                     </a>
                     <a href="{{ route('accounts.index') }}" class="mobile-nav-link">
                         <span class="text-lg">💰</span>
-                        <span>{{ $isEn ? 'Accounting' : 'المحاسبة' }}</span>
+                        <span>{{ $isEn ? 'Accounting' : __('المحاسبة') }}</span>
                     </a>
                     <a href="{{ route('accounts.reports') }}" class="mobile-nav-link">
                         <span class="text-lg">🏦</span>
-                        <span>{{ $isEn ? 'Bank Statement & Ledger' : 'كشف الحساب والستيتمنت' }}</span>
+                        <span>{{ $isEn ? 'Bank Statement & Ledger' : __('كشف الحساب والستيتمنت') }}</span>
                     </a>
                     <a href="{{ route('deletion-logs.index') }}" class="mobile-nav-link">
                         <span class="text-lg">🗑️</span>
-                        <span>{{ $isEn ? 'Deletion Logs & Audit' : 'سجل المحذوفات والرقابة' }}</span>
+                        <span>{{ $isEn ? 'Deletion Logs & Audit' : __('سجل المحذوفات والرقابة') }}</span>
                     </a>
 
                     {{-- 4. التشغيل والخدمات --}}
-                    <div class="mobile-category-title">🛠️ {{ $isEn ? 'Operations & Services' : 'التشغيل والخدمات' }}</div>
+                    <div class="mobile-category-title">🛠️ {{ $isEn ? 'Operations & Services' : __('التشغيل والخدمات') }}</div>
                     <a href="{{ route('maintenance.index') }}" class="mobile-nav-link">
                         <span class="text-lg">🔧</span>
-                        <span>{{ $isEn ? 'Maintenance' : 'إدارة الصيانة' }}</span>
+                        <span>{{ $isEn ? 'Maintenance' : __('إدارة الصيانة') }}</span>
                     </a>
                     <a href="{{ route('cleaning.index') }}" class="mobile-nav-link">
                         <span class="text-lg">🧹</span>
-                        <span>{{ $isEn ? 'Housekeeping & Cleaning' : 'التدبير الفندقي والتنظيف' }}</span>
+                        <span>{{ $isEn ? 'Housekeeping & Cleaning' : __('التدبير الفندقي والتنظيف') }}</span>
                     </a>
                     <a href="{{ route('complaints.index') }}" class="mobile-nav-link">
                         <span class="text-lg">💬</span>
-                        <span>{{ $isEn ? 'Guest Complaints' : 'شكاوى النزلاء' }}</span>
+                        <span>{{ $isEn ? 'Guest Complaints' : __('شكاوى النزلاء') }}</span>
                     </a>
                     <a href="{{ route('messages.inbox') }}" class="mobile-nav-link d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center gap-2">
                             <span class="text-lg">✉️</span>
-                            <span>{{ $isEn ? 'Message Inbox' : 'صندوق الرسائل' }}</span>
+                            <span>{{ $isEn ? 'Message Inbox' : __('صندوق الرسائل') }}</span>
                         </div>
                         @if($unreadMessagesCount > 0)
                             <span class="badge bg-danger rounded-pill">{{ $unreadMessagesCount }}</span>
@@ -1570,35 +1570,35 @@
                     </a>
 
                     {{-- 5. أدوات النظام --}}
-                    <div class="mobile-category-title">⚙️ {{ $isEn ? 'System Tools' : 'أدوات النظام' }}</div>
+                    <div class="mobile-category-title">⚙️ {{ $isEn ? 'System Tools' : __('أدوات النظام') }}</div>
                     <a href="{{ route('admin.printer-settings.edit') }}" class="mobile-nav-link">
                         <span class="text-lg">🖨️</span>
-                        <span>{{ $isEn ? 'Printers & Scanner' : 'إعدادات الطباعة والسكنر' }}</span>
+                        <span>{{ $isEn ? 'Printers & Scanner' : __('إعدادات الطباعة والسكنر') }}</span>
                     </a>
                     <a href="{{ route('admin.backup.index') }}" class="mobile-nav-link">
                         <span class="text-lg">💾</span>
-                        <span>{{ $isEn ? 'Backup & Restore' : 'النسخ الاحتياطي والاستعادة' }}</span>
+                        <span>{{ $isEn ? 'Backup & Restore' : __('النسخ الاحتياطي والاستعادة') }}</span>
                     </a>
 
                 {{-- RECEPTION --}}
                 @elseif(Auth::user()->role === 'reception')
-                    <div class="mobile-category-title">🛎️ {{ $isEn ? 'Front Desk' : 'الاستقبال والتسكين' }}</div>
+                    <div class="mobile-category-title">🛎️ {{ $isEn ? 'Front Desk' : __('الاستقبال والتسكين') }}</div>
                     <a href="{{ route('bookings.index') }}" class="mobile-nav-link">
                         <span class="text-lg">📅</span>
-                        <span>{{ $isEn ? 'Bookings' : 'الحجوزات' }}</span>
+                        <span>{{ $isEn ? 'Bookings' : __('الحجوزات') }}</span>
                     </a>
                     <a href="{{ route('guests.index') }}" class="mobile-nav-link">
                         <span class="text-lg">👤</span>
-                        <span>{{ $isEn ? 'Guests' : 'النزلاء' }}</span>
+                        <span>{{ $isEn ? 'Guests' : __('النزلاء') }}</span>
                     </a>
                     <a href="{{ route('invoices.index') }}" class="mobile-nav-link">
                         <span class="text-lg">🧾</span>
-                        <span>{{ $isEn ? 'Invoices' : 'الفواتير' }}</span>
+                        <span>{{ $isEn ? 'Invoices' : __('الفواتير') }}</span>
                     </a>
                     <a href="{{ route('messages.inbox') }}" class="mobile-nav-link d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center gap-2">
                             <span class="text-lg">✉️</span>
-                            <span>{{ $isEn ? 'Messages' : 'الرسائل' }}</span>
+                            <span>{{ $isEn ? 'Messages' : __('الرسائل') }}</span>
                         </div>
                         @if($unreadMessagesCount > 0)
                             <span class="badge bg-danger rounded-pill">{{ $unreadMessagesCount }}</span>
@@ -1607,27 +1607,27 @@
 
                 {{-- ACCOUNTANT --}}
                 @elseif(Auth::user()->role === 'accountant')
-                    <div class="mobile-category-title">💼 {{ $isEn ? 'Finance & Accounts' : 'المحاسبة والمالية' }}</div>
+                    <div class="mobile-category-title">💼 {{ $isEn ? 'Finance & Accounts' : __('المحاسبة والمالية') }}</div>
                     <a href="{{ route('accounts.index') }}" class="mobile-nav-link">
                         <span class="text-lg">💰</span>
-                        <span>{{ $isEn ? 'Accounting' : 'المحاسبة' }}</span>
+                        <span>{{ $isEn ? 'Accounting' : __('المحاسبة') }}</span>
                     </a>
                     <a href="{{ route('invoices.index') }}" class="mobile-nav-link">
                         <span class="text-lg">🧾</span>
-                        <span>{{ $isEn ? 'Invoices' : 'الفواتير' }}</span>
+                        <span>{{ $isEn ? 'Invoices' : __('الفواتير') }}</span>
                     </a>
                     <a href="{{ route('accounts.reports') }}" class="mobile-nav-link">
                         <span class="text-lg">🏦</span>
-                        <span>{{ $isEn ? 'Bank Statement & Ledger' : 'كشف الحساب والستيتمنت' }}</span>
+                        <span>{{ $isEn ? 'Bank Statement & Ledger' : __('كشف الحساب والستيتمنت') }}</span>
                     </a>
                     <a href="{{ route('deletion-logs.index') }}" class="mobile-nav-link">
                         <span class="text-lg">🗑️</span>
-                        <span>{{ $isEn ? 'Deletion Logs & Audit' : 'سجل المحذوفات والرقابة' }}</span>
+                        <span>{{ $isEn ? 'Deletion Logs & Audit' : __('سجل المحذوفات والرقابة') }}</span>
                     </a>
                     <a href="{{ route('messages.inbox') }}" class="mobile-nav-link d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center gap-2">
                             <span class="text-lg">✉️</span>
-                            <span>{{ $isEn ? 'Messages' : 'الرسائل' }}</span>
+                            <span>{{ $isEn ? 'Messages' : __('الرسائل') }}</span>
                         </div>
                         @if($unreadMessagesCount > 0)
                             <span class="badge bg-danger rounded-pill">{{ $unreadMessagesCount }}</span>
@@ -1638,12 +1638,12 @@
                 @elseif(Auth::user()->role === 'maintenance')
                     <a href="{{ route('maintenance.index') }}" class="mobile-nav-link">
                         <span class="text-lg">🔧</span>
-                        <span>{{ $isEn ? 'Maintenance' : 'الصيانة' }}</span>
+                        <span>{{ $isEn ? 'Maintenance' : __('الصيانة') }}</span>
                     </a>
                     <a href="{{ route('messages.inbox') }}" class="mobile-nav-link d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center gap-2">
                             <span class="text-lg">✉️</span>
-                            <span>{{ $isEn ? 'Messages' : 'الرسائل' }}</span>
+                            <span>{{ $isEn ? 'Messages' : __('الرسائل') }}</span>
                         </div>
                         @if($unreadMessagesCount > 0)
                             <span class="badge bg-danger rounded-pill">{{ $unreadMessagesCount }}</span>
@@ -1652,12 +1652,12 @@
                 @elseif(Auth::user()->role === 'cleaner')
                     <a href="{{ route('cleaning.index') }}" class="mobile-nav-link">
                         <span class="text-lg">🧹</span>
-                        <span>{{ $isEn ? 'Cleaning Tasks' : 'مهام التنظيف' }}</span>
+                        <span>{{ $isEn ? 'Cleaning Tasks' : __('مهام التنظيف') }}</span>
                     </a>
                     <a href="{{ route('messages.inbox') }}" class="mobile-nav-link d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center gap-2">
                             <span class="text-lg">✉️</span>
-                            <span>{{ $isEn ? 'Messages' : 'الرسائل' }}</span>
+                            <span>{{ $isEn ? 'Messages' : __('الرسائل') }}</span>
                         </div>
                         @if($unreadMessagesCount > 0)
                             <span class="badge bg-danger rounded-pill">{{ $unreadMessagesCount }}</span>
@@ -1671,7 +1671,7 @@
                         @csrf
                         <button type="submit" class="w-full mobile-nav-link !bg-rose-500/20 !border-rose-500/30 text-rose-300 hover:!bg-rose-500/30 justify-content-center">
                             <span>🚪</span>
-                            <span class="font-bold">{{ $isEn ? 'Sign Out' : 'تسجيل الخروج' }}</span>
+                            <span class="font-bold">{{ $isEn ? 'Sign Out' : __('تسجيل الخروج') }}</span>
                         </button>
                     </form>
                 </div>
@@ -1679,32 +1679,32 @@
             @else
                 <a href="{{ route('home') }}" class="mobile-nav-link">
                     <span class="text-lg">🏠</span>
-                    <span>{{ $isEn ? 'Home' : 'الرئيسية' }}</span>
+                    <span>{{ $isEn ? 'Home' : __('الرئيسية') }}</span>
                 </a>
                 <a href="{{ route('pricing') }}" class="mobile-nav-link">
                     <span class="text-lg">💳</span>
-                    <span>{{ $isEn ? 'Plans & Subscriptions' : 'باقات وااشتراكات النظام' }}</span>
+                    <span>{{ $isEn ? 'Plans & Subscriptions' : __('باقات وااشتراكات النظام') }}</span>
                 </a>
                 <a href="{{ route('demo.enter') }}" class="mobile-nav-link !bg-amber-500/15 !border-amber-400/30 text-amber-300 font-bold">
                     <span class="text-lg">⚡</span>
-                    <span>{{ $isEn ? 'Live Demo (Sandbox)' : 'تجربة النظام الحي (Demo)' }}</span>
+                    <span>{{ $isEn ? 'Live Demo (Sandbox)' : __('تجربة النظام الحي (Demo)') }}</span>
                 </a>
                 <a href="{{ route('offers.index') }}" class="mobile-nav-link">
                     <span class="text-lg">🏷️</span>
-                    <span>{{ $isEn ? 'Current Offers' : 'العروض الحالية' }}</span>
+                    <span>{{ $isEn ? 'Current Offers' : __('العروض الحالية') }}</span>
                 </a>
                 <a href="{{ route('home') }}#downloads" class="mobile-nav-link">
                     <span class="text-lg">📲</span>
-                    <span>{{ $isEn ? 'Download Apps' : 'تحميل تطبيقات النظام' }}</span>
+                    <span>{{ $isEn ? 'Download Apps' : __('تحميل تطبيقات النظام') }}</span>
                 </a>
                 <div class="d-flex gap-2 mt-2">
                     <a href="{{ route('login') }}" class="mobile-nav-link flex-grow-1 !bg-blue-600 !border-blue-500 text-white font-bold justify-content-center">
                         <span>🔐</span>
-                        <span>{{ $isEn ? 'Login' : 'تسجيل الدخول' }}</span>
+                        <span>{{ $isEn ? 'Login' : __('تسجيل الدخول') }}</span>
                     </a>
                     <a href="{{ route('register') }}" class="mobile-nav-link flex-grow-1 !bg-white/10 !border-white/20 text-white font-bold justify-content-center">
                         <span>📝</span>
-                        <span>{{ $isEn ? 'Register' : 'إنشاء حساب' }}</span>
+                        <span>{{ $isEn ? 'Register' : __('إنشاء حساب') }}</span>
                     </a>
                 </div>
             @endauth
@@ -1716,28 +1716,28 @@
         {{-- Flash Messages --}}
         @if(session('status'))
             <div class="alert alert-info alert-dismissible fade show" role="alert">
-                {{ session('status') }}
+                {{ __(session('status')) }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
         @endif
 
         @if(session('success'))
             <div class="alert alert-success alert-dismissible fade show" role="alert">
-                {{ session('success') }}
+                {{ __(session('success')) }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
         @endif
 
         @if(session('warning'))
             <div class="alert alert-warning alert-dismissible fade show" role="alert">
-                {{ session('warning') }}
+                {{ __(session('warning')) }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
         @endif
 
         @if(session('error'))
             <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                {{ session('error') }}
+                {{ __(session('error')) }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
         @endif
@@ -1747,7 +1747,7 @@
 
     <footer class="text-center py-3">
         <div class="container text-muted small px-3">
-            {{ \App\Models\SiteSetting::get('footer_text', $isEn ? '© 2026 All Rights Reserved | ' . $siteName : '© 2026 جميع الحقوق محفوظة | ' . $siteName) }}
+            {{ __(\App\Models\SiteSetting::get('footer_text', __('© 2026 جميع الحقوق محفوظة | ') . $siteName)) }}
         </div>
     </footer>
 
@@ -1774,344 +1774,6 @@
                 });
             }
 
-            // Comprehensive client-side text translator for all page UI & internal contents when in English
-            @if($isEn)
-            (function() {
-                const dict = {
-                    // Hero & Landing
-                    'بوابتك لحجز أرقى الفنادق والمنتجعات السياحية': 'Your gateway to booking the finest hotels and luxury resorts',
-                    'إقامتك المثالية تبدأ هنا': 'Your ideal stay starts here',
-                    'بأعلى معايير الضيافة العالمية': 'With the highest standards of global hospitality',
-                    'اختر من بين أفخم الفنادق والوجهات السياحية، استعرض الغرف المتوفرة لحظياً، واستمتع بخيارات تسعير منفصلة بالليرة السورية والدولار الأمريكي مع تأكيد فوري للحجز.': 'Choose from luxury hotels and top destinations, browse available rooms in real-time, and enjoy separate pricing in SYP and USD with instant booking confirmation.',
-                    'أين ترغب بالإقامة؟': 'Where do you want to stay?',
-                    'كل المحافظات والمدن': 'All Provinces & Cities',
-                    'مستوى التصنيف': 'Star Rating',
-                    'جميع التصنيفات': 'All Ratings',
-                    'ابحث عن الفنادق': 'Search Hotels',
-                    'استكشف الفندق': 'Explore Hotel',
-                    'حجز الغرف': 'Book Rooms',
-                    'غرف متاحة': 'Available rooms',
-                    'ليلة': 'night',
-                    'يبدأ سعر الإقامة من:': 'Starting from:',
-                    'فندق خمس نجوم بإطلالة بحرية رائعة': '5-star hotel with stunning sea view',
-                    'إطلالة بحرية رائعة': 'Stunning sea view',
-                    'تقييم': 'reviews',
-                    'واي فاي': 'Wi-Fi',
-                    'تكييف': 'Air Conditioning',
-                    'إفطار': 'Breakfast',
-                    'مواقف': 'Parking',
-                    'مسبح': 'Swimming Pool',
-                    'مطعم': 'Restaurant',
-                    'صالة رياضية': 'Gym',
-                    'خدمة غرف': 'Room Service',
-                    'أفضل الوجهات والمحافظات السياحية': 'Top Destinations & Provinces',
-                    'استكشف أجمل المدن السورية وأرقى الفنادق والمنتجعات للإقامة': 'Explore Syrian cities and the finest hotels and resorts for your stay',
-
-                    // Auth & Registration & Verification
-                    'تسجيل الدخول': 'Sign In',
-                    'إنشاء حساب جديد': 'Create New Account',
-                    'إنشاء حساب': 'Register',
-                    'تسجيل جديد': 'Register',
-                    'تسجيل الخروج': 'Sign Out',
-                    'البريد الإلكتروني': 'Email Address',
-                    'كلمة المرور': 'Password',
-                    'تأكيد كلمة المرور': 'Confirm Password',
-                    'تذكرني': 'Remember Me',
-                    'تسجيل الدخول عبر Google': 'Continue with Google',
-                    'تسجيل الدخول السريع بحساب جوجل بضغطة زر واحدة': 'Quick 1-click Google Sign-in',
-                    'أو التسجيل عبر البريد الإلكتروني': 'Or register via email',
-                    'ليس لديك حساب؟': 'Don\'t have an account?',
-                    'لديك حساب بالفعل؟': 'Already have an account?',
-                    'تفعيل الحساب': 'Activate Account',
-                    'رمز التحقق': 'Verification Code',
-                    'رمز التحقق والتفعيل': 'Verification & Activation Code',
-                    'أدخل رمز التحقق': 'Enter Verification Code',
-                    'تم إرسال كود التفعيل المكون من 6 أرقام إلى بريدك الإلكتروني': 'A 6-digit verification code has been sent to your email',
-                    'كود التحقق التجريبي السريع': 'Demo Quick-Fill Code',
-                    'اضغط لتعبئة الكود تلقائياً': 'Click to auto-fill code',
-                    'إعادة إرسال رمز جديد': 'Resend a new code',
-                    'التحقق وتأكيد الحساب': 'Verify & Confirm Account',
-                    'الاسم الكامل': 'Full Name',
-                    'رقم الهاتف': 'Phone Number',
-                    'الهاتف': 'Phone',
-
-                    // Guest Portal (حجوزاتي، ملفي، العروض، الرسائل)
-                    'حجوزاتي': 'My Bookings',
-                    'سجل الحجوزات الخاصة بي': 'My Reservations History',
-                    'ملفي الشخصي': 'My Profile',
-                    'العروض الحالية': 'Current Offers',
-                    'صندوق الرسائل': 'Message Mailbox',
-                    'بوابة النزيل': 'Guest Portal',
-                    'تعديل الملف الشخصي للنزيل': 'Edit Guest Profile',
-                    'الاسم الأول': 'First Name',
-                    'اسم الأب': 'Father Name',
-                    'الكنية / العائلة': 'Last Name',
-                    'الجنسية': 'Nationality',
-                    'تاريخ الميلاد': 'Date of Birth',
-                    'نوع الوثيقة': 'Document Type',
-                    'بطاقة شخصية / هوية': 'National ID Card',
-                    'جواز سفر': 'Passport',
-                    'الرقم الوطني': 'National ID Number',
-                    'رقم الوثيقة': 'Document / Passport Number',
-                    'العنوان الدائم': 'Permanent Address',
-                    'وثائق الهوية والجواز المرفقة': 'Uploaded Identity & Passport Documents',
-                    'رفع صورة الهوية أو الجواز': 'Upload ID or Passport Document',
-                    'يمكنك رفع صور أو ملفات PDF للبطاقة الشخصية أو جواز السفر': 'You can upload photos or PDF files of your ID or passport',
-                    'حفظ وتحديث الملف الشخصي': 'Save & Update Profile',
-                    'مدة الإقامة': 'Duration of Stay',
-                    'تاريخ الوصول': 'Check-in Date',
-                    'تاريخ المغادرة': 'Check-out Date',
-                    'إجمالي المبلغ': 'Total Amount',
-                    'عرض الفاتورة': 'View Invoice',
-                    'إلغاء الحجز': 'Cancel Reservation',
-                    'هل أنت متأكد من رغبتك في إلغاء هذا الحجز؟': 'Are you sure you want to cancel this booking?',
-                    'لا توجد حجوزات حتى الآن': 'No bookings found yet',
-                    'تصفح الفنادق واحجز إقامتك': 'Browse hotels and book your stay',
-                    'عرض خاص': 'Special Offer',
-                    'صالحة لغاية': 'Valid until',
-                    'احجز الآن': 'Book Now',
-                    'لا توجد عروض ترويجية نشطة حالياً': 'No active promotional offers right now',
-                    'رسالة جديدة': 'New Message',
-                    'صندوق الوارد': 'Inbox',
-                    'الرسائل المرسلة': 'Sent Messages',
-                    'الموضوع': 'Subject',
-                    'نص الرسالة': 'Message Body',
-                    'المرفق (صورة أو مستند)': 'Attachment (Image or Document)',
-                    'إرسال الرسالة': 'Send Message',
-                    'مراسلة إدارة الفندق': 'Message Hotel Management',
-                    'مراسلة النزيل': 'Message Guest',
-                    'تحميل المرفق': 'Download Attachment',
-
-                    // Offers Admin
-                    'العروض الترويجية': 'Promotional Offers',
-                    'إضافة عرض ترويجي جديد': 'Add New Promotional Offer',
-                    'تعديل العرض الترويجي': 'Edit Promotional Offer',
-                    'عنوان العرض': 'Offer Title',
-                    'تفاصيل وباقة العرض': 'Offer Details & Package Description',
-                    'نسبة الخصم %': 'Discount Percentage %',
-                    'السعر الخاص (ليرة سورية)': 'Special Price (SYP)',
-                    'السعر الخاص ($ دولار)': 'Special Price ($ USD)',
-                    'السعر الخاص (ل.س)': 'Special Price (SYP)',
-                    'السعر الخاص ($ USD)': 'Special Price ($ USD)',
-                    'تاريخ البدء': 'Start Date',
-                    'تاريخ الانتهاء': 'End Date',
-                    'صورة العرض': 'Offer Image',
-                    'تفعيل العرض': 'Enable Offer',
-                    'تعطيل': 'Disable',
-                    'تفعيل': 'Enable',
-
-                    // Hotel Visibility & Management
-                    'ظاهر': 'Visible',
-                    'مخفي': 'Hidden',
-                    'إظهار الفندق': 'Show Hotel',
-                    'إخفاء الفندق': 'Hide Hotel',
-                    'الفنادق المشتركة': 'Subscribed Hotels',
-                    'إدارة الفنادق': 'Hotel Management',
-                    'إدارة الفندق': 'Hotel Management',
-                    'بروفايل الفندق': 'Hotel Profile',
-                    'لوحة الفندق': 'Hotel Dashboard',
-                    'لوحة المنصة': 'Platform Dashboard',
-                    'التقارير الشاملة': 'Comprehensive Reports',
-                    'الحجوزات والتسكين': 'Bookings & Stays',
-                    'المحاسبة والمالية': 'Finance & Accounts',
-                    'التشغيل والخدمات': 'Operations & Services',
-                    'أدوات النظام': 'System Tools',
-                    'إعدادات المنصة': 'Platform Settings',
-                    'شؤون الموظفين': 'Staff Management',
-
-                    // Bank Statement & Reports
-                    'كشف الحساب والستيتمنت': 'Bank Statement & Ledger',
-                    'كشف حساب بنكي': 'Bank Account Statement',
-                    'تقرير يومي': 'Daily Report',
-                    'تقرير أسبوعي': 'Weekly Report',
-                    'تقرير شهري': 'Monthly Report',
-                    'تقرير سنوي': 'Annual Report',
-                    'تقرير مخصص': 'Custom Report',
-                    'صادر': 'Outflow / Debit',
-                    'وارد': 'Inflow / Credit',
-                    'الرصيد': 'Balance',
-                    'الرصيد التراكمي': 'Cumulative Balance',
-                    'صادر (ل.س)': 'Debit (SYP)',
-                    'وارد (ل.س)': 'Credit (SYP)',
-                    'صادر ($)': 'Debit ($ USD)',
-                    'وارد ($)': 'Credit ($ USD)',
-                    'رصيد الليرة السورية': 'SYP Balance',
-                    'رصيد الدولار الأمريكي': 'USD Balance',
-                    'المبالغ بالليرة': 'Amounts in SYP',
-                    'المبالغ بالدولار': 'Amounts in USD',
-                    'كشف الحساب المصرفي المفصل': 'Detailed Bank Account Statement',
-                    'فترة التقرير': 'Report Period',
-                    'حركات القبض والصرف والمصروفات': 'Inflows, outflows and cash movements',
-                    'طباعة الكشف': 'Print Statement',
-                    'تحميل PDF': 'Download PDF',
-                    'تصدير Excel': 'Export Excel',
-
-                    // Rooms, Bookings, Guests, Invoices
-                    'الغرف': 'Rooms',
-                    'إضافة غرفة': 'Add Room',
-                    'أنواع الغرف': 'Room Types',
-                    'إضافة نوع غرفة': 'Add Room Type',
-                    'رقم الغرفة': 'Room Number',
-                    'نوع الغرفة': 'Room Type',
-                    'السعر بالليرة': 'Price in SYP',
-                    'السعر بالدولار': 'Price in USD',
-                    'سعر الإقامة بالليرة السورية': 'Price in Syrian Pounds',
-                    'سعر الإقامة بالدولار الأمريكي': 'Price in US Dollars',
-                    'الحجوزات': 'Bookings',
-                    'إضافة حجز': 'New Booking',
-                    'تفاصيل الحجز': 'Booking Details',
-                    'تأكيد الحجز': 'Confirm Booking',
-                    'تسجيل الدخول والتسكين': 'Check-in Guest',
-                    'تسجيل الخروج وإنهاء الإقامة': 'Check-out & Finalize',
-                    'تسجيل دخول': 'Check-in',
-                    'تسجيل خروج': 'Check-out',
-                    'سجل النزلاء': 'Guests Directory',
-                    'إضافة نزيل': 'Add Guest',
-                    'بيانات النزيل': 'Guest Details',
-                    'اسم النزيل': 'Guest Name',
-                    'رقم الهوية / الجواز': 'ID / Passport #',
-                    'طباعة بطاقة النزيل': 'Print Guest Card',
-                    'سجل الإقامات': 'Stay History',
-                    'الفواتير': 'Invoices',
-                    'إدارة الفواتير': 'Invoices Management',
-                    'إصدار فاتورة جديدة': 'Issue New Invoice',
-                    'رقم الفاتورة': 'Invoice Number',
-                    'المبلغ': 'Amount',
-                    'الضريبة': 'Tax',
-                    'الخدمات الإضافية': 'Additional Services',
-                    'الإجمالي': 'Total',
-                    'العملة المعتمدة': 'Selected Currency',
-                    'تسديد الفاتورة': 'Pay Invoice',
-                    'تسديد': 'Pay',
-                    'مدفوعة': 'Paid',
-                    'غير مدفوعة': 'Unpaid',
-                    'مسددة مسبقاً': 'Already Paid',
-                    'طباعة الفاتورة': 'Print Invoice',
-
-                    // Common UI
-                    'حفظ': 'Save',
-                    'حفظ التعديلات': 'Save Changes',
-                    'تعديل': 'Edit',
-                    'حذف': 'Delete',
-                    'إلغاء': 'Cancel',
-                    'تأكيد': 'Confirm',
-                    'إضافة': 'Add',
-                    'بحث': 'Search',
-                    'عرض': 'View',
-                    'طباعة': 'Print',
-                    'تصدير': 'Export',
-                    'تحميل': 'Download',
-                    'العمليات': 'Actions',
-                    'الإجراءات': 'Actions',
-                    'الحالة': 'Status',
-                    'السعر': 'Price',
-                    'التاريخ': 'Date',
-                    'الوصف': 'Description',
-                    'ملاحظات': 'Notes',
-                    'مدفوع': 'Paid',
-                    'غير مدفوع': 'Unpaid',
-                    'مسددة': 'Paid',
-                    'مؤكد': 'Confirmed',
-                    'ملغي': 'Cancelled',
-                    'قيد الانتظار': 'Pending',
-                    'حجز': 'Reserved',
-                    'ليرة سورية': 'SYP',
-                    'ل.س': 'SYP',
-                    'دولار أمريكي': 'USD',
-                    'دولار': 'USD',
-                    'المحافظة': 'Province',
-                    'العنوان': 'Address',
-                    'الفندق': 'Hotel',
-                    'الصيانة': 'Maintenance',
-                    'التنظيف': 'Cleaning',
-                    'التدبير الفندقي والتنظيف': 'Housekeeping & Cleaning',
-                    'بلاغات الصيانة': 'Maintenance Requests',
-                    'إضافة بلاغ صيانة': 'Add Maintenance Request',
-                    'شكاوى النزلاء': 'Guest Complaints',
-                    'إعدادات الطباعة والسكنر': 'Printers & Scanner Settings',
-                    'النسخ الاحتياطي والاستعادة': 'Backup & Restore',
-                    'سجل المحذوفات والرقابة': 'Deletion Logs & Audit',
-                    'سجل العمليات والنشاطات': 'Activity & Audit Log',
-                    'الرئيسية': 'Home',
-                    'إغلاق': 'Close',
-                    'رجوع': 'Back',
-                    'متاح': 'Available',
-                    'مشغول': 'Occupied',
-                    'نعم': 'Yes',
-                    'لا': 'No',
-                    'الكل': 'All',
-                    'اختر': 'Choose',
-                    'من': 'From',
-                    'إلى': 'To',
-                };
-
-                // 1. Recursive TreeWalker for all text nodes
-                const walker = document.createTreeWalker(
-                    document.body,
-                    NodeFilter.SHOW_TEXT,
-                    {
-                        acceptNode: function(node) {
-                            if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
-                            const parent = node.parentElement;
-                            if (!parent) return NodeFilter.FILTER_REJECT;
-                            const tag = parent.tagName;
-                            if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'CODE' || tag === 'PRE' || parent.closest('[data-no-translate]')) {
-                                return NodeFilter.FILTER_REJECT;
-                            }
-                            return NodeFilter.FILTER_ACCEPT;
-                        }
-                    }
-                );
-
-                const keys = Object.keys(dict).sort((a, b) => b.length - a.length);
-
-                const textNodes = [];
-                while (walker.nextNode()) {
-                    textNodes.push(walker.currentNode);
-                }
-
-                textNodes.forEach(node => {
-                    let val = node.nodeValue;
-                    const trimmed = val.trim();
-                    if (dict[trimmed]) {
-                        node.nodeValue = val.replace(trimmed, dict[trimmed]);
-                    } else {
-                        // Replace matching phrases
-                        for (let i = 0; i < keys.length; i++) {
-                            const k = keys[i];
-                            if (k.length > 2 && val.includes(k)) {
-                                val = val.split(k).join(dict[k]);
-                            }
-                        }
-                        node.nodeValue = val;
-                    }
-                });
-
-                // 2. Translate input placeholders, textarea placeholders
-                document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
-                    const p = el.getAttribute('placeholder');
-                    if (p && dict[p.trim()]) {
-                        el.setAttribute('placeholder', dict[p.trim()]);
-                    }
-                });
-
-                // 3. Translate select options
-                document.querySelectorAll('select option').forEach(opt => {
-                    const t = opt.textContent.trim();
-                    if (dict[t]) {
-                        opt.textContent = dict[t];
-                    }
-                });
-
-                // 4. Translate button inputs
-                document.querySelectorAll('input[type="submit"], input[type="button"]').forEach(btn => {
-                    const v = btn.value.trim();
-                    if (dict[v]) {
-                        btn.value = dict[v];
-                    }
-                });
-            })();
-            @endif
         });
     </script>
 </body>

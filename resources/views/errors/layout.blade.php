@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'تنبيه في النظام') - نظام إدارة الفنادق</title>
+    <title>@yield('title', __('تنبيه في النظام')) {{ __('- نظام إدارة الفنادق') }}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap{{ app()->getLocale() === 'en' ? '' : '.rtl' }}.min.css" rel="stylesheet">
 
     <style>
         body {
@@ -104,54 +104,54 @@
         </div>
 
         <div class="error-code text-muted">
-            رمز التنبيه: @hasSection('code') @yield('code') @else {{ $code ?? 'خطأ في العملية' }} @endif
+            {{ __('رمز التنبيه:') }} @hasSection('code') @yield('code') @else {{ $code ?? __('خطأ في العملية') }} @endif
         </div>
 
         <h1 class="error-title">
-            @hasSection('title') @yield('title') @else {{ $title ?? 'تنبيه: العملية خاطئة أو غير معرفة' }} @endif
+            @hasSection('title') @yield('title') @else {{ $title ?? __('تنبيه: العملية خاطئة أو غير معرفة') }} @endif
         </h1>
 
         <div class="error-message">
-            @hasSection('message') @yield('message') @else {{ $message ?? 'نعتذر، يبدو أن العملية المطلوبة غير صحيحة أو أن الرابط غير معرف في النظام. يرجى مراجعة مشغل البرنامج أو المحاولة لاحقاً.' }} @endif
+            @hasSection('message') @yield('message') @else {{ $message ?? __('نعتذر، يبدو أن العملية المطلوبة غير صحيحة أو أن الرابط غير معرف في النظام. يرجى مراجعة مشغل البرنامج أو المحاولة لاحقاً.') }} @endif
         </div>
 
         <div class="action-btns">
             <button onclick="window.history.back()" class="btn btn-outline-secondary px-4 py-2 d-inline-flex align-items-center gap-1">
                 <span>↩️</span>
-                <span>الرجوع للخلف</span>
+                <span>{{ __('الرجوع للخلف') }}</span>
             </button>
 
             @auth
                 @if(in_array(auth()->user()->role, ['hotel_admin', 'admin']))
                     <a href="{{ route('admin.dashboard') }}" class="btn btn-primary px-4 py-2 d-inline-flex align-items-center gap-1">
                         <span>🏢</span>
-                        <span>لوحة التحكم الرئيسية</span>
+                        <span>{{ __('لوحة التحكم الرئيسية') }}</span>
                     </a>
                 @elseif(auth()->user()->role === 'super_admin')
                     <a href="{{ route('platform.dashboard') }}" class="btn btn-primary px-4 py-2 d-inline-flex align-items-center gap-1">
                         <span>🌐</span>
-                        <span>لوحة المنصة</span>
+                        <span>{{ __('لوحة المنصة') }}</span>
                     </a>
                 @else
                     <a href="{{ route('home') }}" class="btn btn-primary px-4 py-2 d-inline-flex align-items-center gap-1">
                         <span>🏨</span>
-                        <span>الرئيسية</span>
+                        <span>{{ __('الرئيسية') }}</span>
                     </a>
                 @endif
             @else
                 <a href="{{ route('home') }}" class="btn btn-primary px-4 py-2 d-inline-flex align-items-center gap-1">
                     <span>🏨</span>
-                    <span>الصفحة الرئيسية</span>
+                    <span>{{ __('الصفحة الرئيسية') }}</span>
                 </a>
             @endauth
 
-            <a href="javascript:location.reload()" class="btn btn-light border px-3 py-2" title="إعادة المحاولة">
+            <a href="javascript:location.reload()" class="btn btn-light border px-3 py-2" title="{{ __('إعادة المحاولة') }}">
                 🔄
             </a>
         </div>
 
         <div class="support-box">
-            <span>💡 <strong>إرشاد:</strong> إذا كنت تعتقد أن هذا الأمر ينبغي أن يعمل بشكل طبيعي، يرجى التواصل مع <strong>مشغل البرنامج</strong> وإبلاغه بنوع الإجراء الذي كنت تقوم به.</span>
+            <span>💡 <strong>{{ __('إرشاد:') }}</strong> {{ __('إذا كنت تعتقد أن هذا الأمر ينبغي أن يعمل بشكل طبيعي، يرجى التواصل مع') }} <strong>{{ __('مشغل البرنامج') }}</strong> {{ __('وإبلاغه بنوع الإجراء الذي كنت تقوم به.') }}</span>
         </div>
     </div>
 

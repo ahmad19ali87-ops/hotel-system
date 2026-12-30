@@ -3,13 +3,13 @@
 @section('content')
 <div class="container my-4">
 
-    <h2>إدارة الموظفين</h2>
+    <h2>{{ __('إدارة الموظفين') }}</h2>
     @if(auth()->user()->role !== 'hotel_owner')
-        <a href="{{ route('employees.create') }}" class="btn btn-primary mt-3">إضافة موظف</a>
+        <a href="{{ route('employees.create') }}" class="btn btn-primary mt-3">{{ __('إضافة موظف') }}</a>
     @else
         <div class="mt-3">
             <span class="badge bg-amber-500 text-white px-3 py-2 rounded-pill font-bold">
-                <span>👁️</span> وضع اطلاع مالك الفندق (قراءة ومراقبة فقط)
+                <span>👁️</span> {{ __('وضع اطلاع مالك الفندق (قراءة ومراقبة فقط)') }}
             </span>
         </div>
     @endif
@@ -17,21 +17,21 @@
     <table class="table table-bordered mt-3">
         <thead>
             <tr>
-                <th>الاسم</th>
-                <th>البريد</th>
-                <th>الدور</th>
-                <th>خيارات</th>
+                <th>{{ __('الاسم') }}</th>
+                <th>{{ __('البريد') }}</th>
+                <th>{{ __('الدور') }}</th>
+                <th>{{ __('خيارات') }}</th>
             </tr>
         </thead>
 
         <tbody>
             @php
                 $rolesMap = [
-                    'hotel_owner' => ['title' => 'مالك الفندق (اطلاع فقط)', 'class' => 'bg-warning text-dark fw-bold border border-warning'],
-                    'reception' => ['title' => 'استقبال', 'class' => 'bg-info text-dark'],
-                    'accountant' => ['title' => 'محاسب', 'class' => 'bg-success text-white'],
-                    'maintenance' => ['title' => 'صيانة', 'class' => 'bg-secondary text-white'],
-                    'cleaner' => ['title' => 'تنظيف', 'class' => 'bg-dark text-white'],
+                    'hotel_owner' => ['title' => __('مالك الفندق (اطلاع فقط)'), 'class' => 'bg-warning text-dark fw-bold border border-warning'],
+                    'reception' => ['title' => __('استقبال'), 'class' => 'bg-info text-dark'],
+                    'accountant' => ['title' => __('محاسب'), 'class' => 'bg-success text-white'],
+                    'maintenance' => ['title' => __('صيانة'), 'class' => 'bg-secondary text-white'],
+                    'cleaner' => ['title' => __('تنظيف'), 'class' => 'bg-dark text-white'],
                 ];
             @endphp
             @forelse($users as $user)
@@ -54,19 +54,19 @@
                     </td>
                     <td>
                         @if(auth()->user()->role !== 'hotel_owner')
-                            <a href="{{ route('employees.edit', $user->id) }}" class="btn btn-warning btn-sm">تعديل</a>
-                            <form action="{{ route('employees.destroy', $user->id) }}" method="POST" class="d-inline" onsubmit="return confirm('هل أنت متأكد من حذف هذا الموظف؟')">
+                            <a href="{{ route('employees.edit', $user->id) }}" class="btn btn-warning btn-sm">{{ __('تعديل') }}</a>
+                            <form action="{{ route('employees.destroy', $user->id) }}" method="POST" class="d-inline" onsubmit="return confirm(@js(__('هل أنت متأكد من حذف هذا الموظف؟')))">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="btn btn-danger btn-sm">حذف</button>
+                                <button type="submit" class="btn btn-danger btn-sm">{{ __('حذف') }}</button>
                             </form>
                         @else
-                            <span class="badge bg-light text-muted border">اطلاع فقط</span>
+                            <span class="badge bg-light text-muted border">{{ __('اطلاع فقط') }}</span>
                         @endif
                     </td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="4" class="text-center text-muted p-4">لا يوجد موظفون مسجلون بعد.</td>
+                    <td colspan="4" class="text-center text-muted p-4">{{ __('لا يوجد موظفون مسجلون بعد.') }}</td>
                 </tr>
             @endforelse
         </tbody>

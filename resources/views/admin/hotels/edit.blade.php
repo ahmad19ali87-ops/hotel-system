@@ -2,55 +2,55 @@
 
 @section('content')
 <div class="mx-auto max-w-4xl py-10">
-    <h1 class="mb-6 text-3xl font-bold">تعديل {{ $hotel->name }}</h1>
+    <h1 class="mb-6 text-3xl font-bold">{{ __('تعديل') }} {{ $hotel->name }}</h1>
 
     @if($errors->any())
         <div class="alert alert-danger" role="alert">
-            <ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            <ul class="mb-0">@foreach($errors->all() as $error)<li>{{ __($error) }}</li>@endforeach</ul>
         </div>
     @endif
 
     <form method="POST" action="{{ route('platform.hotels.update', $hotel) }}" enctype="multipart/form-data" class="space-y-4">
         @csrf @method('PUT')
-        <label class="block">اسم الفندق
+        <label class="block">{{ __('اسم الفندق') }}
             <input name="name" value="{{ old('name', $hotel->name) }}" required class="mt-1 w-full rounded border p-2">
         </label>
-        <label class="block">الرابط (اتركه فارغًا لتوليده من الاسم)
+        <label class="block">{{ __('الرابط (اتركه فارغًا لتوليده من الاسم)') }}
             <input name="slug" value="{{ old('slug') }}" pattern="[A-Za-z0-9_-]+" class="mt-1 w-full rounded border p-2">
         </label>
-        <label class="block">المحافظة
+        <label class="block">{{ __('المحافظة') }}
             <select name="province" required class="mt-1 w-full rounded border p-2">
                 @foreach($provinces as $province)
-                    <option value="{{ $province }}" @selected(old('province', $hotel->province) === $province)>{{ $province }}</option>
+                    <option value="{{ $province }}" @selected(old('province', $hotel->province) === $province)>{{ __($province) }}</option>
                 @endforeach
             </select>
         </label>
-        <label class="block">التصنيف
+        <label class="block">{{ __('التصنيف') }}
             <select name="stars" class="mt-1 w-full rounded border p-2">
                 @for($stars = 1; $stars <= 5; $stars++)
-                    <option value="{{ $stars }}" @selected(old('stars', $hotel->stars) == $stars)>{{ $stars }} نجوم</option>
+                    <option value="{{ $stars }}" @selected(old('stars', $hotel->stars) == $stars)>{{ $stars }} {{ __('نجوم') }}</option>
                 @endfor
             </select>
         </label>
-        <label class="block">البريد الإلكتروني
+        <label class="block">{{ __('البريد الإلكتروني') }}
             <input type="email" name="email" value="{{ old('email', $hotel->email) }}" class="mt-1 w-full rounded border p-2">
         </label>
         <fieldset>
-            <legend>أرقام الهواتف</legend>
+            <legend>{{ __('أرقام الهواتف') }}</legend>
             @for($index = 0; $index < 3; $index++)
-                <input type="tel" name="phones[]" value="{{ old('phones.' . $index, $phones[$index] ?? '') }}" class="mb-2 w-full rounded border p-2" placeholder="رقم هاتف {{ $index + 1 }}">
+                <input type="tel" name="phones[]" value="{{ old('phones.' . $index, $phones[$index] ?? '') }}" class="mb-2 w-full rounded border p-2" placeholder="{{ __('رقم هاتف') }} {{ $index + 1 }}">
             @endfor
         </fieldset>
-        <label class="block">الجملة الترويجية / السلوجان (Tagline)
-            <input name="tagline" value="{{ old('tagline', $hotel->tagline) }}" placeholder="مثال: فندق خمس نجوم بإطلالة بحرية رائعة" class="mt-1 w-full rounded border p-2">
+        <label class="block">{{ __('الجملة الترويجية / السلوجان (Tagline)') }}
+            <input name="tagline" value="{{ old('tagline', $hotel->tagline) }}" placeholder="{{ __('مثال: فندق خمس نجوم بإطلالة بحرية رائعة') }}" class="mt-1 w-full rounded border p-2">
         </label>
-        <label class="block">العنوان
-            <input name="address" value="{{ old('address', $hotel->address) }}" placeholder="العنوان التفصيلي" class="mt-1 w-full rounded border p-2">
+        <label class="block">{{ __('العنوان') }}
+            <input name="address" value="{{ old('address', $hotel->address) }}" placeholder="{{ __('العنوان التفصيلي') }}" class="mt-1 w-full rounded border p-2">
         </label>
-        <label class="block">موقع الفندق على خرائط جوجل (Google Maps URL)
-            <input type="url" name="google_maps_url" value="{{ old('google_maps_url', $hotel->google_maps_url) }}" placeholder="https://maps.google.com/?q=... أو رابط المشاركة من تطبيق خرائط جوجل" class="mt-1 w-full rounded border p-2">
+        <label class="block">{{ __('موقع الفندق على خرائط جوجل (Google Maps URL)') }}
+            <input type="url" name="google_maps_url" value="{{ old('google_maps_url', $hotel->google_maps_url) }}" placeholder="{{ __('https://maps.google.com/?q=... أو رابط المشاركة من تطبيق خرائط جوجل') }}" class="mt-1 w-full rounded border p-2">
         </label>
-        <label class="block">الوصف
+        <label class="block">{{ __('الوصف') }}
             <textarea name="description" rows="4" class="mt-1 w-full rounded border p-2">{{ old('description', $hotel->description) }}</textarea>
         </label>
 
@@ -58,29 +58,29 @@
         <div class="border rounded p-3 bg-blue-50 dark:bg-slate-800 border-blue-200">
             <label class="flex items-center gap-2 cursor-pointer font-bold text-sm text-blue-900 dark:text-blue-200">
                 <input type="checkbox" name="is_visible" value="1" @checked(old('is_visible', $hotel->is_visible)) class="rounded h-5 w-5 text-blue-600">
-                <span>👁️ إظهار الفندق في الصفحة الرئيسية للزوار والجمهور</span>
+                <span>{{ __('👁️ إظهار الفندق في الصفحة الرئيسية للزوار والجمهور') }}</span>
             </label>
-            <p class="text-xs text-slate-500 mt-1 mb-0">عند إلغاء التحديد، يختفي الفندق من قائمة الفنادق في الصفحة الرئيسية، ويبقى فعالاً لمدير الفندق وموظفيه.</p>
+            <p class="text-xs text-slate-500 mt-1 mb-0">{{ __('عند إلغاء التحديد، يختفي الفندق من قائمة الفنادق في الصفحة الرئيسية، ويبقى فعالاً لمدير الفندق وموظفيه.') }}</p>
         </div>
 
         <!-- الخدمات والميزات (Amenities) -->
         <div class="border rounded p-4 bg-gray-50">
-            <span class="block font-bold mb-2">خدمات ومميزات الفندق (تظهر كشارات في بطاقة الفندق)</span>
+            <span class="block font-bold mb-2">{{ __('خدمات ومميزات الفندق (تظهر كشارات في بطاقة الفندق)') }}</span>
             @php
                 $currentAmenities = $hotel->amenities_list;
                 $presetAmenities = [
-                    '📶 واي فاي مجاني',
-                    '❄️ تكييف مركزي',
-                    '🍳 إفطار فاخر',
-                    '🚗 مواقف سيارات مجانية',
-                    '🏊 مسبح خارجي/داخلي',
-                    '🌊 إطلالة بحرية ساحرة',
-                    '🍽️ مطعم فاخر',
-                    '🏋️ صالة لياقة بدنية (جيم)',
-                    '☕ مقهى وتراس',
-                    '🛗 مصعد كهربائي',
-                    '🛎️ خدمة غرف 24/7',
-                    '🛡️ حراسة 24/7'
+                    __('📶 واي فاي مجاني'),
+                    __('❄️ تكييف مركزي'),
+                    __('🍳 إفطار فاخر'),
+                    __('🚗 مواقف سيارات مجانية'),
+                    __('🏊 مسبح خارجي/داخلي'),
+                    __('🌊 إطلالة بحرية ساحرة'),
+                    __('🍽️ مطعم فاخر'),
+                    __('🏋️ صالة لياقة بدنية (جيم)'),
+                    __('☕ مقهى وتراس'),
+                    __('🛗 مصعد كهربائي'),
+                    __('🛎️ خدمة غرف 24/7'),
+                    __('🛡️ حراسة 24/7')
                 ];
             @endphp
             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 mb-3">
@@ -94,77 +94,77 @@
                 @endforeach
             </div>
             <label class="block text-xs font-semibold text-gray-700">
-                إضافة مميزات مخصصة (مفصولة بفاصلة):
-                <input type="text" name="custom_amenity" placeholder="مثال: سبا وجاكوزي, قاعة مؤتمرات" class="mt-1 w-full rounded border p-2 bg-white text-xs">
+                {{ __('إضافة مميزات مخصصة (مفصولة بفاصلة):') }}
+                <input type="text" name="custom_amenity" placeholder="{{ __('مثال: سبا وجاكوزي, قاعة مؤتمرات') }}" class="mt-1 w-full rounded border p-2 bg-white text-xs">
             </label>
         </div>
         <!-- إدارة الشعار -->
         <div class="border rounded p-4 bg-gray-50">
-            <span class="block font-bold mb-2">شعار الفندق</span>
+            <span class="block font-bold mb-2">{{ __('شعار الفندق') }}</span>
             <input type="hidden" name="remove_logo" id="remove_logo_input" value="0">
             @if($hotel->logo_url)
                 <div id="hotel_logo_container" class="relative inline-block mb-3">
-                    <img src="{{ $hotel->logo_url }}" alt="شعار {{ $hotel->name }}" class="h-24 w-24 object-contain rounded border bg-white p-1 shadow-sm">
+                    <img src="{{ $hotel->logo_url }}" alt="{{ __('شعار') }} {{ $hotel->name }}" class="h-24 w-24 object-contain rounded border bg-white p-1 shadow-sm">
                     <button type="button" id="btn_delete_hotel_logo"
                             class="absolute -top-2 -right-2 bg-red-600 hover:bg-red-700 text-white rounded-full w-6 h-6 flex items-center justify-center shadow text-xs"
-                            title="حذف الشعار">
+                            title="{{ __('حذف الشعار') }}">
                         ×
                     </button>
                 </div>
                 <div id="logo_delete_notice" class="hidden mb-2 text-xs text-red-600 bg-red-50 p-2 rounded flex items-center justify-between">
-                    <span>سيتم إزالة الشعار عند الحفظ.</span>
-                    <button type="button" id="btn_undo_delete_logo" class="text-blue-600 font-bold hover:underline">تراجع</button>
+                    <span>{{ __('سيتم إزالة الشعار عند الحفظ.') }}</span>
+                    <button type="button" id="btn_undo_delete_logo" class="text-blue-600 font-bold hover:underline">{{ __('تراجع') }}</button>
                 </div>
             @endif
             <label class="block text-sm">
-                <span>{{ $hotel->logo_url ? 'استبدال الشعار:' : 'رفع شعار الفندق:' }}</span>
+                <span>{{ $hotel->logo_url ? __('استبدال الشعار:') : __('رفع شعار الفندق:') }}</span>
                 <input type="file" name="logo" id="hotel_logo_input" accept="image/png,image/jpeg,image/webp" class="mt-1 w-full rounded border p-2 bg-white">
             </label>
         </div>
 
         <!-- معرض صور الفندق الحالية والجديدة -->
         <div class="border rounded p-4 bg-gray-50">
-            <span class="block font-bold mb-2">معرض صور الفندق</span>
+            <span class="block font-bold mb-2">{{ __('معرض صور الفندق') }}</span>
 
             {{-- الصور الحالية مع أيقونة حذف صغيرة على كل صورة --}}
             @if(count($images))
-                <span class="text-xs text-gray-600 block mb-2">الصور الحالية (انقر على أيقونة × على أي صورة لإزالتها):</span>
+                <span class="text-xs text-gray-600 block mb-2">{{ __('الصور الحالية (انقر على أيقونة × على أي صورة لإزالتها):') }}</span>
                 <div class="flex flex-wrap gap-3 mb-4" id="existing_images_gallery">
                     @foreach($images as $image)
                         @php $imgUrl = $hotel->image_urls[$loop->index] ?? asset('storage/' . $image); @endphp
                         <div class="relative group hotel-gallery-item" data-image-path="{{ $image }}" style="width: 120px; height: 90px;">
-                            <img src="{{ $imgUrl }}" alt="صورة الفندق" class="w-full h-full rounded object-cover border shadow-sm gallery-thumb">
+                            <img src="{{ $imgUrl }}" alt="{{ __('صورة الفندق') }}" class="w-full h-full rounded object-cover border shadow-sm gallery-thumb">
 
                             <!-- أيقونة حذف الصورة الصغيرة فوق الصورة -->
                             <button type="button"
                                     class="btn-delete-gallery-img absolute top-1 right-1 bg-red-600 hover:bg-red-700 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs shadow-md transition-transform hover:scale-110"
-                                    title="حذف هذه الصورة">
+                                    title="{{ __('حذف هذه الصورة') }}">
                                 ×
                             </button>
 
                             <!-- شارة محذوف -->
                             <div class="deleted-overlay hidden absolute inset-0 bg-red-900 bg-opacity-70 text-white text-xs rounded flex flex-col items-center justify-center">
-                                <span class="font-bold">تم الحذف</span>
-                                <button type="button" class="btn-undo-gallery-img text-blue-200 underline text-xs mt-1">تراجع</button>
+                                <span class="font-bold">{{ __('تم الحذف') }}</span>
+                                <button type="button" class="btn-undo-gallery-img text-blue-200 underline text-xs mt-1">{{ __('تراجع') }}</button>
                             </div>
                         </div>
                     @endforeach
                 </div>
             @else
-                <p class="text-xs text-gray-500 mb-3">لا توجد صور في المعرض حالياً.</p>
+                <p class="text-xs text-gray-500 mb-3">{{ __('لا توجد صور في المعرض حالياً.') }}</p>
             @endif
 
             <div id="deleted_images_inputs_container"></div>
 
             <!-- رفع صور إضافية جديدة -->
             <label class="block text-sm">
-                <span>إضافة صور جديدة للمعرض:</span>
+                <span>{{ __('إضافة صور جديدة للمعرض:') }}</span>
                 <input type="file" name="images[]" id="new_gallery_files" accept="image/png,image/jpeg,image/webp" multiple class="mt-1 w-full rounded border p-2 bg-white">
             </label>
 
             <!-- معاينة الصور الجديدة المختارة فوراً -->
             <div id="new_gallery_preview_container" class="hidden mt-3">
-                <span class="text-xs text-green-700 font-semibold block mb-2">معاينة الصور الجديدة المختارة:</span>
+                <span class="text-xs text-green-700 font-semibold block mb-2">{{ __('معاينة الصور الجديدة المختارة:') }}</span>
                 <div id="new_gallery_preview_grid" class="flex flex-wrap gap-2"></div>
             </div>
         </div>
@@ -260,22 +260,22 @@
         });
         </script>
 
-     <h3 class="text-lg font-bold mt-6 mb-2">بيانات مدير الفندق</h3>
+     <h3 class="text-lg font-bold mt-6 mb-2">{{ __('بيانات مدير الفندق') }}</h3>
 
 <label class="block mb-3">
-    <span>اسم مدير الفندق</span>
+    <span>{{ __('اسم مدير الفندق') }}</span>
     <input type="text" name="manager_name" value="{{ old('manager_name', $manager->name ?? '') }}"
            class="mt-1 w-full rounded border p-2">
 </label>
 
 <label class="block mb-3">
-    <span>إيميل مدير الفندق</span>
+    <span>{{ __('إيميل مدير الفندق') }}</span>
     <input type="email" name="manager_email" value="{{ old('manager_email', $manager->email ?? '') }}"
            class="mt-1 w-full rounded border p-2">
 </label>
 
 <label class="block mb-3">
-    <span>باسورد مدير الفندق (اتركه فارغًا إذا لا تريد تغييره)</span>
+    <span>{{ __('باسورد مدير الفندق (اتركه فارغًا إذا لا تريد تغييره)') }}</span>
     <input type="password" name="manager_password"
            class="mt-1 w-full rounded border p-2" autocomplete="new-password">
 </label>
@@ -283,7 +283,7 @@
 
 
 
-        <button class="rounded bg-blue-700 px-5 py-2 font-semibold text-white">حفظ التعديلات</button>
+        <button class="rounded bg-blue-700 px-5 py-2 font-semibold text-white">{{ __('حفظ التعديلات') }}</button>
     </form>
 </div>
 @endsection

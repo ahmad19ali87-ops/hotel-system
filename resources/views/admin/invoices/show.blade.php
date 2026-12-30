@@ -172,7 +172,7 @@
         if (!$hotelPhones && $hotel?->phone) $hotelPhones = [$hotel->phone];
 
         $currency = $invoice->currency ?: 'USD';
-        $currSymbol = ($currency === 'USD') ? '$ USD' : 'ل.س';
+        $currSymbol = ($currency === 'USD') ? '$ USD' : __('ل.س');
         $isPaid = $invoice->status === 'paid';
 
         $checkIn = $invoice->booking?->check_in ? \Carbon\Carbon::parse($invoice->booking->check_in) : null;
@@ -180,26 +180,26 @@
         $nights = $invoice->nights ?: (($checkIn && $checkOut) ? max(1, $checkIn->diffInDays($checkOut)) : 1);
         $roomPricePerNight = $invoice->nightly_rate ?: round(((float) $invoice->amount) / $nights, 2);
 
-        $cashier = $invoice->booking?->creator?->name ?? auth()->user()?->name ?? 'موظف الاستقبال';
+        $cashier = $invoice->booking?->creator?->name ?? auth()->user()?->name ?? __('موظف الاستقبال');
         $dateStr = $invoice->created_at?->format('Y-m-d H:i') ?? date('Y-m-d H:i');
     @endphp
 
     {{-- Top Action Toolbar (No Print) --}}
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 no-print">
         <a href="{{ route('invoices.index') }}" class="btn btn-outline-secondary btn-sm">
-            ⬅️ العودة لقائمة الفواتير
+            {{ __('⬅️ العودة لقائمة الفواتير') }}
         </a>
         <div class="d-flex gap-2">
             @if(!$isPaid && in_array(auth()->user()->role, ['hotel_admin', 'reception', 'accountant', 'super_admin']))
                 <button type="button" class="btn btn-success btn-sm font-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#payModal">
-                    💳 تسجيل سداد الفاتورة
+                    {{ __('💳 تسجيل سداد الفاتورة') }}
                 </button>
             @endif
             <a href="{{ route('invoices.pdf', $invoice) }}?inline=1" target="_blank" class="btn btn-outline-primary btn-sm font-bold">
-                🖨️ طباعة الفاتورة ({{ ['a4' => 'A4', 'a5' => 'A5', 'thermal' => 'حراري 80مم'][$design['paper']] ?? 'A4' }})
+                {{ __('🖨️ طباعة الفاتورة (:p1)', ['p1' => ['a4' => 'A4', 'a5' => 'A5', 'thermal' => __('حراري 80مم')][$design['paper']] ?? 'A4']) }}
             </a>
             <a href="{{ route('invoices.pdf', $invoice) }}" class="btn btn-primary btn-sm font-bold">
-                ⬇️ تنزيل كملف PDF
+                {{ __('⬇️ تنزيل كملف PDF') }}
             </a>
         </div>
     </div>
@@ -216,26 +216,26 @@
         {{-- Info Grid (3 Columns) --}}
         <div class="inv-info-grid">
             <div class="inv-info-col">
-                <div class="inv-info-label">بيانات النزيل المستفيد</div>
-                <div class="inv-info-val">{{ $invoice->booking?->guest?->name ?? 'نزيل محترم' }}</div>
-                <div style="font-size: 12px; color: #475569;">الهاتف: {{ $invoice->booking?->guest?->phone ?? '—' }}</div>
+                <div class="inv-info-label">{{ __('بيانات النزيل المستفيد') }}</div>
+                <div class="inv-info-val">{{ $invoice->booking?->guest?->name ?? __('نزيل محترم') }}</div>
+                <div style="font-size: 12px; color: #475569;">{{ __('الهاتف:') }} {{ $invoice->booking?->guest?->phone ?? '—' }}</div>
                 @if($invoice->booking?->guest?->national_id || $invoice->booking?->guest?->id_number)
-                    <div style="font-size: 11px; color: #64748b;">الهوية/الجواز: {{ $invoice->booking->guest->id_number ?: $invoice->booking->guest->national_id }}</div>
+                    <div style="font-size: 11px; color: #64748b;">{{ __('الهوية/الجواز:') }} {{ $invoice->booking->guest->id_number ?: $invoice->booking->guest->national_id }}</div>
                 @endif
             </div>
             <div class="inv-info-col">
-                <div class="inv-info-label">بيانات الغرفة والإقامة</div>
-                <div class="inv-info-val">غرفة رقم {{ $invoice->room?->room_number ?? '—' }}</div>
-                <div style="font-size: 12px; color: #475569;">تصنيف: {{ $invoice->room?->room_type ?? 'غرفة فندقية' }}</div>
+                <div class="inv-info-label">{{ __('بيانات الغرفة والإقامة') }}</div>
+                <div class="inv-info-val">{{ __('غرفة رقم') }} {{ $invoice->room?->room_number ?? '—' }}</div>
+                <div style="font-size: 12px; color: #475569;">{{ __('تصنيف:') }} {{ $invoice->room?->room_type ?? __('غرفة فندقية') }}</div>
                 <div style="font-size: 11px; color: #64748b;">
-                    {{ $invoice->booking?->check_in }} ⬅️ {{ $invoice->booking?->check_out }} ({{ $nights }} {{ $nights > 1 ? 'ليالٍ' : 'ليلة' }})
+                    {{ $invoice->booking?->check_in }} ⬅️ {{ $invoice->booking?->check_out }} ({{ $nights }} {{ $nights > 1 ? __('ليالٍ') : __('ليلة') }})
                 </div>
             </div>
             <div class="inv-info-col">
-                <div class="inv-info-label">رقم الفاتورة والمرجع</div>
+                <div class="inv-info-label">{{ __('رقم الفاتورة والمرجع') }}</div>
                 <div class="inv-info-val">{{ $invoice->invoice_number }}</div>
-                <div style="font-size: 12px; color: #475569;">العملة المعتمدة: {{ $currSymbol }} ({{ $currency === 'USD' ? 'دولار أمريكي' : 'ليرة سورية' }})</div>
-                <div style="font-size: 11px; color: #64748b;">رقم الحجز: #{{ $invoice->booking_id }}</div>
+                <div style="font-size: 12px; color: #475569;">{{ __('العملة المعتمدة: :p1 (:p2)', ['p1' => $currSymbol, 'p2' => $currency === 'USD' ? __('دولار أمريكي') : __('ليرة سورية')]) }}</div>
+                <div style="font-size: 11px; color: #64748b;">{{ __('رقم الحجز: #') }}{{ $invoice->booking_id }}</div>
             </div>
         </div>
 
@@ -252,8 +252,8 @@
             <tbody>
                 <tr>
                     <td>
-                        <strong>إقامة فندقية - غرفة رقم {{ $invoice->room?->room_number ?? '—' }}</strong>
-                        <span class="text-muted">({{ $invoice->room?->room_type ?? 'غرفة' }}) · مدة الإقامة {{ $nights }} {{ $nights > 1 ? 'ليالٍ' : 'ليلة' }}</span>
+                        <strong>{{ __('إقامة فندقية - غرفة رقم') }} {{ $invoice->room?->room_number ?? '—' }}</strong>
+                        <span class="text-muted">{{ __('(:p1) · مدة الإقامة', ['p1' => $invoice->room?->room_type ?? __('غرفة')]) }} {{ $nights }} {{ $nights > 1 ? __('ليالٍ') : __('ليلة') }}</span>
                     </td>
                     <td style="text-align: center;">{{ $nights }}</td>
                     <td style="text-align: left;">{{ number_format($roomPricePerNight, 2) }} {{ $currSymbol }}</td>
@@ -262,7 +262,7 @@
                 @if((float) $invoice->service_amount > 0)
                     <tr>
                         <td>
-                            <strong>خدمات فندقية إضافية:</strong> {{ $invoice->service_description ?: 'خدمات وضيافة إضافية' }}
+                            <strong>{{ __('خدمات فندقية إضافية:') }}</strong> {{ $invoice->service_description ?: __('خدمات وضيافة إضافية') }}
                         </td>
                         <td style="text-align: center;">1</td>
                         <td style="text-align: left;">{{ number_format((float) $invoice->service_amount, 2) }} {{ $currSymbol }}</td>
@@ -272,7 +272,7 @@
                 @if((float) $invoice->tax > 0)
                     <tr>
                         <td>
-                            <strong>الضريبة والرسوم الفندقية:</strong> {{ $invoice->tax_name ?: 'الضريبة الرسمية' }}
+                            <strong>{{ __('الضريبة والرسوم الفندقية:') }}</strong> {{ $invoice->tax_name ?: __('الضريبة الرسمية') }}
                             @if((float) $invoice->tax_rate > 0)
                                 ({{ number_format((float) $invoice->tax_rate, 2) }}%)
                             @endif
@@ -305,18 +305,18 @@
             {{-- Totals Box --}}
             <div class="inv-totals-box">
                 <div class="inv-totals-row">
-                    <span>المجموع الفرعي للإقامة:</span>
+                    <span>{{ __('المجموع الفرعي للإقامة:') }}</span>
                     <span>{{ number_format((float) $invoice->amount, 2) }} {{ $currSymbol }}</span>
                 </div>
                 @if((float) $invoice->service_amount > 0)
                     <div class="inv-totals-row">
-                        <span>الخدمات الإضافية:</span>
+                        <span>{{ __('الخدمات الإضافية:') }}</span>
                         <span>{{ number_format((float) $invoice->service_amount, 2) }} {{ $currSymbol }}</span>
                     </div>
                 @endif
                 @if((float) $invoice->tax > 0)
                     <div class="inv-totals-row">
-                        <span>الضريبة والرسوم:</span>
+                        <span>{{ __('الضريبة والرسوم:') }}</span>
                         <span>{{ number_format((float) $invoice->tax, 2) }} {{ $currSymbol }}</span>
                     </div>
                 @endif
@@ -327,8 +327,8 @@
 
                 @if($isPaid && $invoice->payments->last())
                     <div style="font-size: 11px; color: #166534; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1;">
-                        ✓ تم السداد بواسطة: {{ ['cash' => 'نقدًا', 'card' => 'بطاقة دفع', 'transfer' => 'تحويل بنكي'][$invoice->payments->last()->payment_method] ?? $invoice->payments->last()->payment_method }}
-                        <br>تاريخ السداد: {{ $invoice->payments->last()->paid_at?->format('Y-m-d H:i') ?? $invoice->payments->last()->created_at?->format('Y-m-d H:i') }}
+                        {{ __('✓ تم السداد بواسطة:') }} {{ ['cash' => __('نقدًا'), 'card' => __('بطاقة دفع'), 'transfer' => __('تحويل بنكي')][$invoice->payments->last()->payment_method] ?? $invoice->payments->last()->payment_method }}
+                        <br>{{ __('تاريخ السداد:') }} {{ $invoice->payments->last()->paid_at?->format('Y-m-d H:i') ?? $invoice->payments->last()->created_at?->format('Y-m-d H:i') }}
                     </div>
                 @endif
             </div>
@@ -365,29 +365,29 @@
                 @csrf
                 @method('PUT')
                 <div class="modal-header">
-                    <h5 class="modal-title font-bold" id="payModalLabel">💳 تسجيل سداد الفاتورة</h5>
+                    <h5 class="modal-title font-bold" id="payModalLabel">{{ __('💳 تسجيل سداد الفاتورة') }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <p class="mb-3">
-                        المبلغ المطلوب سداده: <strong class="text-primary fs-5">{{ number_format((float) $invoice->total, 2) }} {{ $currSymbol }}</strong>
+                        {{ __('المبلغ المطلوب سداده:') }} <strong class="text-primary fs-5">{{ number_format((float) $invoice->total, 2) }} {{ $currSymbol }}</strong>
                     </p>
                     <div class="mb-3">
-                        <label class="form-label font-bold">طريقة الدفع:</label>
+                        <label class="form-label font-bold">{{ __('طريقة الدفع:') }}</label>
                         <select name="payment_method" class="form-select" required>
-                            <option value="cash">نقداً (كاش)</option>
-                            <option value="card">بطاقة بنكية / نقطة بيع POS</option>
-                            <option value="transfer">تحويل بنكي</option>
+                            <option value="cash">{{ __('نقداً (كاش)') }}</option>
+                            <option value="card">{{ __('بطاقة بنكية / نقطة بيع POS') }}</option>
+                            <option value="transfer">{{ __('تحويل بنكي') }}</option>
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label font-bold">رقم المرجع / الإيصال (اختياري):</label>
-                        <input type="text" name="transaction_id" class="form-control" placeholder="رقم إيصال الدفع إن وجد">
+                        <label class="form-label font-bold">{{ __('رقم المرجع / الإيصال (اختياري):') }}</label>
+                        <input type="text" name="transaction_id" class="form-control" placeholder="{{ __('رقم إيصال الدفع إن وجد') }}">
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
-                    <button type="submit" class="btn btn-success font-bold">تأكيد السداد وإصدار الإيصال</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('إلغاء') }}</button>
+                    <button type="submit" class="btn btn-success font-bold">{{ __('تأكيد السداد وإصدار الإيصال') }}</button>
                 </div>
             </form>
         </div>

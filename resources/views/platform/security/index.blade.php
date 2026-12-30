@@ -11,24 +11,24 @@
                         <span class="fs-2">🛡️</span>
                     </div>
                     <div>
-                        <h3 class="fw-bold mb-1 text-white">لوحة المراقبة والأمان الذكية (Security Monitoring Dashboard)</h3>
+                        <h3 class="fw-bold mb-1 text-white">{{ __('لوحة المراقبة والأمان الذكية (Security Monitoring Dashboard)') }}</h3>
                         <p class="text-white-50 mb-0 small">
-                            مراقبة حية وشاملة لكافة الهجمات، كشف محاولات الاختراق جغرافياً، وتنبيهات فورية ضد الهجمات الحرجة
+                            {{ __('مراقبة حية وشاملة لكافة الهجمات، كشف محاولات الاختراق جغرافياً، وتنبيهات فورية ضد الهجمات الحرجة') }}
                         </p>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                     <span class="badge bg-danger text-white px-3 py-2 rounded-pill fw-bold border border-danger shadow-sm">
-                        🚨 {{ $totalAttacks24h }} هجمة آخر 24 ساعة
+                        {{ __('🚨 :p1 هجمة آخر 24 ساعة', ['p1' => $totalAttacks24h]) }}
                     </span>
                     <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold shadow-sm">
-                        ⛔ {{ $activeBlockedIpsCount }} عنوان IP محظور
+                        {{ __('⛔ :p1 عنوان IP محظور', ['p1' => $activeBlockedIpsCount]) }}
                     </span>
                     <span class="badge bg-info-subtle text-info px-3 py-2 rounded-pill fw-bold border border-info-subtle">
-                        💉 {{ $sqlInjections24h }} محاولة SQL Injection
+                        {{ __('💉 :p1 محاولة SQL Injection', ['p1' => $sqlInjections24h]) }}
                     </span>
                     <span class="badge bg-secondary-subtle text-secondary px-3 py-2 rounded-pill fw-bold border border-secondary-subtle">
-                        🦠 {{ $maliciousFiles24h }} ملف ضار
+                        {{ __('🦠 :p1 ملف ضار', ['p1' => $maliciousFiles24h]) }}
                     </span>
                 </div>
             </div>
@@ -40,7 +40,7 @@
         <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm border-0 mb-4" role="alert">
             <div class="d-flex align-items-center gap-2">
                 <span>✅</span>
-                <strong>نجاح:</strong> {{ session('success') }}
+                <strong>{{ __('نجاح:') }}</strong> {{ __(session('success')) }}
             </div>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
@@ -51,12 +51,12 @@
         <div class="alert alert-danger rounded-4 border-2 border-danger shadow-sm mb-4 p-3 d-flex align-items-center gap-3 bg-red-50 dark:bg-red-950/40 text-danger">
             <span class="fs-1">⚠️</span>
             <div class="flex-grow-1">
-                <h5 class="fw-bold mb-1 text-danger">تنبيه أمني عالي الخطورة!</h5>
+                <h5 class="fw-bold mb-1 text-danger">{{ __('تنبيه أمني عالي الخطورة!') }}</h5>
                 <p class="mb-0 small text-danger-emphasis">
-                    تم رصد <strong>{{ $criticalAttacks24h }}</strong> محاولة هجوم مصنفة على أنها عالية الخطورة (Critical) خلال الـ 24 ساعة الماضية، وتم التعامل معها تلقائياً بالصد والحظر.
+                    {{ __('تم رصد') }} <strong>{{ $criticalAttacks24h }}</strong> {{ __('محاولة هجوم مصنفة على أنها عالية الخطورة (Critical) خلال الـ 24 ساعة الماضية، وتم التعامل معها تلقائياً بالصد والحظر.') }}
                 </p>
             </div>
-            <a href="#logs-section" class="btn btn-sm btn-danger rounded-3 px-3 fw-bold">معاينة السجلات</a>
+            <a href="#logs-section" class="btn btn-sm btn-danger rounded-3 px-3 fw-bold">{{ __('معاينة السجلات') }}</a>
         </div>
     @endif
 
@@ -66,12 +66,12 @@
         <div class="col-12 col-sm-6 col-lg-2">
             <div class="card border-0 shadow-sm rounded-4 h-100 bg-white dark:bg-slate-800 border-start border-4 border-danger">
                 <div class="card-body p-3">
-                    <span class="text-xs text-muted d-block mb-1 font-bold">هجمات آخر 24 ساعة</span>
+                    <span class="text-xs text-muted d-block mb-1 font-bold">{{ __('هجمات آخر 24 ساعة') }}</span>
                     <div class="d-flex align-items-center justify-content-between">
                         <h3 class="fw-black text-danger mb-0">{{ number_format($totalAttacks24h) }}</h3>
                         <span class="fs-4">🚨</span>
                     </div>
-                    <span class="text-[11px] text-muted mt-2 d-block">إجمالي الأنشطة المصدودة</span>
+                    <span class="text-[11px] text-muted mt-2 d-block">{{ __('إجمالي الأنشطة المصدودة') }}</span>
                 </div>
             </div>
         </div>
@@ -80,12 +80,12 @@
         <div class="col-12 col-sm-6 col-lg-2">
             <div class="card border-0 shadow-sm rounded-4 h-100 bg-white dark:bg-slate-800 border-start border-4 border-primary">
                 <div class="card-body p-3">
-                    <span class="text-xs text-muted d-block mb-1 font-bold">حقن SQL Injection</span>
+                    <span class="text-xs text-muted d-block mb-1 font-bold">{{ __('حقن SQL Injection') }}</span>
                     <div class="d-flex align-items-center justify-content-between">
                         <h3 class="fw-black text-primary mb-0">{{ number_format($sqlInjections24h) }}</h3>
                         <span class="fs-4">💉</span>
                     </div>
-                    <span class="text-[11px] text-muted mt-2 d-block">محاولات استعلام خبيثة</span>
+                    <span class="text-[11px] text-muted mt-2 d-block">{{ __('محاولات استعلام خبيثة') }}</span>
                 </div>
             </div>
         </div>
@@ -94,12 +94,12 @@
         <div class="col-12 col-sm-6 col-lg-2">
             <div class="card border-0 shadow-sm rounded-4 h-100 bg-white dark:bg-slate-800 border-start border-4 border-dark">
                 <div class="card-body p-3">
-                    <span class="text-xs text-muted d-block mb-1 font-bold">رفع ملفات ضارة</span>
+                    <span class="text-xs text-muted d-block mb-1 font-bold">{{ __('رفع ملفات ضارة') }}</span>
                     <div class="d-flex align-items-center justify-content-between">
                         <h3 class="fw-black text-dark dark:text-light mb-0">{{ number_format($maliciousFiles24h) }}</h3>
                         <span class="fs-4">🦠</span>
                     </div>
-                    <span class="text-[11px] text-muted mt-2 d-block">PHP / EXE / شل محظور</span>
+                    <span class="text-[11px] text-muted mt-2 d-block">{{ __('PHP / EXE / شل محظور') }}</span>
                 </div>
             </div>
         </div>
@@ -108,12 +108,12 @@
         <div class="col-12 col-sm-6 col-lg-2">
             <div class="card border-0 shadow-sm rounded-4 h-100 bg-white dark:bg-slate-800 border-start border-4 border-warning">
                 <div class="card-body p-3">
-                    <span class="text-xs text-muted d-block mb-1 font-bold">هجمات Replay</span>
+                    <span class="text-xs text-muted d-block mb-1 font-bold">{{ __('هجمات Replay') }}</span>
                     <div class="d-flex align-items-center justify-content-between">
                         <h3 class="fw-black text-warning mb-0">{{ number_format($replayAttacks24h) }}</h3>
                         <span class="fs-4">🔁</span>
                     </div>
-                    <span class="text-[11px] text-muted mt-2 d-block">تكرار طلبات أو Nonce</span>
+                    <span class="text-[11px] text-muted mt-2 d-block">{{ __('تكرار طلبات أو Nonce') }}</span>
                 </div>
             </div>
         </div>
@@ -122,12 +122,12 @@
         <div class="col-12 col-sm-6 col-lg-2">
             <div class="card border-0 shadow-sm rounded-4 h-100 bg-white dark:bg-slate-800 border-start border-4 border-info">
                 <div class="card-body p-3">
-                    <span class="text-xs text-muted d-block mb-1 font-bold">فشل دخول وتخمين</span>
+                    <span class="text-xs text-muted d-block mb-1 font-bold">{{ __('فشل دخول وتخمين') }}</span>
                     <div class="d-flex align-items-center justify-content-between">
                         <h3 class="fw-black text-info mb-0">{{ number_format($failedLogins24h) }}</h3>
                         <span class="fs-4">🔑</span>
                     </div>
-                    <span class="text-[11px] text-muted mt-2 d-block">Brute Force مجهول</span>
+                    <span class="text-[11px] text-muted mt-2 d-block">{{ __('Brute Force مجهول') }}</span>
                 </div>
             </div>
         </div>
@@ -136,12 +136,12 @@
         <div class="col-12 col-sm-6 col-lg-2">
             <div class="card border-0 shadow-sm rounded-4 h-100 bg-white dark:bg-slate-800 border-start border-4 border-secondary">
                 <div class="card-body p-3">
-                    <span class="text-xs text-muted d-block mb-1 font-bold">Google مزيفة</span>
+                    <span class="text-xs text-muted d-block mb-1 font-bold">{{ __('Google مزيفة') }}</span>
                     <div class="d-flex align-items-center justify-content-between">
                         <h3 class="fw-black text-secondary mb-0">{{ number_format($fakeGoogleLogins24h) }}</h3>
                         <span class="fs-4">🕵️</span>
                     </div>
-                    <span class="text-[11px] text-muted mt-2 d-block">انتحال رموز Google</span>
+                    <span class="text-[11px] text-muted mt-2 d-block">{{ __('انتحال رموز Google') }}</span>
                 </div>
             </div>
         </div>
@@ -154,24 +154,24 @@
             <div class="card border-0 shadow-sm rounded-4 h-100 bg-white dark:bg-slate-800">
                 <div class="card-header bg-transparent border-0 pt-4 px-4 pb-2 d-flex justify-content-between align-items-center">
                     <h5 class="fw-bold mb-0 text-slate-800 dark:text-slate-100 d-flex align-items-center gap-2">
-                        <span>🌍</span> الهجمات حسب الدولة
+                        <span>🌍</span> {{ __('الهجمات حسب الدولة') }}
                     </h5>
-                    <span class="badge bg-secondary-subtle text-secondary rounded-pill text-xs">آخر 24 ساعة</span>
+                    <span class="badge bg-secondary-subtle text-secondary rounded-pill text-xs">{{ __('آخر 24 ساعة') }}</span>
                 </div>
                 <div class="card-body px-4 pb-4 pt-2">
                     @if($attacksByCountry->isEmpty())
                         <div class="text-center py-5 text-muted">
                             <span class="fs-1 d-block mb-2">🕊️</span>
-                            لا توجد هجمات مسجلة خلال آخر 24 ساعة.
+                            {{ __('لا توجد هجمات مسجلة خلال آخر 24 ساعة.') }}
                         </div>
                     @else
                         <div class="table-responsive">
                             <table class="table table-borderless table-sm align-middle mb-0">
                                 <thead>
                                     <tr class="text-xs text-muted border-bottom">
-                                        <th>الدولة</th>
-                                        <th class="text-center">الهجمات</th>
-                                        <th class="text-end">النسبة</th>
+                                        <th>{{ __('الدولة') }}</th>
+                                        <th class="text-center">{{ __('الهجمات') }}</th>
+                                        <th class="text-end">{{ __('النسبة') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -216,24 +216,24 @@
             <div class="card border-0 shadow-sm rounded-4 h-100 bg-white dark:bg-slate-800">
                 <div class="card-header bg-transparent border-0 pt-4 px-4 pb-2 d-flex justify-content-between align-items-center">
                     <h5 class="fw-bold mb-0 text-slate-800 dark:text-slate-100 d-flex align-items-center gap-2">
-                        <span>🎯</span> الهجمات حسب الـ IP
+                        <span>🎯</span> {{ __('الهجمات حسب الـ IP') }}
                     </h5>
-                    <span class="badge bg-secondary-subtle text-secondary rounded-pill text-xs">أخطر العناوين</span>
+                    <span class="badge bg-secondary-subtle text-secondary rounded-pill text-xs">{{ __('أخطر العناوين') }}</span>
                 </div>
                 <div class="card-body px-4 pb-4 pt-2">
                     @if($attacksByIp->isEmpty())
                         <div class="text-center py-5 text-muted">
                             <span class="fs-1 d-block mb-2">🛡️</span>
-                            لا توجد عناوين IP مشبوهة حالياً.
+                            {{ __('لا توجد عناوين IP مشبوهة حالياً.') }}
                         </div>
                     @else
                         <div class="table-responsive">
                             <table class="table table-borderless table-sm align-middle mb-0">
                                 <thead>
                                     <tr class="text-xs text-muted border-bottom">
-                                        <th>عنوان الـ IP</th>
-                                        <th class="text-center">المحاولات</th>
-                                        <th class="text-end">الإجراء</th>
+                                        <th>{{ __('عنوان الـ IP') }}</th>
+                                        <th class="text-center">{{ __('المحاولات') }}</th>
+                                        <th class="text-end">{{ __('الإجراء') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -258,8 +258,8 @@
                                                     <form action="{{ route('platform.security.unblock') }}" method="POST" class="d-inline">
                                                         @csrf
                                                         <input type="hidden" name="ip_address" value="{{ $ipRow->ip_address }}">
-                                                        <button type="submit" class="btn btn-outline-success btn-xs rounded-pill px-2 py-1 text-[11px] fw-bold" title="إلغاء الحظر">
-                                                            فك الحظر
+                                                        <button type="submit" class="btn btn-outline-success btn-xs rounded-pill px-2 py-1 text-[11px] fw-bold" title="{{ __('إلغاء الحظر') }}">
+                                                            {{ __('فك الحظر') }}
                                                         </button>
                                                     </form>
                                                 @else
@@ -268,8 +268,8 @@
                                                         <input type="hidden" name="ip_address" value="{{ $ipRow->ip_address }}">
                                                         <input type="hidden" name="duration" value="24">
                                                         <input type="hidden" name="reason" value="تكرار هجمات تم رصدها في لوحة المراقبة">
-                                                        <button type="submit" class="btn btn-outline-danger btn-xs rounded-pill px-2 py-1 text-[11px] fw-bold" title="حظر 24 ساعة">
-                                                            حظر 🚫
+                                                        <button type="submit" class="btn btn-outline-danger btn-xs rounded-pill px-2 py-1 text-[11px] fw-bold" title="{{ __('حظر 24 ساعة') }}">
+                                                            {{ __('حظر 🚫') }}
                                                         </button>
                                                     </form>
                                                 @endif
@@ -289,15 +289,15 @@
             <div class="card border-0 shadow-sm rounded-4 h-100 bg-white dark:bg-slate-800">
                 <div class="card-header bg-transparent border-0 pt-4 px-4 pb-2 d-flex justify-content-between align-items-center">
                     <h5 class="fw-bold mb-0 text-slate-800 dark:text-slate-100 d-flex align-items-center gap-2">
-                        <span>📊</span> الهجمات حسب النوع
+                        <span>📊</span> {{ __('الهجمات حسب النوع') }}
                     </h5>
-                    <span class="badge bg-secondary-subtle text-secondary rounded-pill text-xs">تصنيف الهجمات</span>
+                    <span class="badge bg-secondary-subtle text-secondary rounded-pill text-xs">{{ __('تصنيف الهجمات') }}</span>
                 </div>
                 <div class="card-body px-4 pb-4 pt-2">
                     @if($attacksByType->isEmpty())
                         <div class="text-center py-5 text-muted">
                             <span class="fs-1 d-block mb-2">✨</span>
-                            لا توجد تصنيفات هجمات مسجلة.
+                            {{ __('لا توجد تصنيفات هجمات مسجلة.') }}
                         </div>
                     @else
                         @php $typeSum = $attacksByType->sum('total') ?: 1; @endphp
@@ -334,25 +334,25 @@
                     </div>
                     <div>
                         <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
-                            <h4 class="fw-bold mb-0 text-white">محرك الاستجابة التلقائي للهجمات (Threat Auto-Response Engine)</h4>
+                            <h4 class="fw-bold mb-0 text-white">{{ __('محرك الاستجابة التلقائي للهجمات (Threat Auto-Response Engine)') }}</h4>
                             @if($threatEngineSummary['enabled'])
                                 <span class="badge bg-success text-white border border-success px-2.5 py-1 text-xs fw-bold">
-                                    ● نشط ويعمل بالوضع التلقائي
+                                    {{ __('● نشط ويعمل بالوضع التلقائي') }}
                                 </span>
                             @else
                                 <span class="badge bg-secondary text-white px-2.5 py-1 text-xs fw-bold">
-                                    معطل
+                                    {{ __('معطل') }}
                                 </span>
                             @endif
                         </div>
                         <p class="text-white-50 mb-0 small">
-                            تنفيذ ردود أمنية رادعة وفورية عند رصد أي هجوم لحماية النظام والخوادم تلقائياً وبدون تدخل بشري
+                            {{ __('تنفيذ ردود أمنية رادعة وفورية عند رصد أي هجوم لحماية النظام والخوادم تلقائياً وبدون تدخل بشري') }}
                         </p>
                     </div>
                 </div>
                 <div>
                     <span class="badge bg-white/10 text-white px-3 py-2 rounded-pill font-monospace text-xs border border-white/20">
-                        {{ $threatEngineSummary['active_rules_count'] }} من أصل {{ $threatEngineSummary['total_rules_count'] }} قواعد استجابة مفعلة
+                        {{ $threatEngineSummary['active_rules_count'] }} {{ __('من أصل :p1 قواعد استجابة مفعلة', ['p1' => $threatEngineSummary['total_rules_count']]) }}
                     </span>
                 </div>
             </div>
@@ -362,8 +362,8 @@
                 @csrf
                 <div class="d-flex justify-content-between align-items-center pb-3 mb-4 border-bottom">
                     <div>
-                        <div class="fw-bold text-slate-800 dark:text-slate-100">التشغيل الشامل لمحرك الاستجابة الذكي</div>
-                        <span class="text-xs text-muted">تفعيل أو إيقاف الاستجابة التلقائية لجميع القواعد دفعة واحدة</span>
+                        <div class="fw-bold text-slate-800 dark:text-slate-100">{{ __('التشغيل الشامل لمحرك الاستجابة الذكي') }}</div>
+                        <span class="text-xs text-muted">{{ __('تفعيل أو إيقاف الاستجابة التلقائية لجميع القواعد دفعة واحدة') }}</span>
                     </div>
                     <div class="form-check form-switch fs-4 m-0">
                         <input class="form-check-input" type="checkbox" name="threat_engine_enabled" value="1" id="threat_engine_enabled" {{ $threatEngineSummary['enabled'] ? 'checked' : '' }}>
@@ -377,19 +377,19 @@
                             <div>
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <span class="fw-bold text-danger text-sm d-flex align-items-center gap-1.5">
-                                        <span>💉</span> هجمات SQL Injection
+                                        <span>💉</span> {{ __('هجمات SQL Injection') }}
                                     </span>
                                     <div class="form-check form-switch m-0">
                                         <input class="form-check-input" type="checkbox" name="threat_rule_sqli" value="1" {{ \App\Models\SiteSetting::get('threat_rule_sqli', '1') !== '0' ? 'checked' : '' }}>
                                     </div>
                                 </div>
                                 <div class="text-xs text-slate-700 dark:text-slate-300 mb-2">
-                                    رفض الطلب فوراً، وحظر العنوان مؤقتاً عند تكرار المحاولة (ساعة، ثم 24 ساعة).
+                                    {{ __('رفض الطلب فوراً، وحظر العنوان مؤقتاً عند تكرار المحاولة (ساعة، ثم 24 ساعة).') }}
                                 </div>
                             </div>
                             <div class="pt-2 border-top border-danger-subtle/50 d-flex justify-content-between align-items-center">
-                                <span class="text-[11px] text-muted">الاستجابة التلقائية:</span>
-                                <span class="badge bg-danger text-white rounded-pill px-2.5 py-1 text-[11px] fw-bold">حظر مؤقت متدرج 🚫</span>
+                                <span class="text-[11px] text-muted">{{ __('الاستجابة التلقائية:') }}</span>
+                                <span class="badge bg-danger text-white rounded-pill px-2.5 py-1 text-[11px] fw-bold">{{ __('حظر مؤقت متدرج 🚫') }}</span>
                             </div>
                         </div>
                     </div>
@@ -400,19 +400,19 @@
                             <div>
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <span class="fw-bold text-danger text-sm d-flex align-items-center gap-1.5">
-                                        <span>☣️</span> رفع ملف ضار (PHP, EXE, JS)
+                                        <span>☣️</span> {{ __('رفع ملف ضار (PHP, EXE, JS)') }}
                                     </span>
                                     <div class="form-check form-switch m-0">
                                         <input class="form-check-input" type="checkbox" name="threat_rule_file" value="1" {{ \App\Models\SiteSetting::get('threat_rule_file', '1') !== '0' ? 'checked' : '' }}>
                                     </div>
                                 </div>
                                 <div class="text-xs text-slate-700 dark:text-slate-300 mb-2">
-                                    حظر IP الفاعل فوراً لمدة 24 ساعة وإطلاق إنذار طوارئ أمني فوري للمسؤولين.
+                                    {{ __('حظر IP الفاعل فوراً لمدة 24 ساعة وإطلاق إنذار طوارئ أمني فوري للمسؤولين.') }}
                                 </div>
                             </div>
                             <div class="pt-2 border-top border-danger-subtle/50 d-flex justify-content-between align-items-center">
-                                <span class="text-[11px] text-muted">الاستجابة التلقائية:</span>
-                                <span class="badge bg-danger text-white rounded-pill px-2.5 py-1 text-[11px] fw-bold">حظر 24h + إنذار عاجل 🚨</span>
+                                <span class="text-[11px] text-muted">{{ __('الاستجابة التلقائية:') }}</span>
+                                <span class="badge bg-danger text-white rounded-pill px-2.5 py-1 text-[11px] fw-bold">{{ __('حظر 24h + إنذار عاجل 🚨') }}</span>
                             </div>
                         </div>
                     </div>
@@ -423,19 +423,19 @@
                             <div>
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <span class="fw-bold text-warning-emphasis text-sm d-flex align-items-center gap-1.5">
-                                        <span>🌐</span> هجوم من دولة مراقبة
+                                        <span>🌐</span> {{ __('هجوم من دولة مراقبة') }}
                                     </span>
                                     <div class="form-check form-switch m-0">
                                         <input class="form-check-input" type="checkbox" name="threat_rule_country" value="1" {{ \App\Models\SiteSetting::get('threat_rule_country', '1') !== '0' ? 'checked' : '' }}>
                                     </div>
                                 </div>
                                 <div class="text-xs text-slate-700 dark:text-slate-300 mb-2">
-                                    أي هجوم من قائمة الدول المحددة تحت المراقبة يتم حظر عنوان الـ IP الخاص به تلقائياً 24 ساعة.
+                                    {{ __('أي هجوم من قائمة الدول المحددة تحت المراقبة يتم حظر عنوان الـ IP الخاص به تلقائياً 24 ساعة.') }}
                                 </div>
                             </div>
                             <div class="pt-2 border-top border-warning-subtle/50 d-flex justify-content-between align-items-center">
-                                <span class="text-[11px] text-muted">الاستجابة التلقائية:</span>
-                                <span class="badge bg-warning text-dark rounded-pill px-2.5 py-1 text-[11px] fw-bold">حظر IP لمدة 24 ساعة 🕒</span>
+                                <span class="text-[11px] text-muted">{{ __('الاستجابة التلقائية:') }}</span>
+                                <span class="badge bg-warning text-dark rounded-pill px-2.5 py-1 text-[11px] fw-bold">{{ __('حظر IP لمدة 24 ساعة 🕒') }}</span>
                             </div>
                         </div>
                     </div>
@@ -446,19 +446,19 @@
                             <div>
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <span class="fw-bold text-warning-emphasis text-sm d-flex align-items-center gap-1.5">
-                                        <span>🔒</span> هجوم التخمين (Brute Force)
+                                        <span>🔒</span> {{ __('هجوم التخمين (Brute Force)') }}
                                     </span>
                                     <div class="form-check form-switch m-0">
                                         <input class="form-check-input" type="checkbox" name="threat_rule_bruteforce" value="1" {{ \App\Models\SiteSetting::get('threat_rule_bruteforce', '1') !== '0' ? 'checked' : '' }}>
                                     </div>
                                 </div>
                                 <div class="text-xs text-slate-700 dark:text-slate-300 mb-2">
-                                    عند تكرار محاولات الدخول الخاطئة (5 محاولات)، يتم قفل الحساب فوراً لمدة ساعة لمنع الاختراق.
+                                    {{ __('عند تكرار محاولات الدخول الخاطئة (5 محاولات)، يتم قفل الحساب فوراً لمدة ساعة لمنع الاختراق.') }}
                                 </div>
                             </div>
                             <div class="pt-2 border-top border-warning-subtle/50 d-flex justify-content-between align-items-center">
-                                <span class="text-[11px] text-muted">الاستجابة التلقائية:</span>
-                                <span class="badge bg-warning text-dark rounded-pill px-2.5 py-1 text-[11px] fw-bold">قفل الحساب لمدة ساعة ⏱️</span>
+                                <span class="text-[11px] text-muted">{{ __('الاستجابة التلقائية:') }}</span>
+                                <span class="badge bg-warning text-dark rounded-pill px-2.5 py-1 text-[11px] fw-bold">{{ __('قفل الحساب لمدة ساعة ⏱️') }}</span>
                             </div>
                         </div>
                     </div>
@@ -469,19 +469,19 @@
                             <div>
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <span class="fw-bold text-danger text-sm d-flex align-items-center gap-1.5">
-                                        <span>⚡</span> هجوم Replay (إعادة الإرسال)
+                                        <span>⚡</span> {{ __('هجوم Replay (إعادة الإرسال)') }}
                                     </span>
                                     <div class="form-check form-switch m-0">
                                         <input class="form-check-input" type="checkbox" name="threat_rule_replay" value="1" {{ \App\Models\SiteSetting::get('threat_rule_replay', '1') !== '0' ? 'checked' : '' }}>
                                     </div>
                                 </div>
                                 <div class="text-xs text-slate-700 dark:text-slate-300 mb-2">
-                                    حظر الجلسة بالكامل وإلغاء صلاحية التوكن والـ Bearer فوراً ومنع أي استخدام لاحق له.
+                                    {{ __('حظر الجلسة بالكامل وإلغاء صلاحية التوكن والـ Bearer فوراً ومنع أي استخدام لاحق له.') }}
                                 </div>
                             </div>
                             <div class="pt-2 border-top border-danger-subtle/50 d-flex justify-content-between align-items-center">
-                                <span class="text-[11px] text-muted">الاستجابة التلقائية:</span>
-                                <span class="badge bg-danger text-white rounded-pill px-2.5 py-1 text-[11px] fw-bold">حظر الجلسة بالكامل 🛑</span>
+                                <span class="text-[11px] text-muted">{{ __('الاستجابة التلقائية:') }}</span>
+                                <span class="badge bg-danger text-white rounded-pill px-2.5 py-1 text-[11px] fw-bold">{{ __('حظر الجلسة بالكامل 🛑') }}</span>
                             </div>
                         </div>
                     </div>
@@ -491,14 +491,14 @@
                         <div class="p-3 rounded-4 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 h-100 d-flex flex-column justify-content-between">
                             <div>
                                 <div class="fw-bold text-slate-800 dark:text-slate-200 text-sm mb-1">
-                                    تحديث قواعد المحرك
+                                    {{ __('تحديث قواعد المحرك') }}
                                 </div>
                                 <div class="text-xs text-muted mb-3">
-                                    يمكنك تفعيل أو استثناء أي قاعدة من القواعد الخمس حسب السياسة الأمنية للمنشأة.
+                                    {{ __('يمكنك تفعيل أو استثناء أي قاعدة من القواعد الخمس حسب السياسة الأمنية للمنشأة.') }}
                                 </div>
                             </div>
                             <button type="submit" class="btn btn-danger rounded-3 btn-sm w-100 fw-bold shadow-sm py-2">
-                                حفظ وتطبيق إعدادات المحرك ⚡
+                                {{ __('حفظ وتطبيق إعدادات المحرك ⚡') }}
                             </button>
                         </div>
                     </div>
@@ -512,21 +512,21 @@
         <div class="card border-0 shadow-sm rounded-4 mb-4 border-2 border-warning bg-white dark:bg-slate-800">
             <div class="card-header bg-transparent border-0 pt-4 px-4 pb-2 d-flex justify-content-between align-items-center">
                 <h5 class="fw-bold mb-0 text-slate-800 dark:text-slate-100 d-flex align-items-center gap-2">
-                    <span>🔒</span> الحسابات المقفلة مؤقتاً بسبب هجمات التخمين Brute Force ({{ $lockedUsers->count() }})
+                    <span>🔒</span> {{ __('الحسابات المقفلة مؤقتاً بسبب هجمات التخمين Brute Force (:p1)', ['p1' => $lockedUsers->count()]) }}
                 </h5>
-                <span class="badge bg-warning text-dark rounded-pill text-xs fw-bold">قفل أمني نشط (1 ساعة)</span>
+                <span class="badge bg-warning text-dark rounded-pill text-xs fw-bold">{{ __('قفل أمني نشط (1 ساعة)') }}</span>
             </div>
             <div class="card-body p-4 pt-2">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light text-xs text-muted">
                             <tr>
-                                <th>المستخدم</th>
-                                <th>البريد الإلكتروني</th>
-                                <th>الدور</th>
-                                <th>تاريخ انتهاء القفل</th>
-                                <th>الوقت المتبقي</th>
-                                <th class="text-end">إجراء الإدارة</th>
+                                <th>{{ __('المستخدم') }}</th>
+                                <th>{{ __('البريد الإلكتروني') }}</th>
+                                <th>{{ __('الدور') }}</th>
+                                <th>{{ __('تاريخ انتهاء القفل') }}</th>
+                                <th>{{ __('الوقت المتبقي') }}</th>
+                                <th class="text-end">{{ __('إجراء الإدارة') }}</th>
                             </tr>
                         </thead>
                         <tbody class="text-sm">
@@ -552,7 +552,7 @@
                                         <form action="{{ route('platform.security.unlock-user', $lUser->id) }}" method="POST" class="d-inline">
                                             @csrf
                                             <button type="submit" class="btn btn-outline-success btn-xs rounded-pill px-3 py-1 text-xs fw-bold">
-                                                إلغاء القفل فوراً (Unlock) 🔓
+                                                {{ __('إلغاء القفل فوراً (Unlock) 🔓') }}
                                             </button>
                                         </form>
                                     </td>
@@ -572,40 +572,40 @@
             <div class="card border-0 shadow-sm rounded-4 bg-white dark:bg-slate-800 h-100">
                 <div class="card-header bg-transparent border-0 pt-4 px-4 pb-2">
                     <h5 class="fw-bold mb-1 text-slate-800 dark:text-slate-100 d-flex align-items-center gap-2">
-                        <span>⚡</span> قواعد التنبيهات الفورية (Instant Alert Rules)
+                        <span>⚡</span> {{ __('قواعد التنبيهات الفورية (Instant Alert Rules)') }}
                     </h5>
-                    <p class="text-xs text-muted mb-0">إرسال إشعار فوري لمدير المنصة عند رصد هجوم حرج أو من دولة معينة أو تجاوز العتبة</p>
+                    <p class="text-xs text-muted mb-0">{{ __('إرسال إشعار فوري لمدير المنصة عند رصد هجوم حرج أو من دولة معينة أو تجاوز العتبة') }}</p>
                 </div>
                 <div class="card-body p-4 pt-2">
                     <form action="{{ route('platform.security.settings') }}" method="POST">
                         @csrf
                         <div class="mb-3">
                             <label class="form-label text-xs fw-bold text-slate-600 dark:text-slate-300">
-                                🌐 قائمة رموز الدول المراقبة للتنبيه الفوري (مفصولة بفواصل)
+                                {{ __('🌐 قائمة رموز الدول المراقبة للتنبيه الفوري (مفصولة بفواصل)') }}
                             </label>
-                            <input type="text" name="security_alert_countries" class="form-control rounded-3 text-sm font-monospace" value="{{ old('security_alert_countries', $alertCountries) }}" placeholder="مثال: IL,IR,RU,CN,US">
+                            <input type="text" name="security_alert_countries" class="form-control rounded-3 text-sm font-monospace" value="{{ old('security_alert_countries', $alertCountries) }}" placeholder="{{ __('مثال: IL,IR,RU,CN,US') }}">
                             <div class="form-text text-[11px] text-muted">
-                                أي محاولة دخول أو هجوم من هذه الدول ستطلق إشعاراً فورياً للمسؤول.
+                                {{ __('أي محاولة دخول أو هجوم من هذه الدول ستطلق إشعاراً فورياً للمسؤول.') }}
                             </div>
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label text-xs fw-bold text-slate-600 dark:text-slate-300">
-                                📈 عتبة عدد المحاولات بالساعة للتنبيه التلقائي (Threshold)
+                                {{ __('📈 عتبة عدد المحاولات بالساعة للتنبيه التلقائي (Threshold)') }}
                             </label>
                             <div class="input-group">
                                 <input type="number" name="security_alert_threshold" class="form-control rounded-start-3 text-sm font-bold" min="1" max="100" value="{{ old('security_alert_threshold', $alertThreshold) }}">
-                                <span class="input-group-text text-xs rounded-end-3">محاولات / ساعة</span>
+                                <span class="input-group-text text-xs rounded-end-3">{{ __('محاولات / ساعة') }}</span>
                             </div>
                             <div class="form-text text-[11px] text-muted">
-                                إطلاق إنذار فوري بمجرد تجاوز نفس الـ IP هذا العدد من المحاولات خلال ساعة.
+                                {{ __('إطلاق إنذار فوري بمجرد تجاوز نفس الـ IP هذا العدد من المحاولات خلال ساعة.') }}
                             </div>
                         </div>
 
                         <div class="d-flex justify-content-between align-items-center pt-2 border-top">
-                            <span class="text-xs text-success fw-bold">✓ التنبيه عند الهجوم الخطير (Critical) مفعل دائماً</span>
+                            <span class="text-xs text-success fw-bold">{{ __('✓ التنبيه عند الهجوم الخطير (Critical) مفعل دائماً') }}</span>
                             <button type="submit" class="btn btn-primary rounded-3 btn-sm px-4 fw-bold shadow-sm">
-                                حفظ قواعد التنبيه 💾
+                                {{ __('حفظ قواعد التنبيه 💾') }}
                             </button>
                         </div>
                     </form>
@@ -618,38 +618,38 @@
             <div class="card border-0 shadow-sm rounded-4 bg-white dark:bg-slate-800 h-100">
                 <div class="card-header bg-transparent border-0 pt-4 px-4 pb-2">
                     <h5 class="fw-bold mb-1 text-slate-800 dark:text-slate-100 d-flex align-items-center gap-2">
-                        <span>⛔</span> حظر عنوان IP يدوياً (Manual IP Blacklist)
+                        <span>⛔</span> {{ __('حظر عنوان IP يدوياً (Manual IP Blacklist)') }}
                     </h5>
-                    <p class="text-xs text-muted mb-0">حظر عنوان IP فورياً مع تحديد السبب وفترة الحظر</p>
+                    <p class="text-xs text-muted mb-0">{{ __('حظر عنوان IP فورياً مع تحديد السبب وفترة الحظر') }}</p>
                 </div>
                 <div class="card-body p-4 pt-2">
                     <form action="{{ route('platform.security.block') }}" method="POST">
                         @csrf
                         <div class="row g-2 mb-3">
                             <div class="col-7">
-                                <label class="form-label text-xs fw-bold text-slate-600 dark:text-slate-300">عنوان الـ IP *</label>
-                                <input type="text" name="ip_address" class="form-control rounded-3 text-sm font-monospace" required placeholder="مثال: 198.51.100.4">
+                                <label class="form-label text-xs fw-bold text-slate-600 dark:text-slate-300">{{ __('عنوان الـ IP *') }}</label>
+                                <input type="text" name="ip_address" class="form-control rounded-3 text-sm font-monospace" required placeholder="{{ __('مثال: 198.51.100.4') }}">
                             </div>
                             <div class="col-5">
-                                <label class="form-label text-xs fw-bold text-slate-600 dark:text-slate-300">مدة الحظر *</label>
+                                <label class="form-label text-xs fw-bold text-slate-600 dark:text-slate-300">{{ __('مدة الحظر *') }}</label>
                                 <select name="duration" class="form-select rounded-3 text-sm">
-                                    <option value="1">ساعة واحدة</option>
-                                    <option value="24" selected>24 ساعة (يوم)</option>
-                                    <option value="168">7 أيام (أسبوع)</option>
-                                    <option value="720">30 يوماً (شهر)</option>
-                                    <option value="permanent">حظر دائم</option>
+                                    <option value="1">{{ __('ساعة واحدة') }}</option>
+                                    <option value="24" selected>{{ __('24 ساعة (يوم)') }}</option>
+                                    <option value="168">{{ __('7 أيام (أسبوع)') }}</option>
+                                    <option value="720">{{ __('30 يوماً (شهر)') }}</option>
+                                    <option value="permanent">{{ __('حظر دائم') }}</option>
                                 </select>
                             </div>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label text-xs fw-bold text-slate-600 dark:text-slate-300">سبب الحظر (اختياري)</label>
-                            <input type="text" name="reason" class="form-control rounded-3 text-sm" placeholder="مثال: نشاط غير مصرح به أو فحص ثغرات">
+                            <label class="form-label text-xs fw-bold text-slate-600 dark:text-slate-300">{{ __('سبب الحظر (اختياري)') }}</label>
+                            <input type="text" name="reason" class="form-control rounded-3 text-sm" placeholder="{{ __('مثال: نشاط غير مصرح به أو فحص ثغرات') }}">
                         </div>
 
                         <div class="d-flex justify-content-end pt-2 border-top">
                             <button type="submit" class="btn btn-danger rounded-3 btn-sm px-4 fw-bold shadow-sm">
-                                تطبيق الحظر الفوري 🚫
+                                {{ __('تطبيق الحظر الفوري 🚫') }}
                             </button>
                         </div>
                     </form>
@@ -663,21 +663,21 @@
         <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white dark:bg-slate-800">
             <div class="card-header bg-transparent border-0 pt-4 px-4 pb-2 d-flex justify-content-between align-items-center">
                 <h5 class="fw-bold mb-0 text-slate-800 dark:text-slate-100 d-flex align-items-center gap-2">
-                    <span>🚫</span> قائمة العناوين المحظورة حالياً ({{ $blockedIps->count() }})
+                    <span>🚫</span> {{ __('قائمة العناوين المحظورة حالياً (:p1)', ['p1' => $blockedIps->count()]) }}
                 </h5>
-                <span class="badge bg-danger rounded-pill text-xs">حظر نشط</span>
+                <span class="badge bg-danger rounded-pill text-xs">{{ __('حظر نشط') }}</span>
             </div>
             <div class="card-body p-4 pt-2">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light text-xs text-muted">
                             <tr>
-                                <th>عنوان الـ IP</th>
-                                <th>سبب الحظر</th>
-                                <th>عدد الانتهاكات</th>
-                                <th>تاريخ الحظر</th>
-                                <th>انتهاء الحظر</th>
-                                <th class="text-end">فك الحظر</th>
+                                <th>{{ __('عنوان الـ IP') }}</th>
+                                <th>{{ __('سبب الحظر') }}</th>
+                                <th>{{ __('عدد الانتهاكات') }}</th>
+                                <th>{{ __('تاريخ الحظر') }}</th>
+                                <th>{{ __('انتهاء الحظر') }}</th>
+                                <th class="text-end">{{ __('فك الحظر') }}</th>
                             </tr>
                         </thead>
                         <tbody class="text-sm">
@@ -686,7 +686,7 @@
                                     <td>
                                         <span class="font-monospace fw-bold text-danger">{{ $bIp->ip_address }}</span>
                                     </td>
-                                    <td>{{ $bIp->reason ?: 'حظر أمني تلقائي' }}</td>
+                                    <td>{{ $bIp->reason ?: __('حظر أمني تلقائي') }}</td>
                                     <td>
                                         <span class="badge bg-secondary-subtle text-secondary font-monospace">{{ $bIp->violations_count }}</span>
                                     </td>
@@ -696,7 +696,7 @@
                                             <span class="text-warning fw-bold">{{ $bIp->blocked_until->diffForHumans() }}</span>
                                             <span class="text-muted d-block font-monospace">({{ $bIp->blocked_until->format('Y-m-d H:i') }})</span>
                                         @else
-                                            <span class="badge bg-danger">دائم</span>
+                                            <span class="badge bg-danger">{{ __('دائم') }}</span>
                                         @endif
                                     </td>
                                     <td class="text-end">
@@ -704,7 +704,7 @@
                                             @csrf
                                             <input type="hidden" name="ip_address" value="{{ $bIp->ip_address }}">
                                             <button type="submit" class="btn btn-outline-success btn-xs rounded-pill px-3 py-1 text-xs fw-bold">
-                                                إلغاء الحظر ✓
+                                                {{ __('إلغاء الحظر ✓') }}
                                             </button>
                                         </form>
                                     </td>
@@ -722,15 +722,15 @@
         <div class="card-header bg-transparent border-0 pt-4 px-4 pb-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
                 <h5 class="fw-bold mb-1 text-slate-800 dark:text-slate-100 d-flex align-items-center gap-2">
-                    <span>📜</span> سجل الهجمات والأنشطة المشبوهة (Live Security Audit Logs)
+                    <span>📜</span> {{ __('سجل الهجمات والأنشطة المشبوهة (Live Security Audit Logs)') }}
                 </h5>
-                <p class="text-xs text-muted mb-0">أحدث الأنشطة المسجلة مع تفاصيل الطلب والمسار ومستوى الخطورة</p>
+                <p class="text-xs text-muted mb-0">{{ __('أحدث الأنشطة المسجلة مع تفاصيل الطلب والمسار ومستوى الخطورة') }}</p>
             </div>
-            <form action="{{ route('platform.security.clear-logs') }}" method="POST" onsubmit="return confirm('هل أنت متأكد من رغبتك في أرشفة وتنظيف السجلات الأقدم من 30 يوماً؟');">
+            <form action="{{ route('platform.security.clear-logs') }}" method="POST" onsubmit="return confirm(@js(__('هل أنت متأكد من رغبتك في أرشفة وتنظيف السجلات الأقدم من 30 يوماً؟')));">
                 @csrf
                 <input type="hidden" name="days" value="30">
                 <button type="submit" class="btn btn-outline-secondary btn-sm rounded-3 text-xs fw-bold">
-                    🧹 تنظيف السجلات القديمة (> 30 يوم)
+                    {{ __('🧹 تنظيف السجلات القديمة (> 30 يوم)') }}
                 </button>
             </form>
         </div>
@@ -739,31 +739,31 @@
         <div class="card-body px-4 pt-2 pb-0">
             <form action="{{ route('platform.security.index') }}" method="GET" class="row g-2 align-items-center mb-3">
                 <div class="col-12 col-md-3">
-                    <input type="text" name="search" value="{{ request('search') }}" class="form-control form-control-sm rounded-3" placeholder="بحث بالـ IP أو الدولة أو المسار...">
+                    <input type="text" name="search" value="{{ request('search') }}" class="form-control form-control-sm rounded-3" placeholder="{{ __('بحث بالـ IP أو الدولة أو المسار...') }}">
                 </div>
                 <div class="col-6 col-md-3">
                     <select name="type" class="form-select form-select-sm rounded-3">
-                        <option value="">-- كل أنواع الهجمات --</option>
-                        <option value="sql_injection_attempt" {{ request('type') == 'sql_injection_attempt' ? 'selected' : '' }}>حقن SQL</option>
-                        <option value="malicious_file_upload" {{ request('type') == 'malicious_file_upload' ? 'selected' : '' }}>رفع ملفات ضارة</option>
+                        <option value="">{{ __('-- كل أنواع الهجمات --') }}</option>
+                        <option value="sql_injection_attempt" {{ request('type') == 'sql_injection_attempt' ? 'selected' : '' }}>{{ __('حقن SQL') }}</option>
+                        <option value="malicious_file_upload" {{ request('type') == 'malicious_file_upload' ? 'selected' : '' }}>{{ __('رفع ملفات ضارة') }}</option>
                         <option value="replay_attack_duplicate_payload" {{ request('type') == 'replay_attack_duplicate_payload' ? 'selected' : '' }}>Replay Attack</option>
-                        <option value="fake_google_token" {{ request('type') == 'fake_google_token' ? 'selected' : '' }}>Google Login مزيف</option>
-                        <option value="failed_login_attempt" {{ request('type') == 'failed_login_attempt' ? 'selected' : '' }}>فشل تسجيل دخول</option>
-                        <option value="failed_verification_code" {{ request('type') == 'failed_verification_code' ? 'selected' : '' }}>تخمين كود تفعيل</option>
+                        <option value="fake_google_token" {{ request('type') == 'fake_google_token' ? 'selected' : '' }}>{{ __('Google Login مزيف') }}</option>
+                        <option value="failed_login_attempt" {{ request('type') == 'failed_login_attempt' ? 'selected' : '' }}>{{ __('فشل تسجيل دخول') }}</option>
+                        <option value="failed_verification_code" {{ request('type') == 'failed_verification_code' ? 'selected' : '' }}>{{ __('تخمين كود تفعيل') }}</option>
                     </select>
                 </div>
                 <div class="col-6 col-md-2">
                     <select name="severity" class="form-select form-select-sm rounded-3">
-                        <option value="">-- مستوى الخطورة --</option>
-                        <option value="critical" {{ request('severity') == 'critical' ? 'selected' : '' }}>حرج (Critical)</option>
-                        <option value="warning" {{ request('severity') == 'warning' ? 'selected' : '' }}>تحذير (Warning)</option>
-                        <option value="info" {{ request('severity') == 'info' ? 'selected' : '' }}>معلومات (Info)</option>
+                        <option value="">{{ __('-- مستوى الخطورة --') }}</option>
+                        <option value="critical" {{ request('severity') == 'critical' ? 'selected' : '' }}>{{ __('حرج (Critical)') }}</option>
+                        <option value="warning" {{ request('severity') == 'warning' ? 'selected' : '' }}>{{ __('تحذير (Warning)') }}</option>
+                        <option value="info" {{ request('severity') == 'info' ? 'selected' : '' }}>{{ __('معلومات (Info)') }}</option>
                     </select>
                 </div>
                 <div class="col-12 col-md-2 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary btn-sm rounded-3 flex-grow-1 fw-bold">تصفية</button>
+                    <button type="submit" class="btn btn-primary btn-sm rounded-3 flex-grow-1 fw-bold">{{ __('تصفية') }}</button>
                     @if(request()->hasAny(['search', 'type', 'severity']))
-                        <a href="{{ route('platform.security.index') }}" class="btn btn-outline-secondary btn-sm rounded-3">إلغاء</a>
+                        <a href="{{ route('platform.security.index') }}" class="btn btn-outline-secondary btn-sm rounded-3">{{ __('إلغاء') }}</a>
                     @endif
                 </div>
             </form>
@@ -773,20 +773,20 @@
             @if($logs->isEmpty())
                 <div class="text-center py-5 text-muted">
                     <span class="fs-1 d-block mb-2">🛡️</span>
-                    لا توجد سجلات هجمات مطابقة للفلاتر المحددة.
+                    {{ __('لا توجد سجلات هجمات مطابقة للفلاتر المحددة.') }}
                 </div>
             @else
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light text-xs text-muted">
                             <tr>
-                                <th>التوقيت</th>
-                                <th>الـ IP والدولة</th>
-                                <th>نوع الهجوم</th>
-                                <th>الخطورة</th>
-                                <th>المسار المطلوب</th>
-                                <th>الرسالة / التفاصيل</th>
-                                <th class="text-end">إجراء</th>
+                                <th>{{ __('التوقيت') }}</th>
+                                <th>{{ __('الـ IP والدولة') }}</th>
+                                <th>{{ __('نوع الهجوم') }}</th>
+                                <th>{{ __('الخطورة') }}</th>
+                                <th>{{ __('المسار المطلوب') }}</th>
+                                <th>{{ __('الرسالة / التفاصيل') }}</th>
+                                <th class="text-end">{{ __('إجراء') }}</th>
                             </tr>
                         </thead>
                         <tbody class="text-sm">
@@ -817,11 +817,11 @@
                                     </td>
                                     <td>
                                         @if($log->severity === 'critical')
-                                            <span class="badge bg-danger rounded-pill px-2.5 py-1 text-xs fw-bold">🚨 حرج (Critical)</span>
+                                            <span class="badge bg-danger rounded-pill px-2.5 py-1 text-xs fw-bold">{{ __('🚨 حرج (Critical)') }}</span>
                                         @elseif($log->severity === 'warning')
-                                            <span class="badge bg-warning text-dark rounded-pill px-2.5 py-1 text-xs fw-bold">⚠️ تحذير (Warning)</span>
+                                            <span class="badge bg-warning text-dark rounded-pill px-2.5 py-1 text-xs fw-bold">{{ __('⚠️ تحذير (Warning)') }}</span>
                                         @else
-                                            <span class="badge bg-info-subtle text-info rounded-pill px-2.5 py-1 text-xs">معلومات</span>
+                                            <span class="badge bg-info-subtle text-info rounded-pill px-2.5 py-1 text-xs">{{ __('معلومات') }}</span>
                                         @endif
                                     </td>
                                     <td>
@@ -836,22 +836,22 @@
                                         </span>
                                         @if(!empty($log->payload))
                                             <details class="text-[10px] text-muted mt-1">
-                                                <summary class="cursor-pointer text-primary">عرض الحمولة (Payload)</summary>
+                                                <summary class="cursor-pointer text-primary">{{ __('عرض الحمولة (Payload)') }}</summary>
                                                 <pre class="bg-slate-100 dark:bg-slate-900 p-2 rounded mt-1 font-monospace text-[10px]" style="max-height: 80px; overflow-y: auto;">{{ $log->payload }}</pre>
                                             </details>
                                         @endif
                                     </td>
                                     <td class="text-end">
                                         @if(\App\Models\BlockedIp::isBlocked($log->ip_address))
-                                            <span class="badge bg-danger-subtle text-danger text-[11px] px-2 py-1">محظور</span>
+                                            <span class="badge bg-danger-subtle text-danger text-[11px] px-2 py-1">{{ __('محظور') }}</span>
                                         @else
                                             <form action="{{ route('platform.security.block') }}" method="POST" class="d-inline">
                                                 @csrf
                                                 <input type="hidden" name="ip_address" value="{{ $log->ip_address }}">
                                                 <input type="hidden" name="duration" value="24">
                                                 <input type="hidden" name="reason" value="تم رصد هجوم: {{ $log->event_type }}">
-                                                <button type="submit" class="btn btn-outline-danger btn-xs rounded-pill px-2 py-1 text-[11px] fw-bold" title="حظر هذا العنوان 24 ساعة">
-                                                    حظر
+                                                <button type="submit" class="btn btn-outline-danger btn-xs rounded-pill px-2 py-1 text-[11px] fw-bold" title="{{ __('حظر هذا العنوان 24 ساعة') }}">
+                                                    {{ __('حظر') }}
                                                 </button>
                                             </form>
                                         @endif

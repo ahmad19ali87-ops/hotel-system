@@ -4,15 +4,15 @@
 <div class="mx-auto max-w-5xl py-6 px-4">
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-blue-600 block mb-1">الاستقبال والنزلاء</span>
-            <h1 class="text-2xl sm:text-3xl font-black text-slate-900">تعديل بيانات النزيل: {{ $guest->full_name }}</h1>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">تحديث البيانات وهوية النزيل والمستندات المرفقة</p>
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-600 block mb-1">{{ __('الاستقبال والنزلاء') }}</span>
+            <h1 class="text-2xl sm:text-3xl font-black text-slate-900">{{ __('تعديل بيانات النزيل:') }} {{ $guest->full_name }}</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">{{ __('تحديث البيانات وهوية النزيل والمستندات المرفقة') }}</p>
         </div>
         <div class="flex items-center gap-2">
             <a href="{{ route('guests.print', $guest) }}" target="_blank" class="btn btn-outline-secondary btn-sm font-bold">
-                🖨️ طباعة بطاقة النزيل
+                {{ __('🖨️ طباعة بطاقة النزيل') }}
             </a>
-            <a href="{{ route('guests.index') }}" class="btn btn-secondary btn-sm font-medium">العودة للنزلاء</a>
+            <a href="{{ route('guests.index') }}" class="btn btn-secondary btn-sm font-medium">{{ __('العودة للنزلاء') }}</a>
         </div>
     </div>
 
@@ -20,7 +20,7 @@
         <div class="alert alert-danger" role="alert">
             <ul class="mb-0">
                 @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
+                    <li>{{ __($error) }}</li>
                 @endforeach
             </ul>
         </div>
@@ -34,67 +34,67 @@
         <div class="card p-6 shadow-sm border border-slate-200 bg-white rounded-2xl">
             <h2 class="text-lg font-extrabold text-slate-900 mb-4 pb-2 border-b border-slate-100 flex items-center gap-2">
                 <span>🪪</span>
-                <span>البيانات الشخصية وهوية النزيل</span>
+                <span>{{ __('البيانات الشخصية وهوية النزيل') }}</span>
             </h2>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
                 <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">الاسم الأول <span class="text-red-500">*</span></label>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">{{ __('الاسم الأول') }} <span class="text-red-500">*</span></label>
                     <input type="text" name="first_name" value="{{ old('first_name', $guest->first_name ?: $guest->name) }}" required class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                 </div>
 
                 <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">اسم الأب</label>
-                    <input type="text" name="father_name" value="{{ old('father_name', $guest->father_name) }}" placeholder="اسم الأب" class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                    <label class="block text-sm font-bold text-slate-700 mb-1">{{ __('اسم الأب') }}</label>
+                    <input type="text" name="father_name" value="{{ old('father_name', $guest->father_name) }}" placeholder="{{ __('اسم الأب') }}" class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                 </div>
 
                 <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">النسبة / الكنية <span class="text-red-500">*</span></label>
-                    <input type="text" name="last_name" value="{{ old('last_name', $guest->last_name) }}" required placeholder="النسبة أو الكنية" class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                    <label class="block text-sm font-bold text-slate-700 mb-1">{{ __('النسبة / الكنية') }} <span class="text-red-500">*</span></label>
+                    <input type="text" name="last_name" value="{{ old('last_name', $guest->last_name) }}" required placeholder="{{ __('النسبة أو الكنية') }}" class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                 </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                 <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">الجنسية <span class="text-red-500">*</span></label>
-                    <input type="text" name="nationality" value="{{ old('nationality', $guest->nationality ?: 'سوري') }}" required class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                    <label class="block text-sm font-bold text-slate-700 mb-1">{{ __('الجنسية') }} <span class="text-red-500">*</span></label>
+                    <input type="text" name="nationality" value="{{ old('nationality', $guest->nationality ?: __('سوري')) }}" required class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                 </div>
 
                 <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">تاريخ المواليد</label>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">{{ __('تاريخ المواليد') }}</label>
                     <input type="date" name="birth_date" value="{{ old('birth_date', $guest->birth_date) }}" class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                 </div>
 
                 <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">نوع الوثيقة <span class="text-red-500">*</span></label>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">{{ __('نوع الوثيقة') }} <span class="text-red-500">*</span></label>
                     <select name="id_type" class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
-                        <option value="national_id" @selected(old('id_type', $guest->id_type) === 'national_id')>بطاقة شخصية / هوية</option>
-                        <option value="passport" @selected(old('id_type', $guest->id_type) === 'passport')>جواز سفر</option>
-                        <option value="residence" @selected(old('id_type', $guest->id_type) === 'residence')>بطاقة إقامة</option>
-                        <option value="driver_license" @selected(old('id_type', $guest->id_type) === 'driver_license')>رخصة قيادة</option>
+                        <option value="national_id" @selected(old('id_type', $guest->id_type) === 'national_id')>{{ __('بطاقة شخصية / هوية') }}</option>
+                        <option value="passport" @selected(old('id_type', $guest->id_type) === 'passport')>{{ __('جواز سفر') }}</option>
+                        <option value="residence" @selected(old('id_type', $guest->id_type) === 'residence')>{{ __('بطاقة إقامة') }}</option>
+                        <option value="driver_license" @selected(old('id_type', $guest->id_type) === 'driver_license')>{{ __('رخصة قيادة') }}</option>
                     </select>
                 </div>
 
                 <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">رقم الوثيقة / الجواز <span class="text-red-500">*</span></label>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">{{ __('رقم الوثيقة / الجواز') }} <span class="text-red-500">*</span></label>
                     <input type="text" name="id_number" value="{{ old('id_number', $guest->id_number ?: $guest->national_id) }}" required class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                 </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">رقم الهاتف / الموبايل</label>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">{{ __('رقم الهاتف / الموبايل') }}</label>
                     <input type="tel" name="phone" value="{{ old('phone', $guest->phone) }}" placeholder="09xxxxxxxx" class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                 </div>
 
                 <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">البريد الإلكتروني</label>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">{{ __('البريد الإلكتروني') }}</label>
                     <input type="email" name="email" value="{{ old('email', $guest->email) }}" placeholder="guest@example.com" class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                 </div>
             </div>
 
             <div class="mt-4">
-                <label class="block text-sm font-bold text-slate-700 mb-1">ملاحظات إضافية عن النزيل</label>
+                <label class="block text-sm font-bold text-slate-700 mb-1">{{ __('ملاحظات إضافية عن النزيل') }}</label>
                 <textarea name="notes" rows="2" class="w-full rounded-xl border border-slate-300 p-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500">{{ old('notes', $guest->notes) }}</textarea>
             </div>
         </div>
@@ -105,13 +105,13 @@
                 <div>
                     <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
                         <span>📷</span>
-                        <span>الوثائق والمرفقات المؤرشفة</span>
+                        <span>{{ __('الوثائق والمرفقات المؤرشفة') }}</span>
                     </h2>
-                    <p class="text-xs text-slate-500 mt-0.5">يمكنك معاينة أو حذف الوثائق السابقة وإضافة صور جديدة عبر الرفع أو المسح المباشر</p>
+                    <p class="text-xs text-slate-500 mt-0.5">{{ __('يمكنك معاينة أو حذف الوثائق السابقة وإضافة صور جديدة عبر الرفع أو المسح المباشر') }}</p>
                 </div>
                 <button type="button" id="btn_toggle_scanner" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1.5 font-bold shadow-xs">
                     <span>📹</span>
-                    <span>فتح الكاميرا / السكنر المباشر</span>
+                    <span>{{ __('فتح الكاميرا / السكنر المباشر') }}</span>
                 </button>
             </div>
 
@@ -119,12 +119,12 @@
             @php $attachments = $guest->attachments_list; @endphp
             @if(count($attachments))
                 <div class="mb-5">
-                    <span class="text-xs font-bold text-slate-700 block mb-2">الوثائق الحالية (انقر على أيقونة × على أي وثيقة لإزالتها):</span>
+                    <span class="text-xs font-bold text-slate-700 block mb-2">{{ __('الوثائق الحالية (انقر على أيقونة × على أي وثيقة لإزالتها):') }}</span>
                     <div class="flex flex-wrap gap-4" id="existing_attachments_gallery">
                         @foreach($attachments as $att)
                             <div class="relative group guest-att-item rounded-xl overflow-hidden border border-slate-200 shadow-sm" data-att-path="{{ $att['path'] }}" style="width: 130px; height: 100px;">
                                 @if(in_array(strtolower($att['type']), ['jpg', 'jpeg', 'png', 'webp']))
-                                    <img src="{{ $att['url'] }}" alt="مرفق" class="w-full h-full object-cover">
+                                    <img src="{{ $att['url'] }}" alt="{{ __('مرفق') }}" class="w-full h-full object-cover">
                                 @else
                                     <div class="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-600 p-1">
                                         <span class="text-2xl">📄</span>
@@ -132,19 +132,19 @@
                                     </div>
                                 @endif
 
-                                <a href="{{ $att['url'] }}" target="_blank" class="absolute bottom-1 left-1 bg-slate-900/80 text-white text-[10px] rounded px-1.5 py-0.5" title="معاينة كاملة">
+                                <a href="{{ $att['url'] }}" target="_blank" class="absolute bottom-1 left-1 bg-slate-900/80 text-white text-[10px] rounded px-1.5 py-0.5" title="{{ __('معاينة كاملة') }}">
                                     👁️
                                 </a>
 
                                 <button type="button"
                                         class="btn-delete-att absolute top-1 right-1 bg-red-600 hover:bg-red-700 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold shadow transition-transform hover:scale-110"
-                                        title="حذف هذا المرفق">
+                                        title="{{ __('حذف هذا المرفق') }}">
                                     ×
                                 </button>
 
                                 <div class="deleted-overlay hidden absolute inset-0 bg-red-900/85 text-white text-xs rounded-xl flex flex-col items-center justify-center p-2 text-center">
-                                    <span class="font-bold text-[11px]">سيتم حذفها</span>
-                                    <button type="button" class="btn-undo-att text-amber-300 font-bold underline text-[10px] mt-1 hover:text-white">تراجع</button>
+                                    <span class="font-bold text-[11px]">{{ __('سيتم حذفها') }}</span>
+                                    <button type="button" class="btn-undo-att text-amber-300 font-bold underline text-[10px] mt-1 hover:text-white">{{ __('تراجع') }}</button>
                                 </div>
                             </div>
                         @endforeach
@@ -159,22 +159,22 @@
                 <div class="flex items-center justify-between mb-3">
                     <span class="text-xs font-bold text-slate-300 flex items-center gap-2">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        كاميرا ومسح ضوئي مباشر للوثائق
+                        {{ __('كاميرا ومسح ضوئي مباشر للوثائق') }}
                     </span>
-                    <button type="button" id="btn_close_scanner" class="text-xs text-slate-400 hover:text-white">✕ إغلاق الكاميرا</button>
+                    <button type="button" id="btn_close_scanner" class="text-xs text-slate-400 hover:text-white">{{ __('✕ إغلاق الكاميرا') }}</button>
                 </div>
 
                 {{-- Device Selector --}}
                 <div class="mb-3 flex flex-wrap items-center justify-between gap-2 bg-slate-800 p-2.5 rounded-xl border border-slate-700">
                     <div class="flex items-center gap-2 flex-1 min-w-[220px]">
-                        <span class="text-xs text-slate-300 font-bold whitespace-nowrap">جهاز الإدخال:</span>
+                        <span class="text-xs text-slate-300 font-bold whitespace-nowrap">{{ __('جهاز الإدخال:') }}</span>
                         <select id="scanner_device_selector" class="bg-slate-900 text-white text-xs rounded-lg p-2 border border-slate-600 w-full focus:outline-none">
-                            <option value="">الكاميرا / السكنر التلقائي</option>
+                            <option value="">{{ __('الكاميرا / السكنر التلقائي') }}</option>
                         </select>
                     </div>
                     <button type="button" id="btn_refresh_devices" class="text-xs bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg flex items-center gap-1 font-bold transition">
                         <span>🔄</span>
-                        <span>تحديث الأجهزة</span>
+                        <span>{{ __('تحديث الأجهزة') }}</span>
                     </button>
                 </div>
 
@@ -185,7 +185,7 @@
 
                 <div class="text-center mt-3">
                     <button type="button" id="btn_capture_doc" class="btn btn-primary px-5 py-2 text-sm font-bold shadow-lg">
-                        📸 التقاط صورة الوثيقة الآن
+                        {{ __('📸 التقاط صورة الوثيقة الآن') }}
                     </button>
                 </div>
             </div>
@@ -194,17 +194,17 @@
             <div class="p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 mb-4">
                 <label class="block cursor-pointer text-center">
                     <span class="text-2xl block mb-1">➕</span>
-                    <span class="text-sm font-bold text-slate-700 block">رفع وثائق ومرفقات إضافية</span>
-                    <span class="text-xs text-slate-400 block mt-0.5">يدعم JPG, PNG, WEBP, PDF حتى 8 ميغابايت لكل ملف</span>
+                    <span class="text-sm font-bold text-slate-700 block">{{ __('رفع وثائق ومرفقات إضافية') }}</span>
+                    <span class="text-xs text-slate-400 block mt-0.5">{{ __('يدعم JPG, PNG, WEBP, PDF حتى 8 ميغابايت لكل ملف') }}</span>
                     <input type="file" name="attachments[]" id="file_attachments_input" multiple accept="image/*,application/pdf" class="hidden">
                 </label>
             </div>
 
             {{-- Container for Captured & Uploaded Previews --}}
             <div>
-                <span class="text-xs font-bold text-slate-700 block mb-2">المرفقات الجديدة المختارة:</span>
+                <span class="text-xs font-bold text-slate-700 block mb-2">{{ __('المرفقات الجديدة المختارة:') }}</span>
                 <div id="attachments_preview_grid" class="flex flex-wrap gap-3">
-                    <span id="no_new_attachments_notice" class="text-xs text-slate-400 italic">لا توجد مرفقات جديدة قيد الإضافة.</span>
+                    <span id="no_new_attachments_notice" class="text-xs text-slate-400 italic">{{ __('لا توجد مرفقات جديدة قيد الإضافة.') }}</span>
                 </div>
             </div>
 
@@ -212,9 +212,9 @@
         </div>
 
         <div class="flex items-center justify-end gap-3 pt-2">
-            <a href="{{ route('guests.index') }}" class="btn btn-light px-4 py-2 text-sm font-bold">إلغاء</a>
+            <a href="{{ route('guests.index') }}" class="btn btn-light px-4 py-2 text-sm font-bold">{{ __('إلغاء') }}</a>
             <button type="submit" class="btn btn-primary px-6 py-2.5 text-sm font-bold shadow-sm">
-                💾 حفظ التعديلات والوثائق
+                {{ __('💾 حفظ التعديلات والوثائق') }}
             </button>
         </div>
     </form>
@@ -280,7 +280,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 videoDevs.forEach((dev, idx) => {
                     const opt = document.createElement('option');
                     opt.value = dev.deviceId;
-                    opt.textContent = (dev.label || `جهاز مسح ضوئي / كاميرا رقم ${idx + 1}`);
+                    opt.textContent = (dev.label || `{{ __('جهاز مسح ضوئي / كاميرا رقم') }} ${idx + 1}`);
                     if (dev.deviceId === currentVal) opt.selected = true;
                     deviceSelector.appendChild(opt);
                 });
@@ -308,7 +308,7 @@ document.addEventListener('DOMContentLoaded', function() {
             scannerSection.classList.remove('hidden');
             await loadDevices();
         } catch (err) {
-            alert('تعذر فتح الكاميرا أو السكنر: ' + err.message);
+            alert(@js(__('تعذر فتح الكاميرا أو السكنر: ')) + err.message);
         }
     }
 
@@ -358,7 +358,7 @@ document.addEventListener('DOMContentLoaded', function() {
         card.className = 'relative w-28 h-24 rounded-xl overflow-hidden border-2 border-emerald-500 shadow-sm group';
         card.innerHTML = `
             <img src="${dataUrl}" class="w-full h-full object-cover">
-            <span class="absolute bottom-0 inset-x-0 bg-emerald-600 text-white text-[9px] font-bold text-center py-0.5">سكنر مباشر</span>
+            <span class="absolute bottom-0 inset-x-0 bg-emerald-600 text-white text-[9px] font-bold text-center py-0.5">{{ __('سكنر مباشر') }}</span>
             <button type="button" class="absolute top-1 right-1 bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold shadow" title="إزالة">×</button>
         `;
 

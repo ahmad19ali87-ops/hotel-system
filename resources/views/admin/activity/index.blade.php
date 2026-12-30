@@ -4,7 +4,7 @@
 <div class="container my-4">
 
     <div class="d-flex align-items-center justify-content-between mb-4">
-        <h2 class="mb-0">📜 سجل نشاط وعمليات الموظفين</h2>
+        <h2 class="mb-0">{{ __('📜 سجل نشاط وعمليات الموظفين') }}</h2>
     </div>
 
     <div class="card shadow-sm">
@@ -13,20 +13,20 @@
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th class="ps-3">الموظف</th>
-                            <th>العملية</th>
-                            <th>النوع</th>
-                            <th>رقم السجل</th>
-                            <th>التفاصيل</th>
+                            <th class="ps-3">{{ __('الموظف') }}</th>
+                            <th>{{ __('العملية') }}</th>
+                            <th>{{ __('النوع') }}</th>
+                            <th>{{ __('رقم السجل') }}</th>
+                            <th>{{ __('التفاصيل') }}</th>
                             <th>IP</th>
-                            <th class="text-end pe-3">التاريخ والوقت</th>
+                            <th class="text-end pe-3">{{ __('التاريخ والوقت') }}</th>
                         </tr>
                     </thead>
 
                     <tbody>
                         @forelse($logs as $log)
                             <tr>
-                                <td class="ps-3 fw-bold">{{ $log->user->name ?? 'مستخدم محذوف' }}</td>
+                                <td class="ps-3 fw-bold">{{ $log->user->name ?? __('مستخدم محذوف') }}</td>
                                 <td><span class="badge bg-secondary">{{ $log->action }}</span></td>
                                 <td>{{ class_basename($log->model) }}</td>
                                 <td>#{{ $log->model_id }}</td>
@@ -37,7 +37,7 @@
                         @empty
                             <tr>
                                 <td colspan="7" class="text-center py-4 text-muted">
-                                    لا يوجد سجل أنشطة مسجل حتى الآن.
+                                    {{ __('لا يوجد سجل أنشطة مسجل حتى الآن.') }}
                                 </td>
                             </tr>
                         @endforelse
