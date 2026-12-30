@@ -35,6 +35,11 @@ Route::get('/demo', [\App\Http\Controllers\DemoController::class, 'enter'])->nam
 Route::post('/demo/reset', [\App\Http\Controllers\DemoController::class, 'reset'])->name('demo.reset');
 Route::post('/demo/exit', [\App\Http\Controllers\DemoController::class, 'exit'])->name('demo.exit');
 
+// Required by Google Play: privacy policy and account deletion reachable on the web
+Route::view('/privacy', 'public.privacy')->name('privacy');
+Route::get('/delete-account', [\App\Http\Controllers\AccountDeletionController::class, 'show'])->name('account.delete');
+Route::post('/delete-account', [\App\Http\Controllers\AccountDeletionController::class, 'destroy'])->middleware(['auth', 'throttle:5,10,delete-account'])->name('account.delete.destroy');
+
 Route::get('/downloads/windows', function () {
     // ملف التثبيت له الأولوية، والملف المضغوط بديل إن لم يُرفع بعد
     foreach (['FondoqPlusSetup.exe', 'hotel_desktop_windows.zip'] as $file) {

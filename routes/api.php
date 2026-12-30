@@ -48,6 +48,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Current user info & logout & profile
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::post('/account/delete', [\App\Http\Controllers\Api\AccountController::class, 'destroy'])->middleware('throttle:5,10,delete-account');
     Route::get('/profile', [AuthController::class, 'profile']);
     Route::post('/profile', [AuthController::class, 'updateProfile']);
 

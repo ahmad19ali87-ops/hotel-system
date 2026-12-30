@@ -1,4 +1,4 @@
-package com.example.hotel_mobile
+package online.ahmadinsights.hotel
 
 import io.flutter.embedding.android.FlutterActivity
 

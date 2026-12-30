@@ -2660,5 +2660,15 @@
     "إدارة :p1": ":p1 management",
     "الغرفة :p1 خارج الخدمة حالياً (صيانة أو محجوزة إدارياً).": "Room :p1 is out of service (maintenance or blocked).",
     "الغرفة :p1 مشغولة حالياً بنزيل آخر.": "Room :p1 is occupied by another guest.",
-    "الغرفة :p1 محجوزة من :p2 إلى :p3 (حجز رقم :p4). اختر تواريخ أو غرفة أخرى.": "Room :p1 is booked from :p2 to :p3 (booking #:p4). Choose other dates or another room."
+    "الغرفة :p1 محجوزة من :p2 إلى :p3 (حجز رقم :p4). اختر تواريخ أو غرفة أخرى.": "Room :p1 is booked from :p2 to :p3 (booking #:p4). Choose other dates or another room.",
+ "حذف الحساب من هنا متاح لحسابات النزلاء فقط.": "Only guest accounts can be deleted here.",
+ "لا يمكن حذف الحساب أثناء إقامة جارية. يرجى المحاولة بعد تسجيل المغادرة.": "The account cannot be deleted during a current stay. Please try again after check-out.",
+ "البريد المكتوب لا يطابق بريد الحساب.": "The email you typed does not match the account email.",
+ "تم حذف حسابك.": "Your account has been deleted.",
+ "حذف الحساب": "Delete account",
+ "حذف حسابك في فندق بلس+": "Delete your Fondoq Plus account",
+ "للتأكيد، اكتب بريد حسابك": "To confirm, type your account email",
+ "حذف حسابي نهائياً": "Delete my account permanently",
+ "سجل الدخول إلى حسابك ثم ارجع إلى هذه الصفحة لحذفه. إن تعذر ذلك فراسلنا من بريد الحساب على": "Sign in, then return to this page to delete the account. If you cannot, email us from the account address at",
+ "سياسة الخصوصية": "Privacy policy"
 }

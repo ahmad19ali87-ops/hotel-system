@@ -251,6 +251,7 @@ class MobileState {
   static const String defaultProductionApiUrl = 'https://hotel.ahmadinsights.online/api';
   // Developers can point a build elsewhere with --dart-define=API_URL=...
   static const String apiUrl = String.fromEnvironment('API_URL', defaultValue: defaultProductionApiUrl);
+  static String get siteUrl => apiUrl.replaceFirst(RegExp(r'/api/?$'), '');
   static String? token;
   /// Changes on every sign in / sign out so screens reload their data.
   static final ValueNotifier<int> sessionNotifier = ValueNotifier<int>(0);
@@ -5530,12 +5531,119 @@ class ProfileScreen extends StatelessWidget {
                     icon: const Icon(Icons.logout),
                     label: Text(AppLocale.tr('تسجيل الخروج', 'Sign out')),
                   ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
+                    onPressed: () async {
+                      if (await _confirmAccountDeletion(context, user?['email']?.toString() ?? '')) {
+                        onLoginChanged();
+                      }
+                    },
+                    child: Text(AppLocale.tr('حذف الحساب', 'Delete account')),
+                  ),
+                  TextButton(
+                    onPressed: () => launchUrl(Uri.parse('${MobileState.siteUrl}/privacy'), mode: LaunchMode.externalApplication),
+                    child: Text(AppLocale.tr('سياسة الخصوصية', 'Privacy policy')),
+                  ),
                   const SizedBox(height: 20),
                 ],
               ),
       ),
     );
   }
+}
+
+/// Google Play requires account deletion inside the app. Returns true once the account is gone.
+Future<bool> _confirmAccountDeletion(BuildContext context, String email) async {
+  final typed = TextEditingController();
+  String? error;
+  bool busy = false;
+
+  final deleted = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => Directionality(
+      textDirection: AppLocale.direction,
+      child: StatefulBuilder(
+        builder: (dialogContext, setDialog) => AlertDialog(
+          title: Text(AppLocale.tr('حذف الحساب نهائياً', 'Delete account permanently')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(AppLocale.tr('يُحذف حسابك ورسائلك وتقييماتك، وتُلغى حجوزاتك القادمة. تبقى سجلات الإقامة والفواتير لدى الفندق. لا يمكن التراجع.', 'Your account, messages and reviews are deleted and upcoming bookings are cancelled. The hotel keeps its stay and invoice records. This cannot be undone.')),
+                const SizedBox(height: 12),
+                Text(AppLocale.tr('للتأكيد اكتب بريدك:', 'To confirm, type your email:')),
+                Text(email, textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: typed,
+                  keyboardType: TextInputType.emailAddress,
+                  textDirection: TextDirection.ltr,
+                  autocorrect: false,
+                  decoration: InputDecoration(border: const OutlineInputBorder(), errorText: error),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy ? null : () => Navigator.pop(dialogContext, false),
+              child: Text(AppLocale.tr('تراجع', 'Keep my account')),
+            ),
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
+              onPressed: busy
+                  ? null
+                  : () async {
+                      setDialog(() {
+                        busy = true;
+                        error = null;
+                      });
+                      String? failure;
+                      try {
+                        final res = await http.post(
+                          Uri.parse('${MobileState.apiUrl}/account/delete'),
+                          headers: {
+                            'Authorization': 'Bearer ${MobileState.token}',
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                          },
+                          body: jsonEncode({'confirm_email': typed.text.trim()}),
+                        );
+                        if (res.statusCode != 200) {
+                          failure = jsonDecode(res.body)['message']?.toString();
+                          failure ??= AppLocale.tr('تعذر حذف الحساب.', 'Could not delete the account.');
+                        }
+                      } catch (_) {
+                        failure = AppLocale.tr('تعذر الاتصال بالخادم.', 'Could not reach the server.');
+                      }
+                      if (!dialogContext.mounted) return;
+                      if (failure == null) {
+                        Navigator.pop(dialogContext, true);
+                      } else {
+                        setDialog(() {
+                          busy = false;
+                          error = failure;
+                        });
+                      }
+                    },
+              child: Text(AppLocale.tr('احذف حسابي', 'Delete my account')),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  if (deleted != true) return false;
+  await MobileState.clearSession();
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocale.tr('تم حذف حسابك.', 'Your account has been deleted.'))),
+    );
+  }
+  return true;
 }
 
 // ============================================================================

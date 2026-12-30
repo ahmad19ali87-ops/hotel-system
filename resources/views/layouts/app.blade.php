@@ -1748,6 +1748,7 @@
     <footer class="text-center py-3">
         <div class="container text-muted small px-3">
             {{ __(\App\Models\SiteSetting::get('footer_text', __('© 2026 جميع الحقوق محفوظة | ') . $siteName)) }}
+            <div class="mt-1"><a href="{{ route('privacy') }}" class="text-muted">{{ __('سياسة الخصوصية') }}</a></div>
         </div>
     </footer>
 
