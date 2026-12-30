@@ -101,7 +101,7 @@ class ComplaintController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'تم استلام شكواك / مقترحك بنجاح، وستتم متابعته والتواصل معك من قبل إدارة الفندق.',
+            'message' => __('تم استلام شكواك / مقترحك بنجاح، وستتم متابعته والتواصل معك من قبل إدارة الفندق.'),
             'data' => [
                 'id' => $complaint->id,
                 'title' => $complaint->title,
@@ -143,15 +143,15 @@ class ComplaintController extends Controller
 
         $complaints = $query->take(30)->get()->map(function ($c) {
             $statusLabel = match ($c->status) {
-                'closed' => 'تمت المعالجة',
-                'in_progress' => 'قيد المعالجة',
-                default => 'جديدة',
+                'closed' => __('تمت المعالجة'),
+                'in_progress' => __('قيد المعالجة'),
+                default => __('جديدة'),
             };
 
             return [
                 'id' => $c->id,
                 'hotel_id' => $c->hotel_id,
-                'hotel_name' => $c->hotel?->name ?? 'فندق',
+                'hotel_name' => $c->hotel?->name ?? __('فندق'),
                 'title' => $c->title,
                 'message' => $c->message,
                 'status' => $c->status,

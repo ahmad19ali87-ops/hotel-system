@@ -102,10 +102,10 @@ class HotelController extends Controller
             $recentReviews = $hotel->reviews->map(function ($r) {
                 return [
                     'id' => $r->id,
-                    'guest_name' => $r->guest_name ?: 'نزيل تم التحقق منه',
+                    'guest_name' => $r->guest_name ?: __('نزيل تم التحقق منه'),
                     'rating' => (int) $r->rating,
                     'comment' => $r->comment,
-                    'time_ago' => $r->created_at ? $r->created_at->diffForHumans() : 'مؤخراً',
+                    'time_ago' => $r->created_at ? $r->created_at->diffForHumans() : __('مؤخراً'),
                 ];
             });
 
@@ -124,10 +124,10 @@ class HotelController extends Controller
                 'google_maps_url' => $hotel->google_maps_url,
                 'address' => $hotel->address,
                 'phone' => $hotel->phone,
-                'tagline' => $hotel->tagline ?: 'إقامة مريحة بأفضل الأسعار',
+                'tagline' => $hotel->tagline ?: __('إقامة مريحة بأفضل الأسعار'),
                 'min_price_syp' => $hotel->min_price_syp,
                 'min_price_usd' => $hotel->min_price_usd,
-                'amenities' => $hotel->amenities_list ?? ['واي فاي مجاني', 'مكيف', 'خدمة غرف'],
+                'amenities' => $hotel->amenities_list ?? [__('واي فاي مجاني'), __('مكيف'), __('خدمة غرف')],
                 'available_rooms' => $hotel->rooms_count,
             ];
         });
@@ -165,13 +165,13 @@ class HotelController extends Controller
             return [
                 'id' => $room->id,
                 'room_number' => $room->room_number,
-                'room_type' => $room->roomType?->name ?? 'غرفة قياسية',
+                'room_type' => $room->roomType?->name ?? __('غرفة قياسية'),
                 'price_syp' => (float) ($room->price_syp ?: $room->price ?: 0),
                 'price_usd' => (float) ($room->price_usd ?: 0),
                 'status' => $room->status,
                 'is_available' => true,
                 'image_url' => $room->image_url,
-                'features' => $room->features_list ?? ['تكييف', 'حمام خاص', 'شاشة تلفزيون'],
+                'features' => $room->features_list ?? [__('تكييف'), __('حمام خاص'), __('شاشة تلفزيون')],
             ];
         });
 
@@ -191,13 +191,13 @@ class HotelController extends Controller
         $reviews = $hotel->reviews->map(function ($r) {
             return [
                 'id' => $r->id,
-                'guest_name' => $r->guest_name ?: 'نزيل تم التحقق منه',
+                'guest_name' => $r->guest_name ?: __('نزيل تم التحقق منه'),
                 'rating' => (int) $r->rating,
                 'comment' => $r->comment,
                 'hotel_reply' => $r->hotel_reply,
                 'replied_at' => $r->replied_at ? $r->replied_at->format('Y-m-d H:i') : null,
                 'date' => $r->created_at ? $r->created_at->format('Y-m-d') : '',
-                'time_ago' => $r->created_at ? $r->created_at->diffForHumans() : 'مؤخراً',
+                'time_ago' => $r->created_at ? $r->created_at->diffForHumans() : __('مؤخراً'),
             ];
         });
 
@@ -225,7 +225,7 @@ class HotelController extends Controller
                 'logo_url' => $hotel->logo_url,
                 'cover_image' => $hotel->cover_image_url ?: $hotel->logo_url,
                 'gallery' => $hotel->gallery_urls ?? [],
-                'amenities' => $hotel->amenities_list ?? ['واي فاي مجاني', 'مكيف', 'خدمة غرف', 'موقف سيارات'],
+                'amenities' => $hotel->amenities_list ?? [__('واي فاي مجاني'), __('مكيف'), __('خدمة غرف'), __('موقف سيارات')],
                 'min_price_syp' => $hotel->min_price_syp,
                 'min_price_usd' => $hotel->min_price_usd,
                 'rooms' => $availableRooms,
@@ -245,13 +245,13 @@ class HotelController extends Controller
         $formatted = $paginator->through(function ($r) {
             return [
                 'id' => $r->id,
-                'guest_name' => $r->guest_name ?: 'نزيل تم التحقق منه',
+                'guest_name' => $r->guest_name ?: __('نزيل تم التحقق منه'),
                 'rating' => (int) $r->rating,
                 'comment' => $r->comment,
                 'hotel_reply' => $r->hotel_reply,
                 'replied_at' => $r->replied_at ? $r->replied_at->format('Y-m-d H:i') : null,
                 'date' => $r->created_at ? $r->created_at->format('Y-m-d') : '',
-                'time_ago' => $r->created_at ? $r->created_at->diffForHumans() : 'مؤخراً',
+                'time_ago' => $r->created_at ? $r->created_at->diffForHumans() : __('مؤخراً'),
             ];
         });
 
@@ -275,7 +275,7 @@ class HotelController extends Controller
         $isPlatform = in_array($user->role, ['super_admin', 'platform_admin'], true);
         $isHotelStaff = (int) $user->hotel_id === (int) $hotel->id
             && (in_array($user->role, ['hotel_admin', 'admin', 'reception'], true) || $user->hasPermission('complaints'));
-        abort_unless($isPlatform || $isHotelStaff, 403, 'غير مصرح لك بالرد على هذا التقييم.');
+        abort_unless($isPlatform || $isHotelStaff, 403, __('غير مصرح لك بالرد على هذا التقييم.'));
 
         // The mobile app sends "reply".
         if (! $request->filled('hotel_reply')) {
@@ -293,7 +293,7 @@ class HotelController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'تم حفظ ونشر رد إدارة الفندق بنجاح.',
+            'message' => __('تم حفظ ونشر رد إدارة الفندق بنجاح.'),
             'data' => [
                 'id' => $review->id,
                 'hotel_reply' => $review->hotel_reply,
@@ -315,8 +315,8 @@ class HotelController extends Controller
         // Public endpoint: only what is needed to start a conversation, no staff names.
         $contact = [
             'id' => $staff?->id,
-            'name' => 'إدارة ' . $hotel->name,
-            'role_label' => 'إدارة ' . $hotel->name,
+            'name' => __('إدارة :p1', ['p1' => $hotel->name]),
+            'role_label' => __('إدارة :p1', ['p1' => $hotel->name]),
         ];
 
         return response()->json([
@@ -336,7 +336,7 @@ class HotelController extends Controller
         $hotel = Hotel::where('is_visible', true)->findOrFail($id);
 
         $user = $request->user();
-        abort_unless(HotelReview::mayReview($user, $hotel), 403, 'التقييم متاح لمن أقام في هذا الفندق فقط.');
+        abort_unless(HotelReview::mayReview($user, $hotel), 403, __('التقييم متاح لمن أقام في هذا الفندق فقط.'));
 
         $validated = $request->validate([
             'rating' => 'required|integer|min:1|max:5',
@@ -356,7 +356,7 @@ class HotelController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'شكراً لك! تم إضافة تقييمك بنجاح.',
+            'message' => __('شكراً لك! تم إضافة تقييمك بنجاح.'),
             'data' => $review->only(['id', 'guest_name', 'rating', 'comment']),
         ]);
     }

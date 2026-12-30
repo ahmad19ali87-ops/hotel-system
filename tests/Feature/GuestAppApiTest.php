@@ -94,4 +94,19 @@ class GuestAppApiTest extends TestCase
 
         $this->assertSame(5, HotelReview::sole()->rating);
     }
+
+    public function test_messages_follow_the_app_language_but_staff_notices_stay_arabic(): void
+    {
+        $data = [
+            'hotel_id' => $this->hotel->id, 'room_id' => $this->room->id,
+            'check_in' => now()->addDay()->toDateString(), 'check_out' => now()->addDays(2)->toDateString(),
+        ];
+
+        $this->actingAs($this->guest, 'sanctum')->withHeader('X-App-Language', 'en')->postJson('/api/bookings', $data)
+            ->assertOk()->assertJsonPath('message', 'Booking request sent. Reception will confirm it.');
+        $this->assertDatabaseHas('app_notifications', ['user_id' => $this->manager->id, 'title' => 'طلب حجز جديد 🛎️']);
+
+        $this->withHeader('X-App-Language', 'ar')->getJson('/api/my-bookings')
+            ->assertJsonPath('data.0.status_label', 'قيد المراجعة');
+    }
 }

@@ -24,15 +24,15 @@ class ChatController extends Controller
         $user = $request->user();
 
         $roleLabels = [
-            'guest' => 'نزيل',
-            'hotel_admin' => 'مدير الفندق',
-            'admin' => 'إدارة الفندق',
-            'super_admin' => 'إدارة المنصة',
-            'reception' => 'موظف الاستقبال',
-            'accountant' => 'المحاسب',
-            'maintenance' => 'مسؤول الصيانة',
-            'cleaner' => 'خدمة الغرف',
-            'hotel_owner' => 'مالك الفندق',
+            'guest' => __('نزيل'),
+            'hotel_admin' => __('مدير الفندق'),
+            'admin' => __('إدارة الفندق'),
+            'super_admin' => __('إدارة المنصة'),
+            'reception' => __('موظف الاستقبال'),
+            'accountant' => __('المحاسب'),
+            'maintenance' => __('مسؤول الصيانة'),
+            'cleaner' => __('خدمة الغرف'),
+            'hotel_owner' => __('مالك الفندق'),
         ];
 
         // Messenger Style: Only show accounts who have exchanged messages previously
@@ -78,14 +78,14 @@ class ChatController extends Controller
             $hotel = $c->hotel_id ? Hotel::find($c->hotel_id) : null;
             $roleLabel = $roleLabels[$c->role] ?? $c->role;
             if ($isBroadcastContact) {
-                $roleLabel = '📢 تعميم رسمي من إدارة التطبيق';
+                $roleLabel = __('📢 تعميم رسمي من إدارة التطبيق');
             } elseif ($hotel) {
                 $roleLabel = "{$roleLabel} - {$hotel->name}";
             }
 
             $displayName = $c->name;
             if ($isBroadcastContact && in_array($c->role, ['super_admin', 'platform_admin', 'admin', 'hotel_admin'])) {
-                $displayName = '📢 إدارة التطبيق (تعميم رسمي)';
+                $displayName = __('📢 إدارة التطبيق (تعميم رسمي)');
             }
 
             return [
@@ -198,7 +198,7 @@ class ChatController extends Controller
             return [
                 'id' => $msg->id,
                 'sender_id' => $msg->sender_id,
-                'sender_name' => $msg->sender?->name ?? 'مستخدم',
+                'sender_name' => $msg->sender?->name ?? __('مستخدم'),
                 'is_sender' => $isSender,
                 'subject' => $msg->subject,
                 'body' => $msg->body,
@@ -243,7 +243,7 @@ class ChatController extends Controller
         if ($request->filled('receiver_id')) {
             $receiver = User::findOrFail($request->receiver_id);
 
-            abort_unless($this->mayMessage($user, $receiver), 403, 'لا يمكنك مراسلة هذا الحساب.');
+            abort_unless($this->mayMessage($user, $receiver), 403, __('لا يمكنك مراسلة هذا الحساب.'));
 
             // Prevent replying to broadcast / no-reply announcements from administration
             $isReplyBlocked = Message::where('sender_id', $receiver->id)
@@ -254,7 +254,7 @@ class ChatController extends Controller
             if ($isReplyBlocked) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'عذراً، هذه رسالة تعميمية رسمية من إدارة التطبيق ولا يمكن الرد عليها.',
+                    'message' => __('عذراً، هذه رسالة تعميمية رسمية من إدارة التطبيق ولا يمكن الرد عليها.'),
                 ], 403);
             }
 

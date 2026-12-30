@@ -48,7 +48,7 @@ class AuthController extends Controller
             return response()->json([
                 'status' => 'locked',
                 'code' => 423,
-                'message' => "تم قفل هذا الحساب مؤقتاً لمدة ساعة لحمايته من هجمات التخمين (Anti-Brute Force). ينتهي القفل بعد {$diff}.",
+                'message' => __('تم قفل هذا الحساب مؤقتاً لمدة ساعة. ينتهي القفل بعد :p1.', ['p1' => $diff]),
                 'locked_until' => $user->locked_until->toIso8601String(),
             ], 423);
         }
@@ -67,7 +67,7 @@ class AuthController extends Controller
                 return response()->json([
                     'status' => 'locked',
                     'code' => 423,
-                    'message' => 'تم قفل الحساب تلقائياً لمدة ساعة كاملة بسبب تكرار محاولات الدخول الخاطئة (Anti-Brute Force Protection).',
+                    'message' => __('تم قفل الحساب تلقائياً لمدة ساعة كاملة بسبب تكرار محاولات الدخول الخاطئة (Anti-Brute Force Protection).'),
                 ], 423);
             }
 
@@ -75,7 +75,7 @@ class AuthController extends Controller
 
             return response()->json([
                 'status' => 'error',
-                'message' => "بيانات الدخول غير صحيحة، يرجى التأكد من البريد الإلكتروني وكلمة المرور. المحاولات المتبقية: {$remaining}.",
+                'message' => __('بيانات الدخول غير صحيحة، يرجى التأكد من البريد الإلكتروني وكلمة المرور. المحاولات المتبقية: :p1.', ['p1' => $remaining]),
             ], 422);
         }
 
@@ -94,7 +94,7 @@ class AuthController extends Controller
         if ($user->role === 'guest' && ! $user->is_verified) {
             return response()->json([
                 'status' => 'unverified',
-                'message' => 'حسابك يحتاج إلى تفعيل. يرجى إدخال رمز التحقق المرسل إلى بريدك الإلكتروني.',
+                'message' => __('حسابك يحتاج إلى تفعيل. يرجى إدخال رمز التحقق المرسل إلى بريدك الإلكتروني.'),
                 'email' => $user->email,
             ], 403);
         }
@@ -106,7 +106,7 @@ class AuthController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'تم تسجيل الدخول بنجاح.',
+            'message' => __('تم تسجيل الدخول بنجاح.'),
             'token' => $token,
             'user' => [
                 'id' => $user->id,
@@ -171,7 +171,7 @@ class AuthController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'تم إنشاء الحساب بنجاح! تم إرسال كود التفعيل إلى بريدك الإلكتروني من (info@ahmadinsights.online).',
+            'message' => __('تم إنشاء الحساب بنجاح! تم إرسال كود التفعيل إلى بريدك الإلكتروني من (info@ahmadinsights.online).'),
             'email' => $user->email,
         ]);
     }
@@ -191,7 +191,7 @@ class AuthController extends Controller
         if (! $user) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'الحساب غير موجود.',
+                'message' => __('الحساب غير موجود.'),
             ], 404);
         }
 
@@ -201,7 +201,7 @@ class AuthController extends Controller
             return response()->json([
                 'status' => 'locked',
                 'code' => 423,
-                'message' => "الحساب مقفل مؤقتاً لمدة ساعة لحمايته من هجمات التخمين (Anti-Brute Force). ينتهي القفل بعد {$diff}.",
+                'message' => __('تم قفل هذا الحساب مؤقتاً لمدة ساعة. ينتهي القفل بعد :p1.', ['p1' => $diff]),
                 'locked_until' => $user->locked_until->toIso8601String(),
             ], 423);
         }
@@ -212,7 +212,7 @@ class AuthController extends Controller
             return response()->json([
                 'status' => 'locked',
                 'code' => 423,
-                'message' => 'تم تجاوز الحد الأقصى للمحاولات (5 محاولات). تم قفل الحساب تلقائياً لمدة ساعة لحمايته.',
+                'message' => __('تم تجاوز الحد الأقصى للمحاولات (5 محاولات). تم قفل الحساب تلقائياً لمدة ساعة لحمايته.'),
             ], 423);
         }
 
@@ -220,7 +220,7 @@ class AuthController extends Controller
         if ($user->verification_code_sent_at && $user->verification_code_sent_at->diffInMinutes(now()) > 10) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'انتهت صلاحية رمز التفعيل (صلاحية الرمز 10 دقائق). يرجى الضغط على زر إعادة إرسال الكود.',
+                'message' => __('انتهت صلاحية رمز التفعيل (صلاحية الرمز 10 دقائق). يرجى الضغط على زر إعادة إرسال الكود.'),
             ], 422);
         }
 
@@ -245,7 +245,7 @@ class AuthController extends Controller
 
             return response()->json([
                 'status' => 'error',
-                'message' => "رمز التفعيل غير صحيح. المحاولات المتبقية: {$remaining}.",
+                'message' => __('رمز التفعيل غير صحيح. المحاولات المتبقية: :p1.', ['p1' => $remaining]),
             ], 422);
         }
 
@@ -279,7 +279,7 @@ class AuthController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'تم تفعيل الحساب بنجاح!',
+            'message' => __('تم تفعيل الحساب بنجاح!'),
             'token' => $token,
             'user' => [
                 'id' => $user->id,
@@ -305,7 +305,7 @@ class AuthController extends Controller
         if (! $user) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'الحساب غير موجود.',
+                'message' => __('الحساب غير موجود.'),
             ], 404);
         }
 
@@ -313,7 +313,7 @@ class AuthController extends Controller
         if ($user->verification_code_sent_at && $user->verification_code_sent_at->diffInSeconds(now()) < 60) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'يرجى الانتظار دقيقة واحدة قبل طلب إعادة إرسال كود تفعيل جديد منعاً للإزعاج والسبام.',
+                'message' => __('يرجى الانتظار دقيقة واحدة قبل طلب إعادة إرسال كود تفعيل جديد منعاً للإزعاج والسبام.'),
             ], 429);
         }
 
@@ -332,7 +332,7 @@ class AuthController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'تم إرسال كود تفعيل جديد إلى بريدك الإلكتروني من (info@ahmadinsights.online).',
+            'message' => __('تم إرسال كود تفعيل جديد إلى بريدك الإلكتروني من (info@ahmadinsights.online).'),
         ]);
     }
 
@@ -365,20 +365,20 @@ class AuthController extends Controller
                     SecurityLog::record('fake_google_token', 'warning', "Invalid Google id_token from IP: " . ($request->ip() ?: '0.0.0.0'), $request);
                     return response()->json([
                         'status' => 'error',
-                        'message' => 'رمز Google المقدم غير صالح أو منتهي الصلاحية، يرجى إعادة المحاولة من التطبيق.',
+                        'message' => __('رمز Google المقدم غير صالح أو منتهي الصلاحية، يرجى إعادة المحاولة من التطبيق.'),
                     ], 401);
                 }
 
                 $gData = $verifyRes->json();
                 if (($gData['aud'] ?? null) !== config('services.google.client_id')) {
                     SecurityLog::record('fake_google_token', 'warning', 'Google id_token issued for another application', $request);
-                    return response()->json(['status' => 'error', 'message' => 'رمز Google غير صالح لهذا التطبيق.'], 401);
+                    return response()->json(['status' => 'error', 'message' => __('رمز Google غير صالح لهذا التطبيق.')], 401);
                 }
                 $isEmailVerified = ($gData['email_verified'] ?? false) === true || ($gData['email_verified'] ?? '') === 'true';
                 if (!$isEmailVerified || empty($gData['email'])) {
                     return response()->json([
                         'status' => 'error',
-                        'message' => 'البريد الإلكتروني لحساب Google غير مؤكد من قبل Google.',
+                        'message' => __('البريد الإلكتروني لحساب Google غير مؤكد من قبل Google.'),
                     ], 403);
                 }
 
@@ -391,7 +391,7 @@ class AuthController extends Controller
                     Log::error('Google id_token validation error: ' . $e->getMessage());
                     return response()->json([
                         'status' => 'error',
-                        'message' => 'تعذر الاتصال بخوادم Google للتحقق من الحساب، يرجى المحاولة لاحقاً.',
+                        'message' => __('تعذر الاتصال بخوادم Google للتحقق من الحساب، يرجى المحاولة لاحقاً.'),
                     ], 503);
                 }
             }
@@ -400,7 +400,7 @@ class AuthController extends Controller
             SecurityLog::record('fake_google_login_attempt', 'warning', "Google login rejected without id_token: {$email}", $request);
             return response()->json([
                 'status' => 'error',
-                'message' => 'مطلوب توثيق رمز Google الرسمي (id_token) لإتمام العملية بأمان.',
+                'message' => __('مطلوب توثيق رمز Google الرسمي (id_token) لإتمام العملية بأمان.'),
             ], 422);
         }
 
@@ -461,7 +461,7 @@ class AuthController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'تم تسجيل الدخول بواسطة حساب Google بنجاح.',
+            'message' => __('تم تسجيل الدخول بواسطة حساب Google بنجاح.'),
             'token' => $token,
             'user' => [
                 'id' => $user->id,
@@ -482,8 +482,8 @@ class AuthController extends Controller
         $request->validate([
             'email' => 'required|email',
         ], [
-            'email.required' => 'يرجى إدخال عنوان البريد الإلكتروني.',
-            'email.email' => 'عنوان البريد الإلكتروني غير صحيح.',
+            'email.required' => __('يرجى إدخال عنوان البريد الإلكتروني.'),
+            'email.email' => __('عنوان البريد الإلكتروني غير صحيح.'),
         ]);
 
         $email = strtolower(trim($request->email));
@@ -492,7 +492,7 @@ class AuthController extends Controller
         if (!$user) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'هذا البريد الإلكتروني غير مسجل لدينا. ميزة استعادة كلمة المرور متاحة للزبائن المسجلين فقط.',
+                'message' => __('هذا البريد الإلكتروني غير مسجل لدينا. ميزة استعادة كلمة المرور متاحة للزبائن المسجلين فقط.'),
             ], 404);
         }
 
@@ -525,7 +525,7 @@ class AuthController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'تم إرسال رابط وكود استعادة كلمة المرور إلى بريدك الإلكتروني من (info@ahmadinsights.online). يرجى مراجعة صندوق الوارد.',
+            'message' => __('تم إرسال رابط وكود استعادة كلمة المرور إلى بريدك الإلكتروني من (info@ahmadinsights.online). يرجى مراجعة صندوق الوارد.'),
         ]);
     }
 
@@ -539,9 +539,9 @@ class AuthController extends Controller
             'code' => 'required|string',
             'password' => 'required|string|min:8|confirmed',
         ], [
-            'password.confirmed' => 'تأكيد كلمة المرور غير متطابق.',
-            'password.min' => 'يجب ألا تقل كلمة المرور عن 8 أحرف.',
-            'code.required' => 'كود التحقق مطلوب.',
+            'password.confirmed' => __('تأكيد كلمة المرور غير متطابق.'),
+            'password.min' => __('يجب ألا تقل كلمة المرور عن 8 أحرف.'),
+            'code.required' => __('كود التحقق مطلوب.'),
         ]);
 
         $email = strtolower(trim($request->email));
@@ -549,7 +549,7 @@ class AuthController extends Controller
         if (!Schema::hasTable('password_reset_tokens')) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'لا يوجد طلب استعادة مسبق.',
+                'message' => __('لا يوجد طلب استعادة مسبق.'),
             ], 400);
         }
 
@@ -558,7 +558,7 @@ class AuthController extends Controller
         if (!$record) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'طلب استعادة كلمة المرور غير صالح أو تم استخدامه مسبقاً.',
+                'message' => __('طلب استعادة كلمة المرور غير صالح أو تم استخدامه مسبقاً.'),
             ], 422);
         }
 
@@ -566,7 +566,7 @@ class AuthController extends Controller
             DB::table('password_reset_tokens')->where('email', $email)->delete();
             return response()->json([
                 'status' => 'error',
-                'message' => 'انتهت صلاحية كود الاستعادة (صالح لمدة 60 دقيقة). يرجى طلب كود جديد.',
+                'message' => __('انتهت صلاحية كود الاستعادة (صالح لمدة 60 دقيقة). يرجى طلب كود جديد.'),
             ], 422);
         }
 
@@ -584,7 +584,7 @@ class AuthController extends Controller
 
             return response()->json([
                 'status' => 'error',
-                'message' => 'كود أو رابط التحقق المدخل غير صحيح.',
+                'message' => __('كود أو رابط التحقق المدخل غير صحيح.'),
             ], 422);
         }
 
@@ -592,7 +592,7 @@ class AuthController extends Controller
         if (!$user) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'المستخدم غير موجود.',
+                'message' => __('المستخدم غير موجود.'),
             ], 404);
         }
 
@@ -607,7 +607,7 @@ class AuthController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'تم تعيين كلمة المرور الجديدة وتفعيل حسابك بنجاح! يمكنك الآن تسجيل الدخول.',
+            'message' => __('تم تعيين كلمة المرور الجديدة وتفعيل حسابك بنجاح! يمكنك الآن تسجيل الدخول.'),
         ]);
     }
 
@@ -728,7 +728,7 @@ class AuthController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'تم حفظ وتحديث الملف الشخصي بنجاح ومزامنته مع سجلات النزيل.',
+            'message' => __('تم حفظ وتحديث الملف الشخصي بنجاح ومزامنته مع سجلات النزيل.'),
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -761,7 +761,7 @@ class AuthController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'تم تسجيل الخروج بنجاح.',
+            'message' => __('تم تسجيل الخروج بنجاح.'),
         ]);
     }
 }

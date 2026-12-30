@@ -54,12 +54,26 @@ class AppLocale {
   }
 }
 
-void main() async {
+void main() => http.runWithClient(() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppLocale.load();
   await MobileState.loadSession();
   await MobileNotificationService.init();
   runApp(const HotelMobileApp());
+}, _LanguageClient.new);
+
+/// Tells the server which language to answer in, on every request.
+class _LanguageClient extends http.BaseClient {
+  final http.Client _inner = http.Client();
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    request.headers['X-App-Language'] = AppLocale.notifier.value;
+    return _inner.send(request);
+  }
+
+  @override
+  void close() => _inner.close();
 }
 
 // Background & Local Push Notifications Service (Outside App)

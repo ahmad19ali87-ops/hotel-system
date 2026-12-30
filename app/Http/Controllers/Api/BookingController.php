@@ -114,7 +114,7 @@ class BookingController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'تم إرسال طلب الحجز، وسيؤكده فريق الاستقبال.',
+            'message' => __('تم إرسال طلب الحجز، وسيؤكده فريق الاستقبال.'),
             'booking' => [
                 'id' => $booking->id,
                 'hotel_name' => $hotel->name,
@@ -124,7 +124,7 @@ class BookingController extends Controller
                 'nights' => $nights,
                 'currency' => $currency,
                 'total_price' => $booking->total_price,
-                'total_price_formatted' => $currency === 'USD' ? '$' . number_format($totalUsd, 2) : number_format($totalSyp, 0) . ' ل.س',
+                'total_price_formatted' => $currency === 'USD' ? '$' . number_format($totalUsd, 2) : number_format($totalSyp, 0) . ' ' . __('ل.س'),
                 'status' => $booking->status,
             ],
         ]);
@@ -151,18 +151,18 @@ class BookingController extends Controller
             return [
                 'id' => $b->id,
                 'hotel_id' => $b->hotel_id,
-                'hotel_name' => $b->hotel?->name ?? 'فندق',
+                'hotel_name' => $b->hotel?->name ?? __('فندق'),
                 'hotel_province' => $b->hotel?->province,
                 'hotel_image' => $b->hotel?->cover_image_url ?: $b->hotel?->logo_url,
                 'room_number' => $b->room?->room_number,
-                'room_type' => $b->room?->roomType?->name ?? 'غرفة قياسية',
+                'room_type' => $b->room?->roomType?->name ?? __('غرفة قياسية'),
                 'check_in' => $b->check_in,
                 'check_out' => $b->check_out,
                 'currency' => $b->currency ?? 'USD',
                 'total_price' => (float) $b->total_price,
                 'total_price_formatted' => ($b->currency === 'USD')
                     ? '$' . number_format($b->total_price, 2)
-                    : number_format($b->total_price, 0) . ' ل.س',
+                    : number_format($b->total_price, 0) . ' ' . __('ل.س'),
                 'status' => $b->status,
                 'status_label' => match($b->status) {
                     'pending' => 'قيد المراجعة',
@@ -198,7 +198,7 @@ class BookingController extends Controller
         if (! in_array($booking->status, ['confirmed', 'pending'])) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'لا يمكن إلغاء الحجز في حالته الحالية.',
+                'message' => __('لا يمكن إلغاء الحجز في حالته الحالية.'),
             ], 422);
         }
 
@@ -207,7 +207,7 @@ class BookingController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'تم إلغاء الحجز بنجاح.',
+            'message' => __('تم إلغاء الحجز بنجاح.'),
         ]);
     }
 }

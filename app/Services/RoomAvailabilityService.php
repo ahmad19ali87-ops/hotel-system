@@ -54,7 +54,7 @@ class RoomAvailabilityService
     {
         if (in_array($room->status, self::BLOCKED, true)) {
             throw ValidationException::withMessages([
-                'room_id' => "الغرفة {$room->room_number} خارج الخدمة حالياً (صيانة أو محجوزة إدارياً).",
+                'room_id' => __('الغرفة :p1 خارج الخدمة حالياً (صيانة أو محجوزة إدارياً).', ['p1' => $room->room_number]),
             ]);
         }
 
@@ -65,13 +65,12 @@ class RoomAvailabilityService
 
         if ($clash) {
             throw ValidationException::withMessages([
-                'room_id' => sprintf(
-                    'الغرفة %s محجوزة من %s إلى %s (حجز رقم %d). اختر تواريخ أو غرفة أخرى.',
-                    $room->room_number,
-                    Carbon::parse($clash->check_in)->toDateString(),
-                    Carbon::parse($clash->check_out)->toDateString(),
-                    $clash->id
-                ),
+                'room_id' => __('الغرفة :p1 محجوزة من :p2 إلى :p3 (حجز رقم :p4). اختر تواريخ أو غرفة أخرى.', [
+                    'p1' => $room->room_number,
+                    'p2' => Carbon::parse($clash->check_in)->toDateString(),
+                    'p3' => Carbon::parse($clash->check_out)->toDateString(),
+                    'p4' => $clash->id,
+                ]),
             ]);
         }
     }
@@ -86,7 +85,7 @@ class RoomAvailabilityService
 
         if ($occupied) {
             throw ValidationException::withMessages([
-                'room_id' => "الغرفة {$room->room_number} مشغولة حالياً بنزيل آخر.",
+                'room_id' => __('الغرفة :p1 مشغولة حالياً بنزيل آخر.', ['p1' => $room->room_number]),
             ]);
         }
     }
