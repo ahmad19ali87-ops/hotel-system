@@ -27,7 +27,7 @@ Route::prefix('auth')->group(function () {
 Route::get('/hotels', [HotelController::class, 'index']);
 Route::get('/hotels/{id}', [HotelController::class, 'show']);
 Route::get('/hotels/{id}/reviews', [HotelController::class, 'reviews']);
-Route::post('/hotels/{id}/reviews', [HotelController::class, 'storeReview'])->middleware('throttle:5,60,review');
+Route::post('/hotels/{id}/reviews', [HotelController::class, 'storeReview'])->middleware(['auth:sanctum', 'throttle:5,60,review']);
 Route::post('/hotels/{id}/reviews/{reviewId}/reply', [HotelController::class, 'replyToReview'])->middleware('auth:sanctum');
 Route::get('/hotels/{id}/contact-user', [HotelController::class, 'contactUser']);
 Route::get('/destinations', [HotelController::class, 'destinations']);

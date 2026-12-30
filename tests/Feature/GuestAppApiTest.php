@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Booking;
+use App\Models\Guest;
 use App\Models\Hotel;
+use App\Models\HotelReview;
 use App\Models\Room;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -76,11 +78,20 @@ class GuestAppApiTest extends TestCase
         }
     }
 
-    public function test_public_reviews_are_rate_limited(): void
+    public function test_only_a_guest_who_stayed_can_rate_and_only_once(): void
     {
-        for ($i = 0; $i < 5; $i++) {
-            $this->postJson("/api/hotels/{$this->hotel->id}/reviews", ['rating' => 1, 'comment' => "c{$i}"])->assertOk();
-        }
-        $this->postJson("/api/hotels/{$this->hotel->id}/reviews", ['rating' => 1, 'comment' => 'sixth'])->assertStatus(429);
+        $url = "/api/hotels/{$this->hotel->id}/reviews";
+        $this->postJson($url, ['rating' => 1])->assertUnauthorized();
+        $this->actingAs($this->guest, 'sanctum')->postJson($url, ['rating' => 1, 'comment' => 'a'])->assertForbidden();
+
+        $record = Guest::create(['hotel_id' => $this->hotel->id, 'name' => 'g', 'phone' => '1', 'email' => $this->guest->email]);
+        $booking = Booking::create(['hotel_id' => $this->hotel->id, 'room_id' => $this->room->id, 'guest_id' => $record->id, 'check_in' => now()->toDateString(), 'check_out' => now()->addDay()->toDateString(), 'status' => 'confirmed', 'total_price' => 1]);
+        $this->postJson($url, ['rating' => 1, 'comment' => 'b'])->assertForbidden();
+
+        $booking->update(['status' => 'checked_in']);
+        $this->postJson($url, ['rating' => 2, 'comment' => 'c'])->assertOk();
+        $this->postJson($url, ['rating' => 5, 'comment' => 'd'])->assertOk();
+
+        $this->assertSame(5, HotelReview::sole()->rating);
     }
 }

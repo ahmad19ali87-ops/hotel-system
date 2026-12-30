@@ -1067,7 +1067,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     _buildHelpCard(
                       icon: '⭐',
                       title: AppLocale.tr('5. التقييمات والردود', '5. Ratings and replies'),
-                      content: AppLocale.tr('يمكنك تقييم الفندق وإضافة رأيك وتجربتك، وتستطيع إدارة الفندق الرد على تقييمك.', 'You can rate a hotel and share your experience, and the hotel can reply to your review.'),
+                      content: AppLocale.tr('بعد تسجيل دخولك إلى الفندق يمكنك تقييمه وإضافة رأيك، وتستطيع إدارة الفندق الرد على تقييمك.', 'Once you have checked in at a hotel you can rate it, and the hotel can reply to your review.'),
                     ),
                     const SizedBox(height: 12),
                     _buildHelpCard(
@@ -3046,8 +3046,13 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                       }),
                     );
                     if (res.statusCode != 200) {
+                      await MobileState.expireIfUnauthorized(res);
                       messenger.showSnackBar(
-                        SnackBar(content: Text(AppLocale.tr('تعذر إرسال التقييم، حاول لاحقاً.', 'Could not send the review, try again later.'))),
+                        SnackBar(content: Text(switch (res.statusCode) {
+                          401 => AppLocale.tr('سجل الدخول أولاً لإضافة تقييمك.', 'Sign in first to add your review.'),
+                          403 => AppLocale.tr('التقييم متاح لمن أقام في هذا الفندق فقط.', 'Only guests who have stayed at this hotel can rate it.'),
+                          _ => AppLocale.tr('تعذر إرسال التقييم، حاول لاحقاً.', 'Could not send the review, try again later.'),
+                        })),
                       );
                     }
                     if (res.statusCode == 200) {

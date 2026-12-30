@@ -24,7 +24,9 @@ public function index(string $hotelSlug)
     $reviews = $hotel->reviews()->latest()->limit(30)->get();
     $averageRating = $hotel->reviews()->avg('rating');
 
-    return view('public.hotel-details', compact('hotel', 'images', 'reviews', 'averageRating'));
+    $canReview = \App\Models\HotelReview::mayReview(auth()->user(), $hotel);
+
+    return view('public.hotel-details', compact('hotel', 'images', 'reviews', 'averageRating', 'canReview'));
 }
 
 
@@ -164,18 +166,24 @@ public function index(string $hotelSlug)
     public function storeReview(Request $request, string $hotelSlug)
     {
         $hotel = $this->hotelForSlug($hotelSlug);
+        $user = $request->user();
+        if (! HotelReview::mayReview($user, $hotel)) {
+            return back()->withErrors(['rating' => __('التقييم متاح لمن أقام في هذا الفندق فقط.')]);
+        }
+
         $validated = $request->validate([
             'guest_name' => ['nullable', 'string', 'max:120'],
             'rating' => ['required', 'integer', 'between:1,5'],
             'comment' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        HotelReview::create([
-            ...$validated,
-            'hotel_id' => $hotel->id,
-        ]);
+        // One review per guest: sending again edits it
+        HotelReview::updateOrCreate(
+            ['hotel_id' => $hotel->id, 'user_id' => $user->id],
+            ['guest_name' => ($validated['guest_name'] ?? null) ?: $user->name, 'rating' => $validated['rating'], 'comment' => $validated['comment'] ?? null],
+        );
 
-        $guestName = $validated['guest_name'] ?: 'نزيل';
+        $guestName = ($validated['guest_name'] ?? null) ?: $user->name;
         \App\Services\NotificationService::sendToRole(
             ['hotel_admin', 'admin'],
             $hotel->id,

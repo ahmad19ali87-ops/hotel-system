@@ -93,11 +93,12 @@
                     <h5 class="mb-0 text-warning">{{ __('⭐ قيّم إقامتك') }}</h5>
                 </div>
                 <div class="card-body">
+                    @if($canReview)
                     <form method="POST" action="{{ route('hotel.reviews.store', $hotel->slug) }}">
                         @csrf
                         <div class="mb-3">
                             <label class="form-label">{{ __('الاسم (اختياري)') }}</label>
-                            <input name="guest_name" value="{{ old('guest_name') }}" maxlength="120" class="form-control" placeholder="{{ __('اسمك أو اترك فارغاً كزائر') }}">
+                            <input name="guest_name" value="{{ old('guest_name') }}" maxlength="120" class="form-control" placeholder="{{ auth()->user()?->name }}">
                         </div>
                         <div class="mb-3">
                             <label class="form-label">{{ __('التقييم') }}</label>
@@ -114,6 +115,12 @@
                         </div>
                         <button type="submit" class="btn btn-warning w-100 fw-bold">{{ __('إرسال التقييم') }}</button>
                     </form>
+                    @else
+                        <p class="text-muted mb-2">{{ __('التقييم متاح لمن أقام في هذا الفندق فقط.') }}</p>
+                        @guest
+                            <a href="{{ route('login') }}" class="btn btn-outline-secondary btn-sm">{{ __('تسجيل الدخول') }}</a>
+                        @endguest
+                    @endif
                 </div>
             </div>
         </div>

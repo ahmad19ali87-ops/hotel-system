@@ -335,25 +335,29 @@ class HotelController extends Controller
     {
         $hotel = Hotel::where('is_visible', true)->findOrFail($id);
 
+        $user = $request->user();
+        abort_unless(HotelReview::mayReview($user, $hotel), 403, 'التقييم متاح لمن أقام في هذا الفندق فقط.');
+
         $validated = $request->validate([
             'rating' => 'required|integer|min:1|max:5',
             'comment' => 'nullable|string|max:1000',
             'guest_name' => 'nullable|string|max:120',
         ]);
 
-        $user = $request->user('sanctum');
-        $guestName = $validated['guest_name'] ?? ($user ? $user->name : 'نزيل موثوق');
-
-        $review = $hotel->reviews()->create([
-            'guest_name' => $guestName,
-            'rating' => $validated['rating'],
-            'comment' => $validated['comment'] ?? '',
-        ]);
+        // One review per guest: sending again edits it
+        $review = $hotel->reviews()->updateOrCreate(
+            ['user_id' => $user->id],
+            [
+                'guest_name' => ($validated['guest_name'] ?? null) ?: $user->name,
+                'rating' => $validated['rating'],
+                'comment' => $validated['comment'] ?? '',
+            ],
+        );
 
         return response()->json([
             'status' => 'success',
             'message' => 'شكراً لك! تم إضافة تقييمك بنجاح.',
-            'data' => $review,
+            'data' => $review->only(['id', 'guest_name', 'rating', 'comment']),
         ]);
     }
 

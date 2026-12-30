@@ -71,6 +71,7 @@ class ExampleTest extends TestCase
         Schema::create('hotel_reviews', function (Blueprint $table) {
             $table->id();
             $table->foreignId('hotel_id');
+            $table->foreignId('user_id')->nullable();
             $table->string('guest_name')->nullable();
             $table->unsignedTinyInteger('rating');
             $table->text('comment')->nullable();
@@ -389,6 +390,13 @@ class ExampleTest extends TestCase
             'province' => 'الخبر',
             'stars' => 5,
         ]);
+
+        $visitor = User::create(['name' => 'N', 'email' => 'n@example.com', 'password' => bcrypt('password123'), 'role' => 'guest', 'is_verified' => true]);
+        $this->post('/hotel/hilton/reviews', ['rating' => 1])->assertSessionHasErrors('rating');
+        $this->actingAs($visitor)->post('/hotel/hilton/reviews', ['rating' => 1])->assertSessionHasErrors('rating');
+        $this->assertDatabaseCount('hotel_reviews', 0);
+
+        \App\Models\Booking::forceCreate(['hotel_id' => $hotel->id, 'room_id' => 1, 'created_by' => $visitor->id, 'check_in' => now()->subDays(2), 'check_out' => now(), 'status' => 'checked_out', 'total_price' => 0]);
 
         $this->post('/hotel/hilton/reviews', [
             'guest_name' => 'Guest',
