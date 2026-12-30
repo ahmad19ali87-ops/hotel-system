@@ -7,8 +7,56 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+/// Arabic is the default; the choice is remembered on the device.
+class AppLocale {
+  static final ValueNotifier<String> notifier = ValueNotifier<String>('ar');
+  static bool get isAr => notifier.value == 'ar';
+  static TextDirection get direction => isAr ? TextDirection.rtl : TextDirection.ltr;
+
+  static String tr(String ar, String en) => isAr ? ar : en;
+
+  static Future<void> load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      notifier.value = prefs.getString('language') == 'en' ? 'en' : 'ar';
+    } catch (_) {}
+  }
+
+  static Future<void> set(String lang) async {
+    notifier.value = lang;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('language', lang);
+    } catch (_) {}
+  }
+
+  static const Map<String, String> _data = {
+    'دمشق': 'Damascus', 'ريف دمشق': 'Rif Dimashq', 'اللاذقية': 'Latakia', 'طرطوس': 'Tartus',
+    'حلب': 'Aleppo', 'حمص': 'Homs', 'حماة': 'Hama', 'السويداء': 'As-Suwayda', 'درعا': 'Daraa',
+    'القنيطرة': 'Quneitra', 'دير الزور': 'Deir ez-Zor', 'الحسكة': 'Al-Hasakah', 'الرقة': 'Raqqa',
+    'إدلب': 'Idlib', 'سوري': 'Syrian',
+  };
+
+  /// Server values stay Arabic; only what is shown gets translated.
+  static String data(dynamic value) => isAr ? '$value' : (_data['$value'] ?? '$value');
+
+  static String role(dynamic role) =>
+      (role == null || role == 'guest') ? tr('نزيل', 'Guest') : '$role';
+
+  static String status(dynamic status, dynamic label) {
+    if (isAr) return '${label ?? ''}';
+    const en = {
+      'pending': 'Pending review', 'confirmed': 'Confirmed', 'checked_in': 'Staying now',
+      'checked_out': 'Completed', 'cancelled': 'Cancelled',
+      'new': 'New', 'in_progress': 'In progress', 'closed': 'Resolved',
+    };
+    return en[status] ?? '${label ?? ''}';
+  }
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppLocale.load();
   await MobileState.loadSession();
   await MobileNotificationService.init();
   runApp(const HotelMobileApp());
@@ -49,6 +97,14 @@ class MobileNotificationService {
     });
   }
 
+  static Future<void> reset() async {
+    _knownNotifIds.clear();
+    _knownMsgIds.clear();
+    try {
+      await _notificationsPlugin.cancelAll();
+    } catch (_) {}
+  }
+
   static Future<void> checkNewNotifications() async {
     if (!MobileState.isLoggedIn) return;
 
@@ -61,6 +117,7 @@ class MobileNotificationService {
           'Accept': 'application/json',
         },
       );
+      await MobileState.expireIfUnauthorized(res);
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
         final List<dynamic> notifs = body['data'] ?? [];
@@ -71,7 +128,7 @@ class MobileNotificationService {
             _knownNotifIds.add(id);
             await showNotification(
               id: id,
-              title: n['title'] ?? 'إشعار فندقي جديد 🛎️',
+              title: n['title'] ?? AppLocale.tr('إشعار فندقي جديد 🛎️', 'New hotel notification 🛎️'),
               body: n['message'] ?? '',
             );
           }
@@ -102,8 +159,8 @@ class MobileNotificationService {
             _knownMsgIds.add(lastId);
             await showNotification(
               id: 700000 + lastId,
-              title: 'رسالة جديدة من ${c['name']} 💬',
-              body: c['last_message'] ?? 'أرسل لك رسالة جديدة',
+              title: AppLocale.tr('رسالة جديدة من ${c['name']} 💬', 'New message from ${c['name']} 💬'),
+              body: c['last_message'] ?? AppLocale.tr('أرسل لك رسالة جديدة', 'Sent you a new message'),
             );
           }
         }
@@ -119,17 +176,17 @@ class MobileNotificationService {
     String? payload,
   }) async {
     try {
-      const AndroidNotificationDetails androidNotificationDetails = AndroidNotificationDetails(
+      final AndroidNotificationDetails androidNotificationDetails = AndroidNotificationDetails(
         'hotel_notifications_channel',
-        'تنبيهات الفندق والحجوزات',
-        channelDescription: 'تنبيهات حالة الحجز، العروض الخاصة، والرسائل المباشرة',
+        AppLocale.tr('تنبيهات الفندق والحجوزات', 'Hotel and booking alerts'),
+        channelDescription: AppLocale.tr('تنبيهات حالة الحجز، العروض الخاصة، والرسائل المباشرة', 'Booking status, special offers and direct messages'),
         importance: Importance.max,
         priority: Priority.high,
-        ticker: 'تنبيه فندقي جديد',
+        ticker: AppLocale.tr('تنبيه فندقي جديد', 'New hotel alert'),
         icon: '@mipmap/ic_launcher',
       );
 
-      const NotificationDetails notificationDetails = NotificationDetails(
+      final NotificationDetails notificationDetails = NotificationDetails(
         android: androidNotificationDetails,
       );
 
@@ -149,10 +206,12 @@ class HotelMobileApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'بوابة حجز الفنادق - تطبيق الجوال',
+    return ValueListenableBuilder<String>(
+      valueListenable: AppLocale.notifier,
+      builder: (context, lang, _) => MaterialApp(
+      key: ValueKey(lang),
+      title: AppLocale.tr('بوابة حجز الفنادق - تطبيق الجوال', 'Hotel Booking Portal - Mobile App'),
       debugShowCheckedModeBanner: false,
-      locale: const Locale('ar'),
       theme: ThemeData(
         useMaterial3: true,
         fontFamily: 'Segoe UI',
@@ -164,9 +223,10 @@ class HotelMobileApp extends StatelessWidget {
         ),
         scaffoldBackgroundColor: const Color(0xFFF5F7FA),
       ),
-      home: const Directionality(
-        textDirection: TextDirection.rtl,
-        child: MobileMainScreen(),
+      home: Directionality(
+        textDirection: AppLocale.direction,
+        child: const MobileMainScreen(),
+      ),
       ),
     );
   }
@@ -175,8 +235,11 @@ class HotelMobileApp extends StatelessWidget {
 // Global Mobile State with Persistent Session Storage
 class MobileState {
   static const String defaultProductionApiUrl = 'https://hotel.ahmadinsights.online/api';
-  static String apiUrl = defaultProductionApiUrl;
+  // Developers can point a build elsewhere with --dart-define=API_URL=...
+  static const String apiUrl = String.fromEnvironment('API_URL', defaultValue: defaultProductionApiUrl);
   static String? token;
+  /// Changes on every sign in / sign out so screens reload their data.
+  static final ValueNotifier<int> sessionNotifier = ValueNotifier<int>(0);
   static Map<String, dynamic>? currentUser;
 
   static final ValueNotifier<int> unreadMessagesNotifier = ValueNotifier<int>(0);
@@ -187,12 +250,7 @@ class MobileState {
   static Future<void> loadSession() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final customUrl = prefs.getString('custom_api_url');
-      if (customUrl != null && customUrl.trim().isNotEmpty) {
-        apiUrl = customUrl.trim();
-      } else {
-        apiUrl = defaultProductionApiUrl;
-      }
+      await prefs.remove('custom_api_url'); // no longer user-editable
       token = prefs.getString('auth_token');
       final userStr = prefs.getString('auth_user');
       if (userStr != null) {
@@ -211,6 +269,7 @@ class MobileState {
           'Accept': 'application/json',
         },
       );
+      await expireIfUnauthorized(res);
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
         if (body['user'] != null) {
@@ -228,15 +287,8 @@ class MobileState {
     } catch (_) {}
   }
 
-  static Future<void> setApiUrl(String newUrl) async {
-    apiUrl = newUrl.trim();
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('custom_api_url', apiUrl);
-    } catch (_) {}
-  }
-
   static Future<void> saveSession(String newToken, Map<String, dynamic> user) async {
+    final changed = token != newToken;
     token = newToken;
     currentUser = user;
     try {
@@ -244,6 +296,22 @@ class MobileState {
       await prefs.setString('auth_token', newToken);
       await prefs.setString('auth_user', jsonEncode(user));
     } catch (_) {}
+    if (changed) sessionNotifier.value++;
+  }
+
+  /// The server revokes the token after a sign in on another device or a password change.
+  static Future<void> expireIfUnauthorized(http.Response res) async {
+    if (res.statusCode == 401 && token != null) await clearSession();
+  }
+
+  static Future<void> logout() async {
+    try {
+      await http.post(
+        Uri.parse('$apiUrl/auth/logout'),
+        headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
+      );
+    } catch (_) {}
+    await clearSession();
   }
 
   static Future<void> clearSession() async {
@@ -256,6 +324,8 @@ class MobileState {
       await prefs.remove('auth_token');
       await prefs.remove('auth_user');
     } catch (_) {}
+    await MobileNotificationService.reset();
+    sessionNotifier.value++;
   }
 }
 
@@ -269,9 +339,20 @@ class MobileMainScreen extends StatefulWidget {
 class _MobileMainScreenState extends State<MobileMainScreen> {
   int _currentNavIndex = 0;
 
+  void _onSessionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    MobileState.sessionNotifier.removeListener(_onSessionChanged);
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    MobileState.sessionNotifier.addListener(_onSessionChanged);
     if (MobileState.isLoggedIn) {
       MobileState.refreshProfile();
       MobileNotificationService.checkNewNotifications();
@@ -291,8 +372,8 @@ class _MobileMainScreenState extends State<MobileMainScreen> {
     final screens = [
       ExploreScreen(onOpenAuth: _openAuthModal),
       const OffersScreen(),
-      MyBookingsScreen(onOpenAuth: _openAuthModal),
-      MessengerScreen(onOpenAuth: _openAuthModal),
+      MyBookingsScreen(key: ValueKey('bookings-${MobileState.token}'), onOpenAuth: _openAuthModal),
+      MessengerScreen(key: ValueKey('chat-${MobileState.token}'), onOpenAuth: _openAuthModal),
       ProfileScreen(onOpenAuth: _openAuthModal, onLoginChanged: _onLoginChanged),
     ];
 
@@ -310,9 +391,9 @@ class _MobileMainScreenState extends State<MobileMainScreen> {
         elevation: 8,
         indicatorColor: const Color(0xFFE6EFFD),
         destinations: [
-          const NavigationDestination(icon: Icon(Icons.search), label: 'استكشاف'),
-          const NavigationDestination(icon: Icon(Icons.local_offer_outlined), label: 'العروض'),
-          const NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: 'حجوزاتي'),
+          NavigationDestination(icon: Icon(Icons.search), label: AppLocale.tr('استكشاف', 'Explore')),
+          NavigationDestination(icon: Icon(Icons.local_offer_outlined), label: AppLocale.tr('العروض', 'Offers')),
+          NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: AppLocale.tr('حجوزاتي', 'My bookings')),
           ValueListenableBuilder<int>(
             valueListenable: MobileState.unreadMessagesNotifier,
             builder: (ctx, unreadCount, _) => NavigationDestination(
@@ -328,10 +409,10 @@ class _MobileMainScreenState extends State<MobileMainScreen> {
                 backgroundColor: Colors.redAccent,
                 child: const Icon(Icons.chat_bubble),
               ),
-              label: 'الرسائل',
+              label: AppLocale.tr('الرسائل', 'Messages'),
             ),
           ),
-          const NavigationDestination(icon: Icon(Icons.person_outline), label: 'حسابي'),
+          NavigationDestination(icon: Icon(Icons.person_outline), label: AppLocale.tr('حسابي', 'Account')),
         ],
       ),
     );
@@ -343,7 +424,7 @@ class _MobileMainScreenState extends State<MobileMainScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: AuthBottomSheet(onSuccess: () {
           Navigator.pop(ctx);
           _onLoginChanged();
@@ -457,9 +538,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   String _formatDateArabic(DateTime d) {
-    const months = [
-      'كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران',
-      'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'
+    final months = [
+      AppLocale.tr('كانون الثاني', 'January'), AppLocale.tr('شباط', 'February'), AppLocale.tr('آذار', 'March'), AppLocale.tr('نيسان', 'April'), AppLocale.tr('أيار', 'May'), AppLocale.tr('حزيران', 'June'),
+      AppLocale.tr('تموز', 'July'), AppLocale.tr('آب', 'August'), AppLocale.tr('أيلول', 'September'), AppLocale.tr('تشرين الأول', 'October'), AppLocale.tr('تشرين الثاني', 'November'), AppLocale.tr('كانون الأول', 'December')
     ];
     return '${d.day} ${months[d.month - 1]}';
   }
@@ -479,10 +560,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
       firstDate: firstDate,
       lastDate: lastDate,
       initialDateRange: initialRange,
-      helpText: 'اختر تاريخ الوصول وتاريخ المغادرة',
-      cancelText: 'إلغاء',
-      confirmText: 'تطبيق الفلتر',
-      saveText: 'تأكيد',
+      helpText: AppLocale.tr('اختر تاريخ الوصول وتاريخ المغادرة', 'Select arrival and departure dates'),
+      cancelText: AppLocale.tr('إلغاء', 'Cancel'),
+      confirmText: AppLocale.tr('تطبيق الفلتر', 'Apply filter'),
+      saveText: AppLocale.tr('تأكيد', 'Confirm'),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -495,7 +576,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ),
           ),
           child: Directionality(
-            textDirection: TextDirection.rtl,
+            textDirection: AppLocale.direction,
             child: child!,
           ),
         );
@@ -539,7 +620,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: Container(
           height: MediaQuery.of(context).size.height * 0.75,
           decoration: const BoxDecoration(
@@ -562,12 +643,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Icon(Icons.location_city, color: Color(0xFF003580)),
                         SizedBox(width: 8),
                         Text(
-                          'تحديد المحافظة والوجهة',
+                          AppLocale.tr('تحديد المحافظة والوجهة', 'Choose governorate and destination'),
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
                         ),
                       ],
@@ -589,8 +670,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     size: 20,
                   ),
                 ),
-                title: const Text('جميع المحافظات السورية', style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('عرض جميع الفنادق والمنتجعات دون تصفية', style: TextStyle(fontSize: 11)),
+                title: Text(AppLocale.tr('جميع المحافظات السورية', 'All Syrian governorates'), style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text(AppLocale.tr('عرض جميع الفنادق والمنتجعات دون تصفية', 'Show all hotels and resorts without filtering'), style: TextStyle(fontSize: 11)),
                 trailing: _selectedCity.isEmpty
                     ? const Icon(Icons.check_circle, color: Color(0xFF003580))
                     : null,
@@ -617,7 +698,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       leading: CircleAvatar(
                         backgroundColor: isSel ? const Color(0xFF003580) : const Color(0xFFF1F5F9),
                         child: Text(
-                          prov.characters.take(1).toString(),
+                          AppLocale.data(prov).characters.take(1).toString(),
                           style: TextStyle(
                             color: isSel ? Colors.white : const Color(0xFF003580),
                             fontWeight: FontWeight.bold,
@@ -625,13 +706,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         ),
                       ),
                       title: Text(
-                        'محافظة $prov',
+                        AppLocale.tr('محافظة $prov', '${AppLocale.data(prov)} Governorate'),
                         style: TextStyle(
                           fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
                           color: isSel ? const Color(0xFF003580) : const Color(0xFF0F172A),
                         ),
                       ),
-                      subtitle: count != null ? Text('$count أماكن إقامة متوفرة', style: const TextStyle(fontSize: 11)) : null,
+                      subtitle: count != null ? Text(AppLocale.tr('$count أماكن إقامة متوفرة', '$count places to stay available'), style: const TextStyle(fontSize: 11)) : null,
                       trailing: isSel
                           ? const Icon(Icons.check_circle, color: Color(0xFF003580))
                           : const Icon(Icons.arrow_back_ios_new, size: 14, color: Colors.grey),
@@ -656,7 +737,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: ComplaintsBottomSheet(
           hotels: _hotels,
           onOpenAuth: widget.onOpenAuth,
@@ -671,7 +752,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: NotificationsBottomSheet(
           onOpenAuth: widget.onOpenAuth,
           onUpdated: _fetchUnreadNotifications,
@@ -706,7 +787,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: Container(
           decoration: const BoxDecoration(
             color: Colors.white,
@@ -728,8 +809,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'خيارات وإعدادات التطبيق',
+                  Text(
+                    AppLocale.tr('خيارات وإعدادات التطبيق', 'App options and settings'),
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF003580)),
                   ),
                   IconButton(
@@ -745,8 +826,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(10)),
                   child: const Icon(Icons.language, color: Color(0xFF003580)),
                 ),
-                title: const Text('اللغة (Language)', style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('العربية (افتراضي) / English', style: TextStyle(fontSize: 12)),
+                title: Text(AppLocale.tr('اللغة (Language)', 'اللغة (Language)'), style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text(AppLocale.tr('العربية (افتراضي) / English', 'العربية / English'), style: TextStyle(fontSize: 12)),
                 trailing: const Icon(Icons.chevron_left),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -759,8 +840,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   decoration: BoxDecoration(color: Colors.amber.shade50, borderRadius: BorderRadius.circular(10)),
                   child: const Icon(Icons.info_outline, color: Color(0xFFD97706)),
                 ),
-                title: const Text('حول التطبيق (About)', style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('إصدار التطبيق وبيانات المطور المهندس أحمد العلي', style: TextStyle(fontSize: 12)),
+                title: Text(AppLocale.tr('حول التطبيق (About)', 'About the app'), style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text(AppLocale.tr('إصدار التطبيق وبيانات المطور المهندس أحمد العلي', 'App version and developer: Eng. Ahmad Al-Ali'), style: TextStyle(fontSize: 12)),
                 trailing: const Icon(Icons.chevron_left),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -773,23 +854,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(10)),
                   child: const Icon(Icons.help_outline, color: Colors.green),
                 ),
-                title: const Text('مساعدة وتعليمات الاستخدام (Help)', style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('شرح مفصل لطريقة الفلترة والحجز وميزات المنظومة', style: TextStyle(fontSize: 12)),
+                title: Text(AppLocale.tr('مساعدة وتعليمات الاستخدام (Help)', 'Help and instructions'), style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text(AppLocale.tr('شرح مفصل لطريقة الفلترة والحجز وميزات المنظومة', 'How filtering, booking and the app\'s features work'), style: TextStyle(fontSize: 12)),
                 trailing: const Icon(Icons.chevron_left),
                 onTap: () {
                   Navigator.pop(ctx);
                   _showHelpDialog();
-                },
-              ),
-              const Divider(height: 16),
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.dns_outlined, size: 20, color: Colors.grey),
-                title: const Text('إعدادات متقدمة (عنوان خادم API)', style: TextStyle(fontSize: 13, color: Colors.grey)),
-                subtitle: Text(MobileState.apiUrl, style: const TextStyle(fontSize: 11, color: Colors.grey), maxLines: 1, overflow: TextOverflow.ellipsis),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _showServerSettings();
                 },
               ),
             ],
@@ -802,53 +872,20 @@ class _ExploreScreenState extends State<ExploreScreen> {
   void _showLanguageDialog() {
     showDialog(
       context: context,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Row(
-            children: [
-              Icon(Icons.language, color: Color(0xFF003580)),
-              SizedBox(width: 8),
-              Text('اختر لغة التطبيق'),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              RadioListTile<String>(
-                title: const Text('العربية (Arabic) 🇸🇾'),
-                value: 'ar',
-                groupValue: 'ar',
-                activeColor: const Color(0xFF003580),
-                onChanged: (_) {
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('اللغة العربية مفعلة حالياً.')),
-                  );
-                },
-              ),
-              RadioListTile<String>(
-                title: const Text('English 🇬🇧'),
-                value: 'en',
-                groupValue: 'ar',
-                activeColor: const Color(0xFF003580),
-                onChanged: (_) {
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('سيتم تفعيل الواجهة الإنجليزية بالكامل في التحديث القادم.')),
-                  );
-                },
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('إغلاق'),
+      builder: (ctx) => SimpleDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(AppLocale.tr('اختر لغة التطبيق', 'Choose app language')),
+        children: [
+          for (final (code, name) in const [('ar', 'العربية 🇸🇾'), ('en', 'English 🇬🇧')])
+            ListTile(
+              title: Text(name),
+              trailing: AppLocale.notifier.value == code ? const Icon(Icons.check_circle, color: Color(0xFF003580)) : null,
+              onTap: () {
+                Navigator.pop(ctx);
+                AppLocale.set(code);
+              },
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -857,7 +894,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     showDialog(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Row(
@@ -868,11 +905,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 child: const Text('🏨', style: TextStyle(fontSize: 22)),
               ),
               const SizedBox(width: 10),
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('حول التطبيق', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF003580))),
-                  Text('بوابة حجز الفنادق الذكية', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  Text(AppLocale.tr('حول التطبيق', 'About the app'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF003580))),
+                  Text(AppLocale.tr('بوابة حجز الفنادق الذكية', 'Smart hotel booking portal'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                 ],
               ),
             ],
@@ -891,23 +928,23 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Icon(Icons.verified, size: 18, color: Color(0xFF003580)),
                         SizedBox(width: 6),
-                        Text('رقم الإصدار: ', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                        Text(AppLocale.tr('رقم الإصدار: ', 'Version: '), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                         Text('v1.2.0 (Build 2026.10)', style: TextStyle(color: Color(0xFF003580), fontWeight: FontWeight.bold, fontSize: 13)),
                       ],
                     ),
                     const SizedBox(height: 10),
-                    const Row(
+                    Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(Icons.engineering, size: 18, color: Color(0xFFD97706)),
                         SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            'بناء وتطوير المهندس احمد العلي',
+                            AppLocale.tr('بناء وتطوير المهندس احمد العلي', 'Built and developed by Eng. Ahmad Al-Ali'),
                             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F172A)),
                           ),
                         ),
@@ -942,8 +979,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
-                'المنظومة السحابية المتكاملة لحجز الفنادق وتشغيل المنشآت السياحية في سوريا، تدعم استعراض الغرف الشاغرة بالتواريخ، والأسعار المزدوجة (ل.س / USD)، وتوجيه الخرائط والمحادثات المباشرة.',
+              Text(
+                AppLocale.tr('المنظومة السحابية المتكاملة لحجز الفنادق وتشغيل المنشآت السياحية في سوريا، تدعم استعراض الغرف الشاغرة بالتواريخ، والأسعار المزدوجة (ل.س / USD)، وتوجيه الخرائط والمحادثات المباشرة.', 'A cloud platform for booking hotels and running tourism properties in Syria: free rooms by date, prices in SYP and USD, map directions and direct chat.'),
                 style: TextStyle(fontSize: 12, height: 1.5, color: Color(0xFF475569)),
               ),
             ],
@@ -956,7 +993,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('حسناً'),
+              child: Text(AppLocale.tr('حسناً', 'OK')),
             ),
           ],
         ),
@@ -970,7 +1007,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: Container(
           height: MediaQuery.of(context).size.height * 0.85,
           decoration: const BoxDecoration(
@@ -984,12 +1021,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Icon(Icons.help_outline, color: Color(0xFF003580), size: 24),
                         SizedBox(width: 8),
                         Text(
-                          'دليل المساعدة واستخدام التطبيق',
+                          AppLocale.tr('دليل المساعدة واستخدام التطبيق', 'User guide'),
                           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF003580)),
                         ),
                       ],
@@ -1005,44 +1042,44 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   children: [
                     _buildHelpCard(
                       icon: '🔍',
-                      title: '1. البحث وفلترة الغرف المتاحة بالتواريخ',
-                      content: 'من شريط البحث أعلى الشاشة الرئيسية، حدد تاريخ الوصول وتاريخ المغادرة ثم انقر "تطبيق الفلتر". سيقوم التطبيق باستبعاد جميع الغرف المحجوزة مسبقاً وعرض الغرف الشاغرة فقط لتلك المدة، وعند فتح الفندق ستظهر لك فقط الغرف القابلة للحجز وفق تاريخك.',
+                      title: AppLocale.tr('1. البحث وفلترة الغرف المتاحة بالتواريخ', '1. Searching and filtering free rooms by date'),
+                      content: AppLocale.tr('من شريط البحث أعلى الشاشة الرئيسية، حدد تاريخ الوصول وتاريخ المغادرة ثم انقر "تطبيق الفلتر". سيقوم التطبيق باستبعاد جميع الغرف المحجوزة مسبقاً وعرض الغرف الشاغرة فقط لتلك المدة، وعند فتح الفندق ستظهر لك فقط الغرف القابلة للحجز وفق تاريخك.', 'In the search bar at the top of the home screen, choose your arrival and departure dates and tap "Apply filter". Booked rooms are excluded, and opening a hotel shows only the rooms you can book for your dates.'),
                     ),
                     const SizedBox(height: 12),
                     _buildHelpCard(
                       icon: '💵',
-                      title: '2. الأسعار المزدوجة (ل.س / USD)',
-                      content: 'تتيح لك المنظومة استعراض تكاليف الإقامة بالليرة السورية أو الدولار الأمريكي. يتم التحويل تلقائياً وفق أحدث نشرة أسعار معتمدة رسمياً بالنظام.',
+                      title: AppLocale.tr('2. الأسعار المزدوجة (ل.س / USD)', '2. Dual prices (SYP / USD)'),
+                      content: AppLocale.tr('تظهر أسعار الغرف بالليرة السورية أو الدولار الأمريكي أو كليهما، حسب ما يحدده كل فندق.', 'Room prices are shown in Syrian pounds, US dollars or both, as each hotel sets them.'),
                     ),
                     const SizedBox(height: 12),
                     _buildHelpCard(
                       icon: '📍',
-                      title: '3. الوصول للفندق عبر خرائط Google',
-                      content: 'عند استعراض أي فندق، انقر على زر "الموقع والاتجاهات (Google Maps)" وسيتم فتح تطبيق الخرائط فورياً ليرسم لك المسار الدقيق للوصول إلى بوابة الفندق.',
+                      title: AppLocale.tr('3. الوصول للفندق عبر خرائط Google', '3. Finding the hotel with Google Maps'),
+                      content: AppLocale.tr('عند استعراض أي فندق، انقر على زر "الموقع والاتجاهات (Google Maps)" وسيتم فتح تطبيق الخرائط فورياً ليرسم لك المسار الدقيق للوصول إلى بوابة الفندق.', 'On any hotel, tap "Location & directions (Google Maps)" to open the maps app with the route to the hotel.'),
                     ),
                     const SizedBox(height: 12),
                     _buildHelpCard(
                       icon: '💬',
-                      title: '4. الرسائل والتواصل المباشر مع الفندق',
-                      content: 'يمكنك إرسال استفسار خاص لإدارة كل فندق عبر زر "مراسلة الفندق". وتظهر كافة محادثاتك منظمة في تبويب "الرسائل" أسفل الشاشة مثل الماسنجر لتلقي الردود ومتابعتها بسهولة.',
+                      title: AppLocale.tr('4. الرسائل والتواصل المباشر مع الفندق', '4. Messaging the hotel'),
+                      content: AppLocale.tr('يمكنك إرسال استفسار خاص لإدارة كل فندق عبر زر "مراسلة الفندق". وتظهر كافة محادثاتك منظمة في تبويب "الرسائل" أسفل الشاشة مثل الماسنجر لتلقي الردود ومتابعتها بسهولة.', 'Send a private question to any hotel with "Message hotel". Your conversations are listed under the "Messages" tab so you can follow the replies.'),
                     ),
                     const SizedBox(height: 12),
                     _buildHelpCard(
                       icon: '⭐',
-                      title: '5. التقييمات والردود',
-                      content: 'بعد إتمام إقامتك، يمكنك تقييم الفندق وإضافة رأيك وتجربتك. كما تستطيع إدارة الفندق الرد على تقييمك والتعليق عليه بما يضمن أفضل جودة خدمة.',
+                      title: AppLocale.tr('5. التقييمات والردود', '5. Ratings and replies'),
+                      content: AppLocale.tr('يمكنك تقييم الفندق وإضافة رأيك وتجربتك، وتستطيع إدارة الفندق الرد على تقييمك.', 'You can rate a hotel and share your experience, and the hotel can reply to your review.'),
                     ),
                     const SizedBox(height: 12),
                     _buildHelpCard(
                       icon: '🔔',
-                      title: '6. الإشعارات خارج التطبيق',
-                      content: 'يعمل نظام الإشعارات حتى عند إغلاق التطبيق لينبهك فوراً بأي تحديث على حجزك، أو استلام رسالة جديدة من الفندق، أو وصول عروض وخصومات مميزة.',
+                      title: AppLocale.tr('6. الإشعارات', '6. Notifications'),
+                      content: AppLocale.tr('تصلك التنبيهات بتحديثات حجزك والرسائل الجديدة أثناء تشغيل التطبيق، وتجدها دائماً في قائمة الإشعارات.', 'You get alerts about booking updates and new messages while the app is running, and can always find them in the notifications list.'),
                     ),
                     const SizedBox(height: 12),
                     _buildHelpCard(
                       icon: '🔑',
-                      title: '7. التسجيل والتفعيل وGoogle',
-                      content: 'عند التسجيل بالبريد، يصلك كود التحقق المكون من 6 أرقام من info@ahmadinsights.online. كما يمكنك التسجيل السريع المباشر بحسابك الحقيقي على Google بنقرة زر واحدة.',
+                      title: AppLocale.tr('7. التسجيل والتفعيل وGoogle', '7. Sign up, verification and Google'),
+                      content: AppLocale.tr('عند التسجيل بالبريد، يصلك كود التحقق المكون من 6 أرقام من info@ahmadinsights.online. كما يمكنك التسجيل السريع المباشر بحسابك الحقيقي على Google بنقرة زر واحدة.', 'When you register by email you receive a 6-digit code from info@ahmadinsights.online. You can also sign in with your Google account.'),
                     ),
                   ],
                 ),
@@ -1087,64 +1124,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  void _showServerSettings() {
-    final ctrl = TextEditingController(text: MobileState.apiUrl);
-    showDialog(
-      context: context,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text('إعدادات خادم النظام (API)'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('يعمل التطبيق افتراضياً وسحابياً على:', style: TextStyle(fontSize: 12, color: Colors.grey)),
-              const SizedBox(height: 4),
-              const Text(
-                MobileState.defaultProductionApiUrl,
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF003580)),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: ctrl,
-                decoration: const InputDecoration(
-                  labelText: 'عنوان الخادم الحالي',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.link),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                ctrl.text = MobileState.defaultProductionApiUrl;
-              },
-              child: const Text('استعادة الافتراضي'),
-            ),
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF003580), foregroundColor: Colors.white),
-              onPressed: () async {
-                await MobileState.setApiUrl(ctrl.text.trim());
-                if (!ctx.mounted) return;
-                Navigator.pop(ctx);
-                _fetchHotels();
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('تم حفظ وتحديث عنوان الخادم: ${MobileState.apiUrl}')),
-                );
-              },
-              child: const Text('حفظ'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return CustomScrollView(
@@ -1168,7 +1147,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   // Complaints Button (زر الشكاوي)
                   IconButton(
                     icon: const Icon(Icons.support_agent, color: Colors.white),
-                    tooltip: 'الشكاوى والمقترحات',
+                    tooltip: AppLocale.tr('الشكاوى والمقترحات', 'Complaints & suggestions'),
                     onPressed: _openComplaintsSheet,
                   ),
                   // Notifications Button (زر الإشعارات)
@@ -1182,7 +1161,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         backgroundColor: Colors.redAccent,
                         child: IconButton(
                           icon: const Icon(Icons.notifications_outlined, color: Colors.white),
-                          tooltip: 'الإشعارات والتنبيهات',
+                          tooltip: AppLocale.tr('الإشعارات والتنبيهات', 'Notifications'),
                           onPressed: _openNotificationsSheet,
                         ),
                       );
@@ -1190,7 +1169,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   ),
                   IconButton(
                     onPressed: _openSettingsMenu,
-                    tooltip: 'خيارات وإعدادات التطبيق',
+                    tooltip: AppLocale.tr('خيارات وإعدادات التطبيق', 'App options and settings'),
                     icon: const Icon(Icons.settings_outlined, color: Colors.white70),
                   ),
                   if (!MobileState.isLoggedIn)
@@ -1202,7 +1181,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       ),
-                      child: const Text('دخول', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                      child: Text(AppLocale.tr('دخول', 'Sign in'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                     )
                   else
                     const CircleAvatar(
@@ -1224,13 +1203,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'اعثر على مكان إقامتك المثالي',
+                Text(
+                  AppLocale.tr('اعثر على مكان إقامتك المثالي', 'Find your ideal place to stay'),
                   style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 2),
-                const Text(
-                  'اختر مواعيد الحجز، تصفح التقييمات، وتواصل مباشرة مع إدارة الفندق',
+                Text(
+                  AppLocale.tr('اختر مواعيد الحجز، تصفح التقييمات، وتواصل مباشرة مع إدارة الفندق', 'Pick your dates, browse reviews and contact the hotel directly'),
                   style: TextStyle(color: Color(0xFFE2E8F0), fontSize: 11),
                 ),
                 const SizedBox(height: 12),
@@ -1246,7 +1225,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   child: TextField(
                     controller: _searchCtrl,
                     decoration: InputDecoration(
-                      hintText: 'إلى أين وجهتك؟ (اسم الفندق أو المدينة)',
+                      hintText: AppLocale.tr('إلى أين وجهتك؟ (اسم الفندق أو المدينة)', 'Where to? (hotel or city name)'),
                       hintStyle: const TextStyle(fontSize: 12, color: Colors.grey),
                       prefixIcon: const Icon(Icons.search, color: Color(0xFF003580), size: 20),
                       suffixIcon: IconButton(
@@ -1290,9 +1269,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('المحافظة والوجهة السياحية (فلتر المحافظة):', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                                Text(AppLocale.tr('المحافظة والوجهة السياحية (فلتر المحافظة):', 'Governorate and destination (filter):'), style: TextStyle(fontSize: 10, color: Colors.grey)),
                                 Text(
-                                  _selectedCity.isNotEmpty ? 'محافظة $_selectedCity' : 'جميع المحافظات السورية (اضغط للتحديد)',
+                                  _selectedCity.isNotEmpty ? AppLocale.tr('محافظة ${AppLocale.data(_selectedCity)}', '${AppLocale.data(_selectedCity)} Governorate') : AppLocale.tr('جميع المحافظات السورية (اضغط للتحديد)', 'All Syrian governorates (tap to choose)'),
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: _selectedCity.isNotEmpty ? FontWeight.bold : FontWeight.w500,
@@ -1307,7 +1286,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                               icon: const Icon(Icons.cancel, size: 18, color: Colors.red),
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(),
-                              tooltip: 'إلغاء فلتر المحافظة',
+                              tooltip: AppLocale.tr('إلغاء فلتر المحافظة', 'Clear governorate filter'),
                               onPressed: () => _selectProvince(''),
                             )
                           else
@@ -1344,11 +1323,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('تواريخ الإقامة والحجز (فلتر التوفر):', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                              Text(AppLocale.tr('تواريخ الإقامة والحجز (فلتر التوفر):', 'Stay dates (availability filter):'), style: TextStyle(fontSize: 10, color: Colors.grey)),
                               Text(
                                 _checkInDate != null && _checkOutDate != null
-                                    ? '${_formatDateArabic(_checkInDate!)}  ➔  ${_formatDateArabic(_checkOutDate!)} (${_checkOutDate!.difference(_checkInDate!).inDays} ليالٍ)'
-                                    : 'اضغط لاختيار تاريخ الوصول وتاريخ المغادرة',
+                                    ? AppLocale.tr('${_formatDateArabic(_checkInDate!)}  ➔  ${_formatDateArabic(_checkOutDate!)} (${_checkOutDate!.difference(_checkInDate!).inDays} ليالٍ)', '${_formatDateArabic(_checkInDate!)}  ➔  ${_formatDateArabic(_checkOutDate!)} (${_checkOutDate!.difference(_checkInDate!).inDays} nights)')
+                                    : AppLocale.tr('اضغط لاختيار تاريخ الوصول وتاريخ المغادرة', 'Tap to choose arrival and departure dates'),
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: _checkInDate != null ? FontWeight.bold : FontWeight.w500,
@@ -1363,7 +1342,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             icon: const Icon(Icons.cancel, size: 18, color: Colors.red),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
-                            tooltip: 'إلغاء فلتر التواريخ',
+                            tooltip: AppLocale.tr('إلغاء فلتر التواريخ', 'Clear date filter'),
                             onPressed: () {
                               setState(() {
                                 _checkInDate = null;
@@ -1399,7 +1378,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       child: InputChip(
                         avatar: const Icon(Icons.location_on, size: 16, color: Color(0xFF003580)),
                         label: Text(
-                          '📍 محافظة $_selectedCity',
+                          AppLocale.tr('📍 محافظة ${AppLocale.data(_selectedCity)}', '📍 ${AppLocale.data(_selectedCity)} Governorate'),
                           style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF003580)),
                         ),
                         backgroundColor: const Color(0xFFFEBB02).withValues(alpha: 0.25),
@@ -1425,7 +1404,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         },
                       ),
                     ),
-                  _buildFilterChip('الكل', _selectedCity.isEmpty && _selectedAmenity.isEmpty && _checkInDate == null, () {
+                  _buildFilterChip(AppLocale.tr('الكل', 'All'), _selectedCity.isEmpty && _selectedAmenity.isEmpty && _checkInDate == null, () {
                     setState(() {
                       _selectedCity = '';
                       _selectedAmenity = '';
@@ -1435,25 +1414,25 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     });
                     _fetchHotels();
                   }),
-                  _buildFilterChip('🎧 الشكاوى والمقترحات', false, _openComplaintsSheet),
-                  _buildFilterChip('🔔 الإشعارات', false, _openNotificationsSheet),
-                  _buildFilterChip('⭐ الأعلى تقييماً', _sortBy == 'rating_desc' || _sortBy == 'stars_desc', () {
+                  _buildFilterChip(AppLocale.tr('🎧 الشكاوى والمقترحات', '🎧 Complaints & suggestions'), false, _openComplaintsSheet),
+                  _buildFilterChip(AppLocale.tr('🔔 الإشعارات', '🔔 Notifications'), false, _openNotificationsSheet),
+                  _buildFilterChip(AppLocale.tr('⭐ الأعلى تقييماً', '⭐ Top rated'), _sortBy == 'rating_desc' || _sortBy == 'stars_desc', () {
                     setState(() => _sortBy = (_sortBy == 'rating_desc') ? 'default' : 'rating_desc');
                     _fetchHotels();
                   }),
-                  _buildFilterChip('🏷️ الأقل سعراً', _sortBy == 'price_asc', () {
+                  _buildFilterChip(AppLocale.tr('🏷️ الأقل سعراً', '🏷️ Lowest price'), _sortBy == 'price_asc', () {
                     setState(() => _sortBy = (_sortBy == 'price_asc') ? 'default' : 'price_asc');
                     _fetchHotels();
                   }),
-                  _buildFilterChip('🏊 مسبح', _selectedAmenity == 'مسبح', () {
+                  _buildFilterChip(AppLocale.tr('🏊 مسبح', '🏊 Pool'), _selectedAmenity == 'مسبح', () {
                     setState(() => _selectedAmenity = (_selectedAmenity == 'مسبح') ? '' : 'مسبح');
                     _fetchHotels();
                   }),
-                  _buildFilterChip('📶 واي فاي', _selectedAmenity == 'واي فاي', () {
+                  _buildFilterChip(AppLocale.tr('📶 واي فاي', '📶 Wi-Fi'), _selectedAmenity == 'واي فاي', () {
                     setState(() => _selectedAmenity = (_selectedAmenity == 'واي فاي') ? '' : 'واي فاي');
                     _fetchHotels();
                   }),
-                  _buildFilterChip('☕ إفطار', _selectedAmenity == 'إفطار', () {
+                  _buildFilterChip(AppLocale.tr('☕ إفطار', '☕ Breakfast'), _selectedAmenity == 'إفطار', () {
                     setState(() => _selectedAmenity = (_selectedAmenity == 'إفطار') ? '' : 'إفطار');
                     _fetchHotels();
                   }),
@@ -1465,11 +1444,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
         // Destinations Carousel Section
         if (_destinations.isNotEmpty) ...[
-          const SliverToBoxAdapter(
+          SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.fromLTRB(16, 20, 16, 10),
               child: Text(
-                'استكشف أشهر الوجهات والمحافظات',
+                AppLocale.tr('استكشف أشهر الوجهات والمحافظات', 'Explore popular destinations'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
               ),
             ),
@@ -1533,13 +1512,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                   borderRadius: BorderRadius.circular(12),
                                   boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
                                 ),
-                                child: const Row(
+                                child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(Icons.check, size: 12, color: Color(0xFF003580)),
                                     SizedBox(width: 3),
                                     Text(
-                                      'محددة',
+                                      AppLocale.tr('محددة', 'Selected'),
                                       style: TextStyle(
                                         color: Color(0xFF003580),
                                         fontWeight: FontWeight.bold,
@@ -1557,11 +1536,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  d['name'] ?? '',
+                                  AppLocale.data(d['name'] ?? ''),
                                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
                                 ),
                                 Text(
-                                  '${d['count'] ?? 0} فندق متوفر',
+                                  AppLocale.tr('${d['count'] ?? 0} فندق متوفر', '${d['count'] ?? 0} hotels available'),
                                   style: const TextStyle(color: Colors.white70, fontSize: 10),
                                 ),
                               ],
@@ -1579,13 +1558,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
         // Promotional Ads & Banners Section ("أشهر الواجهات والكلمات الإعلانية")
         if (_banners.isNotEmpty) ...[
-          const SliverToBoxAdapter(
+          SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.fromLTRB(16, 20, 16, 10),
               child: Row(
                 children: [
                   Text(
-                    'أشهر الواجهات والكلمات الإعلانية',
+                    AppLocale.tr('أشهر الواجهات والكلمات الإعلانية', 'Featured spots and promotions'),
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
                   ),
                   SizedBox(width: 6),
@@ -1614,7 +1593,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             context,
                             MaterialPageRoute(
                               builder: (_) => Directionality(
-                                textDirection: TextDirection.rtl,
+                                textDirection: AppLocale.direction,
                                 child: HotelDetailScreen(
                                   hotelId: hotelId,
                                   onOpenAuth: widget.onOpenAuth,
@@ -1664,7 +1643,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                 ],
                               ),
                               child: Text(
-                                b['badge'] ?? 'أشهر الواجهات',
+                                b['badge'] ?? AppLocale.tr('أشهر الواجهات', 'Featured'),
                                 style: const TextStyle(
                                   color: Color(0xFF003580),
                                   fontWeight: FontWeight.bold,
@@ -1730,7 +1709,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   child: Row(
                     children: [
                       Text(
-                        _selectedCity.isEmpty ? 'جميع الفنادق والمنتجعات' : 'فنادق محافظة $_selectedCity',
+                        _selectedCity.isEmpty ? AppLocale.tr('جميع الفنادق والمنتجعات', 'All hotels and resorts') : AppLocale.tr('فنادق محافظة ${AppLocale.data(_selectedCity)}', 'Hotels in ${AppLocale.data(_selectedCity)}'),
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
                       ),
                       if (_selectedCity.isNotEmpty) ...[
@@ -1743,14 +1722,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
                               color: const Color(0xFFFEE2E2),
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: const Text('إلغاء الفلتر ✕', style: TextStyle(fontSize: 10, color: Colors.red, fontWeight: FontWeight.bold)),
+                            child: Text(AppLocale.tr('إلغاء الفلتر ✕', 'Clear filter ✕'), style: TextStyle(fontSize: 10, color: Colors.red, fontWeight: FontWeight.bold)),
                           ),
                         ),
                       ],
                     ],
                   ),
                 ),
-                Text('${_hotels.length} مكان إقامة', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                Text(AppLocale.tr('${_hotels.length} مكان إقامة', '${_hotels.length} places to stay'), style: const TextStyle(fontSize: 12, color: Colors.grey)),
               ],
             ),
           ),
@@ -1774,8 +1753,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     const SizedBox(height: 12),
                     Text(
                       _selectedCity.isNotEmpty
-                          ? 'لا توجد فنادق متاحة حالياً في محافظة $_selectedCity.'
-                          : 'لا توجد فنادق تطابق معايير البحث الحالية.',
+                          ? AppLocale.tr('لا توجد فنادق متاحة حالياً في محافظة ${AppLocale.data(_selectedCity)}.', 'No hotels are available in ${AppLocale.data(_selectedCity)} at the moment.')
+                          : AppLocale.tr('لا توجد فنادق تطابق معايير البحث الحالية.', 'No hotels match your search.'),
                       style: const TextStyle(color: Colors.grey, fontSize: 14),
                       textAlign: TextAlign.center,
                     ),
@@ -1784,7 +1763,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ElevatedButton.icon(
                         onPressed: () => _selectProvince(''),
                         icon: const Icon(Icons.clear_all, size: 16),
-                        label: const Text('عرض جميع المحافظات'),
+                        label: Text(AppLocale.tr('عرض جميع المحافظات', 'Show all governorates')),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF003580),
                           foregroundColor: Colors.white,
@@ -1851,11 +1830,11 @@ class HotelCard extends StatelessWidget {
   });
 
   String _ratingQuality(double r) {
-    if (r >= 4.7) return 'استثنائي';
-    if (r >= 4.3) return 'رائع';
-    if (r >= 4.0) return 'جيد جداً';
-    if (r >= 3.5) return 'جيد';
-    return 'مقبول';
+    if (r >= 4.7) return AppLocale.tr('استثنائي', 'Exceptional');
+    if (r >= 4.3) return AppLocale.tr('رائع', 'Wonderful');
+    if (r >= 4.0) return AppLocale.tr('جيد جداً', 'Very good');
+    if (r >= 3.5) return AppLocale.tr('جيد', 'Good');
+    return AppLocale.tr('مقبول', 'Fair');
   }
 
   @override
@@ -1880,7 +1859,7 @@ class HotelCard extends StatelessWidget {
             context,
             MaterialPageRoute(
               builder: (ctx) => Directionality(
-                textDirection: TextDirection.rtl,
+                textDirection: AppLocale.direction,
                 child: HotelDetailScreen(
                   hotelId: hotel['id'],
                   onOpenAuth: onOpenAuth,
@@ -1926,7 +1905,7 @@ class HotelCard extends StatelessWidget {
                         const Icon(Icons.star, color: Color(0xFFFEBB02), size: 14),
                         const SizedBox(width: 4),
                         Text(
-                          '${hotel['stars'] ?? 5} نجوم',
+                          AppLocale.tr('${hotel['stars'] ?? 5} نجوم', '${hotel['stars'] ?? 5} stars'),
                           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
                         ),
                       ],
@@ -1964,7 +1943,7 @@ class HotelCard extends StatelessWidget {
                             const Icon(Icons.star, color: Color(0xFFFEBB02), size: 12),
                             const SizedBox(width: 4),
                             Text(
-                              reviewsCount > 0 ? ratingNum.toStringAsFixed(1) : 'جديد',
+                              reviewsCount > 0 ? ratingNum.toStringAsFixed(1) : AppLocale.tr('جديد', 'New'),
                               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
                             ),
                           ],
@@ -1985,14 +1964,14 @@ class HotelCard extends StatelessWidget {
                       Container(width: 4, height: 4, decoration: const BoxDecoration(color: Colors.grey, shape: BoxShape.circle)),
                       const SizedBox(width: 10),
                       Text(
-                        reviewsCount > 0 ? '${_ratingQuality(ratingNum)} ($reviewsCount تقييم)' : 'لا توجد تقييمات بعد',
+                        reviewsCount > 0 ? AppLocale.tr('${_ratingQuality(ratingNum)} ($reviewsCount تقييم)', '${_ratingQuality(ratingNum)} ($reviewsCount reviews)') : AppLocale.tr('لا توجد تقييمات بعد', 'No reviews yet'),
                         style: const TextStyle(color: Color(0xFF003580), fontSize: 12, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    hotel['tagline'] ?? 'إقامة متميزة بأرقى معايير الضيافة',
+                    hotel['tagline'] ?? AppLocale.tr('إقامة متميزة بأرقى معايير الضيافة', 'A distinguished stay with top hospitality'),
                     style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -2016,7 +1995,7 @@ class HotelCard extends StatelessWidget {
                               const Icon(Icons.format_quote_rounded, size: 14, color: Color(0xFF003580)),
                               const SizedBox(width: 4),
                               Text(
-                                'تقييم النزيل (${recentReviews[0]['guest_name'] ?? 'نزيل'}):',
+                                AppLocale.tr('تقييم النزيل (${recentReviews[0]['guest_name'] ?? 'نزيل'}):', 'Guest review (${recentReviews[0]['guest_name'] ?? 'Guest'}):'),
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF1E293B)),
                               ),
                               const Spacer(),
@@ -2050,7 +2029,7 @@ class HotelCard extends StatelessWidget {
                           isScrollControlled: true,
                           backgroundColor: Colors.transparent,
                           builder: (ctx) => Directionality(
-                            textDirection: TextDirection.rtl,
+                            textDirection: AppLocale.direction,
                             child: HotelReviewsBottomSheet(
                               hotelId: hotel['id'],
                               hotelName: hotel['name'] ?? '',
@@ -2073,7 +2052,7 @@ class HotelCard extends StatelessWidget {
                             const Icon(Icons.rate_review_outlined, size: 14, color: Color(0xFF003580)),
                             const SizedBox(width: 6),
                             Text(
-                              'عرض كافة التقييمات والريفيو ($reviewsCount)',
+                              AppLocale.tr('عرض كافة التقييمات والريفيو ($reviewsCount)', 'See all reviews ($reviewsCount)'),
                               style: const TextStyle(color: Color(0xFF003580), fontWeight: FontWeight.bold, fontSize: 11),
                             ),
                             const SizedBox(width: 4),
@@ -2092,11 +2071,11 @@ class HotelCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      const Column(
+                      Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('يبدأ من لليلة الواحدة:', style: TextStyle(fontSize: 10, color: Colors.grey)),
-                          Text('شامل الضرائب والرسوم', style: TextStyle(fontSize: 10, color: Colors.green, fontWeight: FontWeight.w600)),
+                          Text(AppLocale.tr('يبدأ من لليلة الواحدة:', 'From, per night:'), style: TextStyle(fontSize: 10, color: Colors.grey)),
+                          Text(AppLocale.tr('شامل الضرائب والرسوم', 'Taxes and fees included'), style: TextStyle(fontSize: 10, color: Colors.green, fontWeight: FontWeight.w600)),
                         ],
                       ),
                       Column(
@@ -2109,7 +2088,7 @@ class HotelCard extends StatelessWidget {
                             ),
                           if (hotel['min_price_syp'] != null)
                             Text(
-                              '${hotel['min_price_syp']} ل.س',
+                              AppLocale.tr('${hotel['min_price_syp']} ل.س', 'SYP ${hotel['min_price_syp']}'),
                               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF059669)),
                             ),
                         ],
@@ -2131,7 +2110,7 @@ class HotelCard extends StatelessWidget {
                           ),
                           onPressed: () => openHotelMessageDialog(context, hotel, onOpenAuth),
                           icon: const Icon(Icons.chat_bubble_outline, size: 15),
-                          label: const Text('مراسلة الفندق', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          label: Text(AppLocale.tr('مراسلة الفندق', 'Message hotel'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -2144,7 +2123,7 @@ class HotelCard extends StatelessWidget {
                         ),
                         onPressed: () => openGoogleMaps(context, hotel),
                         icon: const Icon(Icons.location_on, size: 15),
-                        label: const Text('الخريطة ↗', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        label: Text(AppLocale.tr('الخريطة ↗', 'Map ↗'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                       ),
                     ],
                   ),
@@ -2198,9 +2177,9 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
   }
 
   String _formatDateArabic(DateTime d) {
-    const months = [
-      'كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران',
-      'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'
+    final months = [
+      AppLocale.tr('كانون الثاني', 'January'), AppLocale.tr('شباط', 'February'), AppLocale.tr('آذار', 'March'), AppLocale.tr('نيسان', 'April'), AppLocale.tr('أيار', 'May'), AppLocale.tr('حزيران', 'June'),
+      AppLocale.tr('تموز', 'July'), AppLocale.tr('آب', 'August'), AppLocale.tr('أيلول', 'September'), AppLocale.tr('تشرين الأول', 'October'), AppLocale.tr('تشرين الثاني', 'November'), AppLocale.tr('كانون الأول', 'December')
     ];
     return '${d.day} ${months[d.month - 1]}';
   }
@@ -2220,10 +2199,10 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
       firstDate: firstDate,
       lastDate: lastDate,
       initialDateRange: initialRange,
-      helpText: 'اختر مواعيد الحجز لعرض الغرف المتاحة',
-      cancelText: 'إلغاء',
-      confirmText: 'تطبيق الفلتر',
-      saveText: 'تأكيد',
+      helpText: AppLocale.tr('اختر مواعيد الحجز لعرض الغرف المتاحة', 'Choose booking dates to see free rooms'),
+      cancelText: AppLocale.tr('إلغاء', 'Cancel'),
+      confirmText: AppLocale.tr('تطبيق الفلتر', 'Apply filter'),
+      saveText: AppLocale.tr('تأكيد', 'Confirm'),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -2236,7 +2215,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
             ),
           ),
           child: Directionality(
-            textDirection: TextDirection.rtl,
+            textDirection: AppLocale.direction,
             child: child!,
           ),
         );
@@ -2278,29 +2257,27 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
 
     if (_checkInDate == null || _checkOutDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى تحديد تواريخ الوصول والمغادرة أولاً لعرض التوفر وتأكيد الحجز.')),
+        SnackBar(content: Text(AppLocale.tr('يرجى تحديد تواريخ الوصول والمغادرة أولاً لعرض التوفر وتأكيد الحجز.', 'Choose your arrival and departure dates first to see availability and book.'))),
       );
       _pickDates();
       return;
     }
 
     final nights = _checkOutDate!.difference(_checkInDate!).inDays;
-    final pricePerNight = (room['price_usd'] is num) ? (room['price_usd'] as num).toDouble() : 0.0;
-    final totalPrice = pricePerNight * (nights > 0 ? nights : 1);
 
     // Direct booking flow
     showDialog(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLocale.direction,
         child: AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: Text('تأكيد حجز غرفة ${room['room_number']}'),
+          title: Text(AppLocale.tr('طلب حجز غرفة ${room['room_number']}', 'Request room ${room['room_number']}')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('نوع الغرفة: ${room['room_type']}', style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text(AppLocale.tr('نوع الغرفة: ${room['room_type']}', 'Room type: ${room['room_type']}'), style: const TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.all(8),
@@ -2314,7 +2291,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'الفترة: ${_formatDateArabic(_checkInDate!)} ➔ ${_formatDateArabic(_checkOutDate!)} ($nights ليالٍ)',
+                        AppLocale.tr('الفترة: ${_formatDateArabic(_checkInDate!)} ➔ ${_formatDateArabic(_checkOutDate!)} ($nights ليالٍ)', 'Period: ${_formatDateArabic(_checkInDate!)} ➔ ${_formatDateArabic(_checkOutDate!)} ($nights nights)'),
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF003580)),
                       ),
                     ),
@@ -2322,15 +2299,15 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Text('سعر الليلة: \$${room['price_usd']} / ${room['price_syp']} ل.س'),
+              Text(AppLocale.tr('سعر الليلة: ${priceText(room['price_usd'], room['price_syp'])}', 'Per night: ${priceText(room['price_usd'], room['price_syp'])}')),
               const SizedBox(height: 4),
-              Text('السعر الإجمالي: \$$totalPrice', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green, fontSize: 14)),
+              Text(AppLocale.tr('السعر الإجمالي: ${priceText(room['price_usd'], room['price_syp'], nights > 0 ? nights : 1)}', 'Total: ${priceText(room['price_usd'], room['price_syp'], nights > 0 ? nights : 1)}'), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green, fontSize: 14)),
               const SizedBox(height: 12),
-              const Text('هل ترغب بتأكيد الحجز الفوري وإرسال الإشعار لإدارة الفندق؟', style: TextStyle(fontSize: 13)),
+              Text(AppLocale.tr('سيُرسل طلبك إلى الفندق، ويظهر «مؤكد» في حجوزاتي بعد موافقة الاستقبال.', 'Your request goes to the hotel and shows as "Confirmed" in My bookings once reception approves it.'), style: TextStyle(fontSize: 13)),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF003580),
@@ -2340,7 +2317,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                 Navigator.pop(ctx);
                 await _submitBooking(room['id']);
               },
-              child: const Text('تأكيد الحجز الآن'),
+              child: Text(AppLocale.tr('إرسال طلب الحجز', 'Send booking request')),
             ),
           ],
         ),
@@ -2375,17 +2352,23 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: Colors.green,
-            content: Text(body['message'] ?? 'تم تأكيد حجزك بنجاح!'),
+            content: Text(body['message'] ?? AppLocale.tr('تم إرسال طلب الحجز.', 'Booking request sent.')),
           ),
         );
         _fetchDetails();
       } else {
+        await MobileState.expireIfUnauthorized(res);
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(body['message'] ?? 'فشل الحجز.')),
+          SnackBar(content: Text(body['message'] ?? AppLocale.tr('فشل الحجز.', 'Booking failed.'))),
         );
       }
-    } catch (_) {}
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocale.tr('تعذر الاتصال بالخادم، لم يُرسل الطلب.', 'Could not reach the server, the request was not sent.'))),
+      );
+    }
   }
 
   @override
@@ -2394,7 +2377,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (_hotel == null) {
-      return const Scaffold(body: Center(child: Text('تعذر تحميل بيانات الفندق.')));
+      return Scaffold(body: Center(child: Text(AppLocale.tr('تعذر تحميل بيانات الفندق.', 'Could not load the hotel.'))));
     }
 
     final h = _hotel!;
@@ -2454,7 +2437,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                           ),
                           onPressed: () => openGoogleMaps(context, h),
                           icon: const Icon(Icons.directions, color: Color(0xFF16A34A), size: 18),
-                          label: const Text('الموقع والاتجاهات (Google Maps)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          label: Text(AppLocale.tr('الموقع والاتجاهات (Google Maps)', 'Location & directions (Google Maps)'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -2467,7 +2450,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                         ),
                         onPressed: () => openHotelMessageDialog(context, h, widget.onOpenAuth),
                         icon: const Icon(Icons.chat_bubble_outline, color: Color(0xFF003580), size: 16),
-                        label: const Text('مراسلة الفندق', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        label: Text(AppLocale.tr('مراسلة الفندق', 'Message hotel'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                       ),
                     ],
                   ),
@@ -2500,15 +2483,15 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                                 children: [
                                   Text(
                                     _checkInDate != null
-                                        ? 'الغرف المتاحة لفترة إقامتك المحددة:'
-                                        : 'تواريخ الحجز (اضغط لعرض الغرف المتاحة وفق التاريخ):',
+                                        ? AppLocale.tr('الغرف المتاحة لفترة إقامتك المحددة:', 'Rooms available for your dates:')
+                                        : AppLocale.tr('تواريخ الحجز (اضغط لعرض الغرف المتاحة وفق التاريخ):', 'Booking dates (tap to see rooms free on those dates):'),
                                     style: const TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.bold),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     _checkInDate != null && _checkOutDate != null
-                                        ? '${_formatDateArabic(_checkInDate!)}  ➔  ${_formatDateArabic(_checkOutDate!)} (${_checkOutDate!.difference(_checkInDate!).inDays} ليالٍ)'
-                                        : 'اضغط لاختيار تاريخ الوصول وتاريخ المغادرة',
+                                        ? AppLocale.tr('${_formatDateArabic(_checkInDate!)}  ➔  ${_formatDateArabic(_checkOutDate!)} (${_checkOutDate!.difference(_checkInDate!).inDays} ليالٍ)', '${_formatDateArabic(_checkInDate!)}  ➔  ${_formatDateArabic(_checkOutDate!)} (${_checkOutDate!.difference(_checkInDate!).inDays} nights)')
+                                        : AppLocale.tr('اضغط لاختيار تاريخ الوصول وتاريخ المغادرة', 'Tap to choose arrival and departure dates'),
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.bold,
@@ -2529,7 +2512,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                                   const Icon(Icons.edit_calendar, size: 14, color: Colors.white),
                                   const SizedBox(width: 4),
                                   Text(
-                                    _checkInDate != null ? 'تغيير' : 'تحديد',
+                                    _checkInDate != null ? AppLocale.tr('تغيير', 'Change') : AppLocale.tr('تحديد', 'Choose'),
                                     style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                                   ),
                                 ],
@@ -2540,7 +2523,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                                 padding: const EdgeInsets.only(right: 6),
                                 child: IconButton(
                                   icon: const Icon(Icons.cancel, size: 20, color: Colors.red),
-                                  tooltip: 'إلغاء فلتر التواريخ',
+                                  tooltip: AppLocale.tr('إلغاء فلتر التواريخ', 'Clear date filter'),
                                   constraints: const BoxConstraints(),
                                   padding: EdgeInsets.zero,
                                   onPressed: () {
@@ -2583,14 +2566,14 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                             child: const Icon(Icons.date_range, size: 48, color: Color(0xFF003580)),
                           ),
                           const SizedBox(height: 16),
-                          const Text(
-                            'الرجاء اختيار تاريخ وصولك لمعرفة الغرف المتاحة',
+                          Text(
+                            AppLocale.tr('الرجاء اختيار تاريخ وصولك لمعرفة الغرف المتاحة', 'Choose your arrival date to see available rooms'),
                             textAlign: TextAlign.center,
                             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A)),
                           ),
                           const SizedBox(height: 8),
-                          const Text(
-                            'حدد موعد الوصول والمغادرة لعرض كافة الغرف الشاغرة والأسعار الدقيقة لإقامتك.',
+                          Text(
+                            AppLocale.tr('حدد موعد الوصول والمغادرة لعرض كافة الغرف الشاغرة والأسعار الدقيقة لإقامتك.', 'Set arrival and departure to see all free rooms and exact prices for your stay.'),
                             textAlign: TextAlign.center,
                             style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
                           ),
@@ -2605,7 +2588,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                             ),
                             onPressed: _pickDates,
                             icon: const Icon(Icons.calendar_month, size: 18),
-                            label: const Text('اختيار تاريخ الوصول والإقامة 📅', style: TextStyle(fontWeight: FontWeight.bold)),
+                            label: Text(AppLocale.tr('اختيار تاريخ الوصول والإقامة 📅', 'Choose stay dates 📅'), style: TextStyle(fontWeight: FontWeight.bold)),
                           ),
                         ],
                       ),
@@ -2614,7 +2597,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('الغرف والخيارات المتاحة:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        Text(AppLocale.tr('الغرف والخيارات المتاحة:', 'Available rooms and options:'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
@@ -2623,7 +2606,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                             border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
                           ),
                           child: Text(
-                            '${rooms.length} غرف متاحة',
+                            AppLocale.tr('${rooms.length} غرف متاحة', '${rooms.length} rooms available'),
                             style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.green),
                           ),
                         ),
@@ -2645,15 +2628,15 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                           children: [
                             const Icon(Icons.event_busy, size: 44, color: Color(0xFFDC2626)),
                             const SizedBox(height: 8),
-                            const Text(
-                              'لا توجد غرف متاحة للحجز في هذه الفترة',
+                            Text(
+                              AppLocale.tr('لا توجد غرف متاحة للحجز في هذه الفترة', 'No rooms can be booked for this period'),
                               style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF991B1B)),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               _checkInDate != null && _checkOutDate != null
-                                  ? 'جميع غرف هذا الفندق محجوزة بين ${_formatDateArabic(_checkInDate!)} و ${_formatDateArabic(_checkOutDate!)}. يرجى تجربة مواعيد أخرى.'
-                                  : 'لا توجد غرف شاغرة حالياً في هذا الفندق.',
+                                  ? AppLocale.tr('جميع غرف هذا الفندق محجوزة بين ${_formatDateArabic(_checkInDate!)} و ${_formatDateArabic(_checkOutDate!)}. يرجى تجربة مواعيد أخرى.', 'All rooms here are booked between ${_formatDateArabic(_checkInDate!)} and ${_formatDateArabic(_checkOutDate!)}. Please try other dates.')
+                                  : AppLocale.tr('لا توجد غرف شاغرة حالياً في هذا الفندق.', 'This hotel has no free rooms at the moment.'),
                               textAlign: TextAlign.center,
                               style: const TextStyle(fontSize: 12, color: Color(0xFF7F1D1D)),
                             ),
@@ -2661,7 +2644,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                             ElevatedButton.icon(
                               onPressed: _pickDates,
                               icon: const Icon(Icons.calendar_month, size: 16),
-                              label: const Text('اختيار تواريخ بديلة'),
+                              label: Text(AppLocale.tr('اختيار تواريخ بديلة', 'Choose other dates')),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFFDC2626),
                                 foregroundColor: Colors.white,
@@ -2696,7 +2679,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                                   children: [
                                     Row(
                                       children: [
-                                        Text('غرفة ${r['room_number']}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                                        Text(AppLocale.tr('غرفة ${r['room_number']}', 'Room ${r['room_number']}'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                                         const SizedBox(width: 8),
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -2704,13 +2687,13 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                                             color: Colors.green.withValues(alpha: 0.1),
                                             borderRadius: BorderRadius.circular(4),
                                           ),
-                                          child: const Text('متاحة للحجز ✓', style: TextStyle(color: Colors.green, fontSize: 10, fontWeight: FontWeight.bold)),
+                                          child: Text(AppLocale.tr('متاحة للحجز ✓', 'Available ✓'), style: TextStyle(color: Colors.green, fontSize: 10, fontWeight: FontWeight.bold)),
                                         ),
                                       ],
                                     ),
                                     const SizedBox(height: 2),
-                                    Text(r['room_type'] ?? 'قياسية', style: const TextStyle(color: Colors.grey, fontSize: 12)),
-                                    Text('\$${r['price_usd']} / ${r['price_syp']} ل.س', style: const TextStyle(color: Color(0xFF003580), fontWeight: FontWeight.bold, fontSize: 13)),
+                                    Text(r['room_type'] ?? AppLocale.tr('قياسية', 'Standard'), style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                                    Text(priceText(r['price_usd'], r['price_syp']), style: const TextStyle(color: Color(0xFF003580), fontWeight: FontWeight.bold, fontSize: 13)),
                                   ],
                                 ),
                               ),
@@ -2721,7 +2704,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                 ),
                                 onPressed: () => _bookRoom(r),
-                                child: const Text('احجز'),
+                                child: Text(AppLocale.tr('احجز', 'Book')),
                               ),
                             ],
                           ),
@@ -2736,20 +2719,20 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'آراء وتقييمات النزلاء (الريفيو):',
+                      Text(
+                        AppLocale.tr('آراء وتقييمات النزلاء (الريفيو):', 'Guest ratings and reviews:'),
                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
                       ),
                       TextButton.icon(
                         icon: const Icon(Icons.rate_review_outlined, size: 16),
-                        label: const Text('أضف تقييمك'),
+                        label: Text(AppLocale.tr('أضف تقييمك', 'Add your review')),
                         onPressed: () {
                           showModalBottomSheet(
                             context: context,
                             isScrollControlled: true,
                             backgroundColor: Colors.transparent,
                             builder: (ctx) => Directionality(
-                              textDirection: TextDirection.rtl,
+                              textDirection: AppLocale.direction,
                               child: HotelReviewsBottomSheet(
                                 hotelId: widget.hotelId,
                                 hotelName: h['name'] ?? '',
@@ -2786,7 +2769,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                               const Icon(Icons.star, color: Color(0xFFFEBB02), size: 16),
                               const SizedBox(width: 4),
                               Text(
-                                (h['reviews_count'] ?? 0) > 0 ? '${h['rating']}' : 'جديد',
+                                (h['reviews_count'] ?? 0) > 0 ? '${h['rating']}' : AppLocale.tr('جديد', 'New'),
                                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
                               ),
                             ],
@@ -2798,11 +2781,11 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                (h['reviews_count'] ?? 0) == 0 ? 'لا توجد تقييمات بعد' : ((h['rating'] is num) && (h['rating'] as num) >= 4.5) ? 'تقييم استثنائي' : 'تقييم ممتاز',
+                                (h['reviews_count'] ?? 0) == 0 ? AppLocale.tr('لا توجد تقييمات بعد', 'No reviews yet') : ((h['rating'] is num) && (h['rating'] as num) >= 4.5) ? AppLocale.tr('تقييم استثنائي', 'Exceptional rating') : AppLocale.tr('تقييم ممتاز', 'Excellent rating'),
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF003580)),
                               ),
                               Text(
-                                'بناءً على ${h['reviews_count'] ?? 0} تقييم موثق من النزلاء والضيوف',
+                                AppLocale.tr('بناءً على ${h['reviews_count'] ?? 0} تقييم موثق من النزلاء والضيوف', 'Based on ${h['reviews_count'] ?? 0} guest reviews'),
                                 style: const TextStyle(color: Colors.grey, fontSize: 11),
                               ),
                             ],
@@ -2835,15 +2818,15 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                               CircleAvatar(
                                 radius: 14,
                                 backgroundColor: const Color(0xFF003580),
-                                child: Text((rev['guest_name'] ?? 'ن')[0], style: const TextStyle(color: Colors.white, fontSize: 12)),
+                                child: Text((rev['guest_name'] ?? AppLocale.tr('ن', 'G'))[0], style: const TextStyle(color: Colors.white, fontSize: 12)),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(rev['guest_name'] ?? 'نزيل', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                    Text(rev['time_ago'] ?? rev['date'] ?? 'مؤخراً', style: const TextStyle(color: Colors.grey, fontSize: 10)),
+                                    Text(rev['guest_name'] ?? AppLocale.tr('نزيل', 'Guest'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                                    Text(rev['time_ago'] ?? rev['date'] ?? AppLocale.tr('مؤخراً', 'Recently'), style: const TextStyle(color: Colors.grey, fontSize: 10)),
                                   ],
                                 ),
                               ),
@@ -2867,12 +2850,12 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Row(
+                                  Row(
                                     children: [
                                       Icon(Icons.reply_all, size: 14, color: Color(0xFF003580)),
                                       SizedBox(width: 4),
                                       Text(
-                                        'رد إدارة الفندق 🏨',
+                                        AppLocale.tr('رد إدارة الفندق 🏨', 'Hotel reply 🏨'),
                                         style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF003580)),
                                       ),
                                     ],
@@ -2938,6 +2921,14 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
     _fetchReviews();
   }
 
+  /// Replying belongs to this hotel's own staff, not to guests.
+  bool get _canReply {
+    final u = MobileState.currentUser;
+    if (u == null) return false;
+    if (u['role'] == 'super_admin') return true;
+    return u['hotel_id'] == widget.hotelId && const ['hotel_admin', 'admin', 'reception'].contains(u['role']);
+  }
+
   Future<void> _fetchReviews() async {
     try {
       final res = await http.get(Uri.parse('${MobileState.apiUrl}/hotels/${widget.hotelId}/reviews'));
@@ -2965,14 +2956,14 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppLocale.direction,
           child: AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            title: const Row(
+            title: Row(
               children: [
                 Icon(Icons.star, color: Color(0xFFFEBB02)),
                 SizedBox(width: 8),
-                Text('أضف تقييمك وتجربتك', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                Text(AppLocale.tr('أضف تقييمك وتجربتك', 'Add your rating and experience'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               ],
             ),
             content: SingleChildScrollView(
@@ -2980,9 +2971,9 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('فندق: ${widget.hotelName}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Color(0xFF003580))),
+                  Text(AppLocale.tr('فندق: ${widget.hotelName}', 'Hotel: ${widget.hotelName}'), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Color(0xFF003580))),
                   const SizedBox(height: 12),
-                  const Text('تقييمك الإجمالي:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  Text(AppLocale.tr('تقييمك الإجمالي:', 'Your overall rating:'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -3001,8 +2992,8 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                   const SizedBox(height: 10),
                   TextField(
                     controller: nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'اسمك (النزيل)',
+                    decoration: InputDecoration(
+                      labelText: AppLocale.tr('اسمك (النزيل)', 'Your name'),
                       border: OutlineInputBorder(),
                       contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     ),
@@ -3011,8 +3002,8 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                   TextField(
                     controller: commentCtrl,
                     maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'اكتب رأيك وتجربتك في الإقامة...',
+                    decoration: InputDecoration(
+                      labelText: AppLocale.tr('اكتب رأيك وتجربتك في الإقامة...', 'Write about your stay...'),
                       border: OutlineInputBorder(),
                       contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     ),
@@ -3023,7 +3014,7 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
             actions: [
               TextButton(
                 onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
-                child: const Text('إلغاء'),
+                child: Text(AppLocale.tr('إلغاء', 'Cancel')),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -3033,7 +3024,7 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                 onPressed: isSubmitting ? null : () async {
                   if (commentCtrl.text.trim().isEmpty) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('يرجى كتابة تعليق أو رأي حول الإقامة.')),
+                      SnackBar(content: Text(AppLocale.tr('يرجى كتابة تعليق أو رأي حول الإقامة.', 'Please write a comment about your stay.'))),
                     );
                     return;
                   }
@@ -3050,26 +3041,35 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                       },
                       body: jsonEncode({
                         'rating': selectedRating,
-                        'guest_name': nameCtrl.text.trim().isNotEmpty ? nameCtrl.text.trim() : 'نزيل موثوق',
+                        'guest_name': nameCtrl.text.trim().isNotEmpty ? nameCtrl.text.trim() : AppLocale.tr('نزيل موثوق', 'Verified guest'),
                         'comment': commentCtrl.text.trim(),
                       }),
                     );
+                    if (res.statusCode != 200) {
+                      messenger.showSnackBar(
+                        SnackBar(content: Text(AppLocale.tr('تعذر إرسال التقييم، حاول لاحقاً.', 'Could not send the review, try again later.'))),
+                      );
+                    }
                     if (res.statusCode == 200) {
                       nav.pop();
                       _fetchReviews();
                       messenger.showSnackBar(
-                        const SnackBar(
+                        SnackBar(
                           backgroundColor: Colors.green,
-                          content: Text('شكراً لمشاركتك! تم تسجيل تقييمك بنجاح.'),
+                          content: Text(AppLocale.tr('شكراً لمشاركتك! تم تسجيل تقييمك بنجاح.', 'Thank you! Your review has been recorded.')),
                         ),
                       );
                     }
-                  } catch (_) {}
-                  setDialogState(() => isSubmitting = false);
+                  } catch (_) {
+                    messenger.showSnackBar(
+                      SnackBar(content: Text(AppLocale.tr('تعذر الاتصال بالخادم.', 'Could not reach the server.'))),
+                    );
+                  }
+                  if (context.mounted) setDialogState(() => isSubmitting = false);
                 },
                 child: isSubmitting
                     ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Text('إرسال التقييم'),
+                    : Text(AppLocale.tr('إرسال التقييم', 'Send review')),
               ),
             ],
           ),
@@ -3081,7 +3081,7 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
   void _showReplyDialog(Map<String, dynamic> review) {
     if (!MobileState.isLoggedIn) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى تسجيل الدخول أولاً للرد على تقييمات النزلاء.')),
+        SnackBar(content: Text(AppLocale.tr('يرجى تسجيل الدخول أولاً للرد على تقييمات النزلاء.', 'Sign in first to reply to reviews.'))),
       );
       return;
     }
@@ -3093,7 +3093,7 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppLocale.direction,
           child: AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             title: Row(
@@ -3102,7 +3102,7 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'الرد على تقييم (${review['guest_name'] ?? 'النزيل'})',
+                    AppLocale.tr('الرد على تقييم (${review['guest_name'] ?? 'النزيل'})', 'Reply to review (${review['guest_name'] ?? 'Guest'})'),
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -3127,13 +3127,13 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text('رد إدارة الفندق المعتمد:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  Text(AppLocale.tr('رد إدارة الفندق المعتمد:', 'Official hotel reply:'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
                   TextField(
                     controller: replyCtrl,
                     maxLines: 4,
-                    decoration: const InputDecoration(
-                      hintText: 'اكتب رد الفندق الترحيبي أو التوضيحي للنزيل...',
+                    decoration: InputDecoration(
+                      hintText: AppLocale.tr('اكتب رد الفندق الترحيبي أو التوضيحي للنزيل...', 'Write the hotel\'s reply to the guest...'),
                       border: OutlineInputBorder(),
                       contentPadding: EdgeInsets.all(10),
                     ),
@@ -3144,7 +3144,7 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('إلغاء'),
+                child: Text(AppLocale.tr('إلغاء', 'Cancel')),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF003580), foregroundColor: Colors.white),
@@ -3170,25 +3170,25 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                             nav.pop();
                             _fetchReviews();
                             messenger.showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 backgroundColor: Colors.green,
-                                content: Text('تم نشر رد إدارة الفندق بنجاح!'),
+                                content: Text(AppLocale.tr('تم نشر رد إدارة الفندق بنجاح!', 'The hotel reply was published!')),
                               ),
                             );
                           } else {
                             final err = jsonDecode(res.body);
                             messenger.showSnackBar(
-                              SnackBar(content: Text(err['message'] ?? 'فشل نشر الرد.')),
+                              SnackBar(content: Text(err['message'] ?? AppLocale.tr('فشل نشر الرد.', 'Could not publish the reply.'))),
                             );
                           }
                         } catch (_) {
                           messenger.showSnackBar(
-                            const SnackBar(content: Text('حدث خطأ أثناء إرسال الرد.')),
+                            SnackBar(content: Text(AppLocale.tr('حدث خطأ أثناء إرسال الرد.', 'Something went wrong while sending the reply.'))),
                           );
                         }
                         if (ctx.mounted) setDialogState(() => isSubmitting = false);
                       },
-                child: Text(isSubmitting ? 'جارٍ النشر...' : 'نشر الرد'),
+                child: Text(isSubmitting ? AppLocale.tr('جارٍ النشر...', 'Publishing...') : AppLocale.tr('نشر الرد', 'Publish reply')),
               ),
             ],
           ),
@@ -3225,8 +3225,8 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'تقييمات وآراء النزلاء (الريفيو)',
+                      Text(
+                        AppLocale.tr('تقييمات وآراء النزلاء (الريفيو)', 'Guest ratings and reviews'),
                         style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
                       ),
                       Text(
@@ -3269,7 +3269,7 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                       const Icon(Icons.star, color: Color(0xFF003580), size: 18),
                       const SizedBox(width: 4),
                       Text(
-                        _count > 0 ? _avgRating.toStringAsFixed(1) : 'جديد',
+                        _count > 0 ? _avgRating.toStringAsFixed(1) : AppLocale.tr('جديد', 'New'),
                         style: const TextStyle(color: Color(0xFF003580), fontWeight: FontWeight.bold, fontSize: 17),
                       ),
                     ],
@@ -3281,11 +3281,11 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _count == 0 ? 'لا توجد تقييمات بعد' : _avgRating >= 4.5 ? 'تقييم ممتاز جداً' : (_avgRating >= 4.0 ? 'تقييم رائع' : 'تقييم جيد'),
+                        _count == 0 ? AppLocale.tr('لا توجد تقييمات بعد', 'No reviews yet') : _avgRating >= 4.5 ? AppLocale.tr('تقييم ممتاز جداً', 'Outstanding rating') : (_avgRating >= 4.0 ? AppLocale.tr('تقييم رائع', 'Wonderful rating') : AppLocale.tr('تقييم جيد', 'Good rating')),
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
                       ),
                       Text(
-                        'بناءً على $_count تقييم موثق من النزلاء',
+                        AppLocale.tr('بناءً على $_count تقييم من النزلاء', 'Based on $_count guest reviews'),
                         style: const TextStyle(color: Color(0xFFE2E8F0), fontSize: 11),
                       ),
                     ],
@@ -3299,7 +3299,7 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   ),
                   onPressed: _showAddReviewDialog,
-                  child: const Text('أضف تقييمك', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  child: Text(AppLocale.tr('أضف تقييمك', 'Add your review'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                 ),
               ],
             ),
@@ -3317,11 +3317,11 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                           children: [
                             const Icon(Icons.rate_review_outlined, size: 54, color: Colors.grey),
                             const SizedBox(height: 10),
-                            const Text('لا توجد تقييمات مكتوبة لهذا الفندق حتى الآن.', style: TextStyle(color: Colors.grey)),
+                            Text(AppLocale.tr('لا توجد تقييمات مكتوبة لهذا الفندق حتى الآن.', 'There are no written reviews for this hotel yet.'), style: TextStyle(color: Colors.grey)),
                             const SizedBox(height: 12),
                             ElevatedButton(
                               onPressed: _showAddReviewDialog,
-                              child: const Text('كن أول من يكتب تقييماً'),
+                              child: Text(AppLocale.tr('كن أول من يكتب تقييماً', 'Be the first to write a review')),
                             ),
                           ],
                         ),
@@ -3349,11 +3349,11 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          r['guest_name'] ?? 'نزيل تم التحقق منه',
+                                          r['guest_name'] ?? AppLocale.tr('نزيل تم التحقق منه', 'Verified guest'),
                                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                                         ),
                                         Text(
-                                          r['time_ago'] ?? r['date'] ?? 'مؤخراً',
+                                          r['time_ago'] ?? r['date'] ?? AppLocale.tr('مؤخراً', 'Recently'),
                                           style: const TextStyle(color: Colors.grey, fontSize: 11),
                                         ),
                                       ],
@@ -3385,12 +3385,12 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Row(
+                                      Row(
                                         children: [
                                           Icon(Icons.reply_all, size: 14, color: Color(0xFF003580)),
                                           SizedBox(width: 4),
                                           Text(
-                                            'رد إدارة الفندق 🏨',
+                                            AppLocale.tr('رد إدارة الفندق 🏨', 'Hotel reply 🏨'),
                                             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF003580)),
                                           ),
                                         ],
@@ -3404,7 +3404,7 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                                   ),
                                 ),
                               ],
-                              Align(
+                              if (_canReply) Align(
                                 alignment: Alignment.centerLeft,
                                 child: TextButton.icon(
                                   style: TextButton.styleFrom(
@@ -3414,7 +3414,7 @@ class _HotelReviewsBottomSheetState extends State<HotelReviewsBottomSheet> {
                                   onPressed: () => _showReplyDialog(r),
                                   icon: const Icon(Icons.reply, size: 14, color: Color(0xFF003580)),
                                   label: Text(
-                                    (r['hotel_reply'] != null && r['hotel_reply'].toString().trim().isNotEmpty) ? 'تعديل رد الفندق' : 'الرد كإدارة الفندق',
+                                    (r['hotel_reply'] != null && r['hotel_reply'].toString().trim().isNotEmpty) ? AppLocale.tr('تعديل رد الفندق', 'Edit hotel reply') : AppLocale.tr('الرد كإدارة الفندق', 'Reply as hotel'),
                                     style: const TextStyle(fontSize: 11, color: Color(0xFF003580), fontWeight: FontWeight.bold),
                                   ),
                                 ),
@@ -3461,12 +3461,12 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
   List<dynamic> _myComplaints = [];
 
   final List<Map<String, String>> _categories = [
-    {'key': 'service', 'label': 'خدمة الغرف'},
-    {'key': 'cleanliness', 'label': 'النظافة'},
-    {'key': 'maintenance', 'label': 'صيانة'},
-    {'key': 'reception', 'label': 'الاستقبال'},
-    {'key': 'suggestion', 'label': 'اقتراح تحسين'},
-    {'key': 'other', 'label': 'أخرى'},
+    {'key': 'service', 'label': AppLocale.tr('خدمة الغرف', 'Room service')},
+    {'key': 'cleanliness', 'label': AppLocale.tr('النظافة', 'Cleanliness')},
+    {'key': 'maintenance', 'label': AppLocale.tr('صيانة', 'Maintenance')},
+    {'key': 'reception', 'label': AppLocale.tr('الاستقبال', 'Reception')},
+    {'key': 'suggestion', 'label': AppLocale.tr('اقتراح تحسين', 'Suggestion')},
+    {'key': 'other', 'label': AppLocale.tr('أخرى', 'Other')},
   ];
 
   @override
@@ -3497,10 +3497,7 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
   Future<void> _fetchMyComplaints() async {
     setState(() => _isLoadingComplaints = true);
     try {
-      final phone = _phoneCtrl.text.trim();
-      final uri = Uri.parse('${MobileState.apiUrl}/my-complaints').replace(queryParameters: {
-        if (phone.isNotEmpty) 'phone': phone,
-      });
+      final uri = Uri.parse('${MobileState.apiUrl}/my-complaints');
 
       final res = await http.get(
         uri,
@@ -3525,19 +3522,19 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
   Future<void> _submitComplaint() async {
     if (_titleCtrl.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى إدخال موضوع أو عنوان الشكوى / المقترح.')),
+        SnackBar(content: Text(AppLocale.tr('يرجى إدخال موضوع أو عنوان الشكوى / المقترح.', 'Please enter a subject for the complaint / suggestion.'))),
       );
       return;
     }
     if (_messageCtrl.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى كتابة تفاصيل الشكوى أو المقترح.')),
+        SnackBar(content: Text(AppLocale.tr('يرجى كتابة تفاصيل الشكوى أو المقترح.', 'Please write the details.'))),
       );
       return;
     }
     if (_selectedHotelId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى اختيار الفندق المعني.')),
+        SnackBar(content: Text(AppLocale.tr('يرجى اختيار الفندق المعني.', 'Please choose the hotel.'))),
       );
       return;
     }
@@ -3574,7 +3571,7 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               backgroundColor: Colors.green,
-              content: Text(body['message'] ?? 'تم إرسال الشكوى بنجاح وسيتم التواصل معك.'),
+              content: Text(body['message'] ?? AppLocale.tr('تم إرسال الشكوى بنجاح وسيتم التواصل معك.', 'Your complaint was sent and the hotel will follow up.')),
             ),
           );
         }
@@ -3583,7 +3580,7 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               backgroundColor: Colors.red,
-              content: Text(body['message'] ?? 'حدث خطأ أثناء الإرسال.'),
+              content: Text(body['message'] ?? AppLocale.tr('حدث خطأ أثناء الإرسال.', 'Something went wrong while sending.')),
             ),
           );
         }
@@ -3591,7 +3588,7 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(backgroundColor: Colors.red, content: Text('تعذر الاتصال بالخادم.')),
+          SnackBar(backgroundColor: Colors.red, content: Text(AppLocale.tr('تعذر الاتصال بالخادم.', 'Could not reach the server.'))),
         );
       }
     }
@@ -3622,12 +3619,12 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Row(
+                Row(
                   children: [
                     Icon(Icons.support_agent, color: Color(0xFF003580), size: 24),
                     SizedBox(width: 8),
                     Text(
-                      'مركز الشكاوى والمقترحات للنزلاء',
+                      AppLocale.tr('مركز الشكاوى والمقترحات للنزلاء', 'Guest complaints and suggestions'),
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
                     ),
                   ],
@@ -3642,9 +3639,9 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
             unselectedLabelColor: Colors.grey,
             indicatorColor: const Color(0xFF003580),
             indicatorWeight: 3,
-            tabs: const [
-              Tab(icon: Icon(Icons.edit_note), text: 'تقديم شكوى / مقترح'),
-              Tab(icon: Icon(Icons.track_changes), text: 'متابعة شكاويي'),
+            tabs: [
+              Tab(icon: Icon(Icons.edit_note), text: AppLocale.tr('تقديم شكوى / مقترح', 'Submit')),
+              Tab(icon: Icon(Icons.track_changes), text: AppLocale.tr('متابعة شكاويي', 'My complaints')),
             ],
           ),
           Expanded(
@@ -3664,13 +3661,13 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(color: const Color(0xFFFEBB02)),
                         ),
-                        child: const Row(
+                        child: Row(
                           children: [
                             Icon(Icons.info_outline, color: Color(0xFF003580), size: 20),
                             SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'صوتك مسموع! يتم تحويل شكواك فورياً إلى إدارة الفندق وقسم الاستقبال لمعالجتها على وجه السرعة.',
+                                AppLocale.tr('صوتك مسموع! يتم تحويل شكواك فورياً إلى إدارة الفندق وقسم الاستقبال لمعالجتها على وجه السرعة.', 'We are listening! Your complaint goes straight to the hotel management and reception.'),
                                 style: TextStyle(fontSize: 11, color: Color(0xFF0F172A), fontWeight: FontWeight.w500),
                               ),
                             ),
@@ -3680,7 +3677,7 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
                       const SizedBox(height: 14),
 
                       // Select Hotel
-                      const Text('الفندق المعني:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                      Text(AppLocale.tr('الفندق المعني:', 'Hotel:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                       const SizedBox(height: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -3705,7 +3702,7 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
                       const SizedBox(height: 12),
 
                       // Category Selector
-                      const Text('نوع الشكوى / التصنيف:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                      Text(AppLocale.tr('نوع الشكوى / التصنيف:', 'Category:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                       const SizedBox(height: 6),
                       Wrap(
                         spacing: 8,
@@ -3728,8 +3725,8 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
                           Expanded(
                             child: TextField(
                               controller: _nameCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'اسم النزيل',
+                              decoration: InputDecoration(
+                                labelText: AppLocale.tr('اسم النزيل', 'Guest name'),
                                 border: OutlineInputBorder(),
                                 contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                               ),
@@ -3740,8 +3737,8 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
                             child: TextField(
                               controller: _phoneCtrl,
                               keyboardType: TextInputType.phone,
-                              decoration: const InputDecoration(
-                                labelText: 'رقم الهاتف للتواصل',
+                              decoration: InputDecoration(
+                                labelText: AppLocale.tr('رقم الهاتف للتواصل', 'Contact phone'),
                                 border: OutlineInputBorder(),
                                 contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                               ),
@@ -3753,9 +3750,9 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
 
                       TextField(
                         controller: _roomCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'رقم الغرفة (اختياري)',
-                          hintText: 'مثال: 204 أو جناح 10',
+                        decoration: InputDecoration(
+                          labelText: AppLocale.tr('رقم الغرفة (اختياري)', 'Room number (optional)'),
+                          hintText: AppLocale.tr('مثال: 204 أو جناح 10', 'e.g. 204 or suite 10'),
                           border: OutlineInputBorder(),
                           contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         ),
@@ -3764,9 +3761,9 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
 
                       TextField(
                         controller: _titleCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'عنوان الشكوى أو المقترح *',
-                          hintText: 'مثال: ضعف التكييف، خدمة الغرف، اقتراح تحسين الإفطار',
+                        decoration: InputDecoration(
+                          labelText: AppLocale.tr('عنوان الشكوى أو المقترح *', 'Subject *'),
+                          hintText: AppLocale.tr('مثال: ضعف التكييف، خدمة الغرف، اقتراح تحسين الإفطار', 'e.g. weak air conditioning, room service, breakfast ideas'),
                           border: OutlineInputBorder(),
                           contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         ),
@@ -3776,9 +3773,9 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
                       TextField(
                         controller: _messageCtrl,
                         maxLines: 4,
-                        decoration: const InputDecoration(
-                          labelText: 'تفاصيل الشكوى أو المقترح بالكامل *',
-                          hintText: 'يرجى كتابة التفاصيل الدقيقة لنتمكن من مساعدتك بأفضل شكل...',
+                        decoration: InputDecoration(
+                          labelText: AppLocale.tr('تفاصيل الشكوى أو المقترح بالكامل *', 'Full details *'),
+                          hintText: AppLocale.tr('يرجى كتابة التفاصيل الدقيقة لنتمكن من مساعدتك بأفضل شكل...', 'Please write the details so we can help you properly...'),
                           border: OutlineInputBorder(),
                           contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         ),
@@ -3798,7 +3795,7 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
                           icon: _isSubmitting
                               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                               : const Icon(Icons.send_rounded),
-                          label: Text(_isSubmitting ? 'جارٍ الإرسال...' : 'إرسال الشكوى / المقترح للإدارة', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                          label: Text(_isSubmitting ? AppLocale.tr('جارٍ الإرسال...', 'Sending...') : AppLocale.tr('إرسال الشكوى / المقترح للإدارة', 'Send to management'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -3818,11 +3815,11 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
                                 children: [
                                   const Icon(Icons.inbox_outlined, size: 56, color: Colors.grey),
                                   const SizedBox(height: 12),
-                                  const Text('لا توجد شكاوى أو مقترحات مسجلة باسمك حالياً.', style: TextStyle(color: Colors.grey, fontSize: 14)),
+                                  Text(AppLocale.tr('لا توجد شكاوى أو مقترحات مسجلة باسمك حالياً.', 'You have no complaints or suggestions yet.'), style: TextStyle(color: Colors.grey, fontSize: 14)),
                                   const SizedBox(height: 8),
                                   TextButton.icon(
                                     icon: const Icon(Icons.refresh),
-                                    label: const Text('تحديث'),
+                                    label: Text(AppLocale.tr('تحديث', 'Refresh')),
                                     onPressed: _fetchMyComplaints,
                                   ),
                                 ],
@@ -3839,7 +3836,7 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
                                 final item = _myComplaints[idx];
                                 final status = item['status'] ?? 'new';
                                 Color statusColor = Colors.blue;
-                                String statusText = item['status_label'] ?? 'جديدة';
+                                String statusText = AppLocale.status(item['status'], item['status_label']);
                                 if (status == 'closed') {
                                   statusColor = Colors.green;
                                 } else if (status == 'in_progress') {
@@ -3864,7 +3861,7 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
                                         children: [
                                           Expanded(
                                             child: Text(
-                                              item['hotel_name'] ?? 'فندق',
+                                              item['hotel_name'] ?? AppLocale.tr('فندق', 'Hotel'),
                                               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF003580)),
                                             ),
                                           ),
@@ -3910,7 +3907,7 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
                                                 child: Column(
                                                   crossAxisAlignment: CrossAxisAlignment.start,
                                                   children: [
-                                                    const Text('رد إدارة الفندق الرسمي:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF15803D))),
+                                                    Text(AppLocale.tr('رد إدارة الفندق الرسمي:', 'Official hotel reply:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF15803D))),
                                                     const SizedBox(height: 2),
                                                     Text(
                                                       item['response'],
@@ -3932,7 +3929,7 @@ class _ComplaintsBottomSheetState extends State<ComplaintsBottomSheet> with Sing
                                             style: const TextStyle(color: Colors.grey, fontSize: 10),
                                           ),
                                           if (item['room_number'] != null)
-                                            Text('غرفة: ${item['room_number']}', style: const TextStyle(color: Colors.grey, fontSize: 10)),
+                                            Text(AppLocale.tr('غرفة: ${item['room_number']}', 'Room: ${item['room_number']}'), style: const TextStyle(color: Colors.grey, fontSize: 10)),
                                         ],
                                       ),
                                     ],
@@ -3986,21 +3983,12 @@ class _NotificationsBottomSheetState extends State<NotificationsBottomSheet> {
           _notifications = [
             {
               'id': 101,
-              'title' : 'أهلاً بك في بوابة الحجز الفندقي',
-              'message': 'استكشف الفنادق الفاخرة، العروض الترويجية، وميزات الحجز المباشر بالليرة والدولار.',
+              'title' : AppLocale.tr('أهلاً بك في بوابة الحجز الفندقي', 'Welcome to the hotel booking portal'),
+              'message': AppLocale.tr('استكشف الفنادق والعروض، وأرسل طلب حجزك مباشرة من التطبيق.', 'Explore hotels and offers, and send your booking request from the app.'),
               'type': 'welcome',
               'icon': '🏨',
               'is_read': false,
-              'time_ago': 'الآن',
-            },
-            {
-              'id': 102,
-              'title' : 'عروض الخريف والمنتجعات',
-              'message': 'خصومات تصل إلى 30% على حجوزات اللاذقية وطرطوس هذا الشهر.',
-              'type': 'offer',
-              'icon': '🏷️',
-              'is_read': true,
-              'time_ago': 'منذ يومين',
+              'time_ago': AppLocale.tr('الآن', 'Now'),
             },
           ];
           _unreadCount = 1;
@@ -4112,8 +4100,8 @@ class _NotificationsBottomSheetState extends State<NotificationsBottomSheet> {
                   children: [
                     const Icon(Icons.notifications_active, color: Color(0xFF003580), size: 24),
                     const SizedBox(width: 8),
-                    const Text(
-                      'الإشعارات والتنبيهات',
+                    Text(
+                      AppLocale.tr('الإشعارات والتنبيهات', 'Notifications'),
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
                     ),
                     if (_unreadCount > 0) ...[
@@ -4121,7 +4109,7 @@ class _NotificationsBottomSheetState extends State<NotificationsBottomSheet> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(color: Colors.redAccent, borderRadius: BorderRadius.circular(10)),
-                        child: Text('$_unreadCount جديد', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                        child: Text(AppLocale.tr('$_unreadCount جديد', '$_unreadCount new'), style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
                       ),
                     ],
                   ],
@@ -4131,7 +4119,7 @@ class _NotificationsBottomSheetState extends State<NotificationsBottomSheet> {
                     if (_unreadCount > 0)
                       TextButton(
                         onPressed: _markAllAsRead,
-                        child: const Text('تحديد الكل كمقروء', style: TextStyle(fontSize: 11)),
+                        child: Text(AppLocale.tr('تحديد الكل كمقروء', 'Mark all as read'), style: TextStyle(fontSize: 11)),
                       ),
                     IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
                   ],
@@ -4153,15 +4141,15 @@ class _NotificationsBottomSheetState extends State<NotificationsBottomSheet> {
                 children: [
                   const Icon(Icons.info_outline, color: Color(0xFF003580), size: 20),
                   const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text('سجل الدخول لاستلام إشعارات حجوزاتك والرد على الشكاوى في الوقت الفعلي.', style: TextStyle(fontSize: 11, color: Color(0xFF1E3A8A))),
+                  Expanded(
+                    child: Text(AppLocale.tr('سجل الدخول لاستلام إشعارات حجوزاتك والرد على الشكاوى في الوقت الفعلي.', 'Sign in to receive booking notifications and complaint replies.'), style: TextStyle(fontSize: 11, color: Color(0xFF1E3A8A))),
                   ),
                   TextButton(
                     onPressed: () {
                       Navigator.pop(context);
                       widget.onOpenAuth();
                     },
-                    child: const Text('دخول', style: TextStyle(fontWeight: FontWeight.bold)),
+                    child: Text(AppLocale.tr('دخول', 'Sign in'), style: TextStyle(fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),
@@ -4176,7 +4164,7 @@ class _NotificationsBottomSheetState extends State<NotificationsBottomSheet> {
                           children: [
                             const Icon(Icons.notifications_none, size: 54, color: Colors.grey),
                             const SizedBox(height: 10),
-                            const Text('لا توجد إشعارات جديدة حالياً.', style: TextStyle(color: Colors.grey, fontSize: 14)),
+                            Text(AppLocale.tr('لا توجد إشعارات جديدة حالياً.', 'No new notifications.'), style: TextStyle(color: Colors.grey, fontSize: 14)),
                           ],
                         ),
                       )
@@ -4279,6 +4267,15 @@ class _NotificationsBottomSheetState extends State<NotificationsBottomSheet> {
 // ============================================================================
 // GOOGLE MAPS & MESSAGING HELPERS
 // ============================================================================
+/// A room may be priced in one currency only; never show the other as zero.
+String priceText(dynamic usd, dynamic syp, [int nights = 1]) {
+  final u = (num.tryParse('$usd') ?? 0) * nights;
+  final s = (num.tryParse('$syp') ?? 0) * nights;
+  String n(num v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+  final parts = [if (u > 0) '\$${n(u)}', if (s > 0) AppLocale.tr('${n(s)} ل.س', 'SYP ${n(s)}')];
+  return parts.isEmpty ? AppLocale.tr('السعر عند الاستقبال', 'Price at reception') : parts.join(' / ');
+}
+
 Future<void> openGoogleMaps(BuildContext context, Map<String, dynamic> hotel) async {
   String? urlStr = hotel['google_maps_url']?.toString().trim();
   if (urlStr == null || urlStr.isEmpty) {
@@ -4295,7 +4292,7 @@ Future<void> openGoogleMaps(BuildContext context, Map<String, dynamic> hotel) as
   } catch (_) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر فتح تطبيق الخرائط. يرجى التحقق من الرابط أو اتصالك بالإنترنت.')),
+        SnackBar(content: Text(AppLocale.tr('تعذر فتح تطبيق الخرائط. يرجى التحقق من الرابط أو اتصالك بالإنترنت.', 'Could not open the maps app. Check the link or your internet connection.'))),
       );
     }
   }
@@ -4304,7 +4301,7 @@ Future<void> openGoogleMaps(BuildContext context, Map<String, dynamic> hotel) as
 Future<void> openHotelMessageDialog(BuildContext context, Map<String, dynamic> hotel, VoidCallback onOpenAuth) async {
   if (!MobileState.isLoggedIn) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('يرجى تسجيل الدخول أولاً للتواصل ومراسلة إدارة الفندق.')),
+      SnackBar(content: Text(AppLocale.tr('يرجى تسجيل الدخول أولاً للتواصل ومراسلة إدارة الفندق.', 'Sign in first to message the hotel.'))),
     );
     onOpenAuth();
     return;
@@ -4328,7 +4325,7 @@ Future<void> openHotelMessageDialog(BuildContext context, Map<String, dynamic> h
   if (contactUserId == null) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر تحديد حساب إدارة هذا الفندق حالياً.')),
+        SnackBar(content: Text(AppLocale.tr('تعذر تحديد حساب إدارة هذا الفندق حالياً.', 'Could not find this hotel\'s contact account.'))),
       );
     }
     return;
@@ -4340,7 +4337,7 @@ Future<void> openHotelMessageDialog(BuildContext context, Map<String, dynamic> h
   showDialog(
     context: context,
     builder: (ctx) => Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLocale.direction,
       child: AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
@@ -4349,7 +4346,7 @@ Future<void> openHotelMessageDialog(BuildContext context, Map<String, dynamic> h
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'مراسلة إدارة ${hotel['name']}',
+                AppLocale.tr('مراسلة إدارة ${hotel['name']}', 'Message ${hotel['name']}'),
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
               ),
             ),
@@ -4359,13 +4356,13 @@ Future<void> openHotelMessageDialog(BuildContext context, Map<String, dynamic> h
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('اكتب رسالتك أو استفسارك وسيصل فوراً إلى إدارة واستقبال الفندق:', style: TextStyle(fontSize: 12, color: Colors.grey)),
+            Text(AppLocale.tr('اكتب رسالتك أو استفسارك وسيصل فوراً إلى إدارة واستقبال الفندق:', 'Write your message and it goes to the hotel management and reception:'), style: TextStyle(fontSize: 12, color: Colors.grey)),
             const SizedBox(height: 12),
             TextField(
               controller: msgCtrl,
               maxLines: 4,
-              decoration: const InputDecoration(
-                hintText: 'اكتب نص رسالتك هنا...',
+              decoration: InputDecoration(
+                hintText: AppLocale.tr('اكتب نص رسالتك هنا...', 'Type your message...'),
                 border: OutlineInputBorder(),
                 contentPadding: EdgeInsets.all(12),
               ),
@@ -4373,7 +4370,7 @@ Future<void> openHotelMessageDialog(BuildContext context, Map<String, dynamic> h
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF003580), foregroundColor: Colors.white),
             onPressed: () async {
@@ -4396,17 +4393,17 @@ Future<void> openHotelMessageDialog(BuildContext context, Map<String, dynamic> h
                 if (sendRes.statusCode == 200 || sendRes.statusCode == 201) {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('تم إرسال رسالتك بنجاح!')),
+                      SnackBar(content: Text(AppLocale.tr('تم إرسال رسالتك بنجاح!', 'Your message was sent!'))),
                     );
                     Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (_) => Directionality(
-                          textDirection: TextDirection.rtl,
+                          textDirection: AppLocale.direction,
                           child: ConversationChatScreen(
                             contact: {
                               'id': contactUserId,
-                              'name': hotel['name'] ?? 'إدارة الفندق',
+                              'name': hotel['name'] ?? AppLocale.tr('إدارة الفندق', 'Hotel management'),
                               'role': 'hotel_manager',
                               'hotel_name': hotel['name'],
                             },
@@ -4415,10 +4412,20 @@ Future<void> openHotelMessageDialog(BuildContext context, Map<String, dynamic> h
                       ),
                     );
                   }
+                } else if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(AppLocale.tr('تعذر إرسال الرسالة.', 'Could not send the message.'))),
+                  );
                 }
-              } catch (_) {}
+              } catch (_) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(AppLocale.tr('تعذر الاتصال بالخادم.', 'Could not reach the server.'))),
+                  );
+                }
+              }
             },
-            child: const Text('إرسال الآن'),
+            child: Text(AppLocale.tr('إرسال الآن', 'Send')),
           ),
         ],
       ),
@@ -4488,7 +4495,7 @@ class _MessengerScreenState extends State<MessengerScreen> {
     if (!MobileState.isLoggedIn) {
       return Scaffold(
         appBar: AppBar(
-          title: const Text('الرسائل والمحادثات'),
+          title: Text(AppLocale.tr('الرسائل والمحادثات', 'Messages and conversations')),
           backgroundColor: const Color(0xFF003580),
           foregroundColor: Colors.white,
         ),
@@ -4500,10 +4507,10 @@ class _MessengerScreenState extends State<MessengerScreen> {
               children: [
                 const Icon(Icons.forum_outlined, size: 68, color: Color(0xFF003580)),
                 const SizedBox(height: 16),
-                const Text('صندوق الرسائل والمحادثات المباشرة', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                Text(AppLocale.tr('صندوق الرسائل والمحادثات المباشرة', 'Direct messages'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
-                const Text(
-                  'سجل الدخول للتواصل مع إدارات الفنادق ومتابعة استفساراتك وحجوزاتك السابقة مثل الماسنجر.',
+                Text(
+                  AppLocale.tr('سجل الدخول للتواصل مع إدارات الفنادق ومتابعة استفساراتك وحجوزاتك السابقة مثل الماسنجر.', 'Sign in to contact hotels and follow your questions and bookings.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.grey, fontSize: 13),
                 ),
@@ -4516,7 +4523,7 @@ class _MessengerScreenState extends State<MessengerScreen> {
                   ),
                   onPressed: widget.onOpenAuth,
                   icon: const Icon(Icons.login),
-                  label: const Text('تسجيل الدخول / إنشاء حساب'),
+                  label: Text(AppLocale.tr('تسجيل الدخول / إنشاء حساب', 'Sign in / Create account')),
                 ),
               ],
             ),
@@ -4527,7 +4534,7 @@ class _MessengerScreenState extends State<MessengerScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('💬 الرسائل والمحادثات'),
+        title: Text(AppLocale.tr('💬 الرسائل والمحادثات', '💬 Messages')),
         backgroundColor: const Color(0xFF003580),
         foregroundColor: Colors.white,
         actions: [
@@ -4548,10 +4555,10 @@ class _MessengerScreenState extends State<MessengerScreen> {
                       children: [
                         const Icon(Icons.chat_bubble_outline, size: 64, color: Colors.grey),
                         const SizedBox(height: 14),
-                        const Text('لا توجد محادثات سابقة حالياً', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        Text(AppLocale.tr('لا توجد محادثات سابقة حالياً', 'No conversations yet'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 8),
-                        const Text(
-                          'يظهر هنا فقط من قمت بمراسلتهم سابقاً أو من أرسلوا لك رسائل (مثل الماسنجر).\nيمكنك بدء محادثة جديدة عبر الضغط على "مراسلة الفندق" في بطاقة الفندق.',
+                        Text(
+                          AppLocale.tr('يظهر هنا فقط من قمت بمراسلتهم سابقاً أو من أرسلوا لك رسائل (مثل الماسنجر).\nيمكنك بدء محادثة جديدة عبر الضغط على "مراسلة الفندق" في بطاقة الفندق.', 'Only people you have messaged, or who messaged you, appear here.\nStart a new conversation with "Message hotel" on a hotel card.'),
                           textAlign: TextAlign.center,
                           style: TextStyle(color: Colors.grey, fontSize: 12),
                         ),
@@ -4559,7 +4566,7 @@ class _MessengerScreenState extends State<MessengerScreen> {
                         OutlinedButton.icon(
                           onPressed: () => _fetchConversations(),
                           icon: const Icon(Icons.refresh),
-                          label: const Text('تحديث المحادثات'),
+                          label: Text(AppLocale.tr('تحديث المحادثات', 'Refresh conversations')),
                         ),
                       ],
                     ),
@@ -4581,7 +4588,7 @@ class _MessengerScreenState extends State<MessengerScreen> {
                               radius: 24,
                               backgroundColor: const Color(0xFF003580),
                               child: Text(
-                                (c['name'] ?? 'ف')[0],
+                                (c['name'] ?? AppLocale.tr('ف', 'H'))[0],
                                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
                               ),
                             ),
@@ -4630,12 +4637,12 @@ class _MessengerScreenState extends State<MessengerScreen> {
                                   borderRadius: BorderRadius.circular(4),
                                   border: Border.all(color: Colors.red.shade300, width: 0.8),
                                 ),
-                                child: const Row(
+                                child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(Icons.lock_outline, size: 11, color: Color(0xFFDC2626)),
                                     SizedBox(width: 4),
-                                    Text('تعميم رسمي • لا يمكن الرد', style: TextStyle(fontSize: 10, color: Color(0xFFDC2626), fontWeight: FontWeight.bold)),
+                                    Text(AppLocale.tr('تعميم رسمي • لا يمكن الرد', 'Official announcement • replies off'), style: TextStyle(fontSize: 10, color: Color(0xFFDC2626), fontWeight: FontWeight.bold)),
                                   ],
                                 ),
                               )
@@ -4648,7 +4655,7 @@ class _MessengerScreenState extends State<MessengerScreen> {
                                 ),
                               ),
                             Text(
-                              c['last_message'] ?? 'لا توجد رسائل',
+                              c['last_message'] ?? AppLocale.tr('لا توجد رسائل', 'No messages'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -4664,7 +4671,7 @@ class _MessengerScreenState extends State<MessengerScreen> {
                             context,
                             MaterialPageRoute(
                               builder: (_) => Directionality(
-                                textDirection: TextDirection.rtl,
+                                textDirection: AppLocale.direction,
                                 child: ConversationChatScreen(contact: c),
                               ),
                             ),
@@ -4731,12 +4738,18 @@ class _ConversationChatScreenState extends State<ConversationChatScreen> {
           'Accept': 'application/json',
         },
       );
+      await MobileState.expireIfUnauthorized(res);
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
         if (mounted) {
-          setState(() {
-            _messages = body['data'] ?? [];
-          });
+          final List<dynamic> messages = body['data'] ?? [];
+          final hasNew = messages.length > _messages.length;
+          setState(() => _messages = messages);
+          if (hasNew) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (_scrollCtrl.hasClients) _scrollCtrl.jumpTo(_scrollCtrl.position.maxScrollExtent);
+            });
+          }
         }
       }
     } catch (_) {}
@@ -4764,8 +4777,20 @@ class _ConversationChatScreenState extends State<ConversationChatScreen> {
       );
       if (res.statusCode == 200 || res.statusCode == 201) {
         _fetchMessages(silent: true);
+      } else {
+        _sendFailed(text);
       }
-    } catch (_) {}
+    } catch (_) {
+      _sendFailed(text);
+    }
+  }
+
+  void _sendFailed(String text) {
+    if (!mounted) return;
+    _msgCtrl.text = text;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocale.tr('تعذر إرسال الرسالة، حاول مجدداً.', 'Could not send the message, try again.'))),
+    );
   }
 
   @override
@@ -4777,9 +4802,9 @@ class _ConversationChatScreenState extends State<ConversationChatScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.contact['name'] ?? 'محادثة', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            Text(widget.contact['name'] ?? AppLocale.tr('محادثة', 'Conversation'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             if (widget.contact['hotel_name'] != null)
-              Text('إدارة ${widget.contact['hotel_name']}', style: const TextStyle(fontSize: 11, color: Colors.white70))
+              Text(AppLocale.tr('إدارة ${widget.contact['hotel_name']}', '${widget.contact['hotel_name']} management'), style: const TextStyle(fontSize: 11, color: Colors.white70))
             else if (widget.contact['role_label'] != null)
               Text(widget.contact['role_label'], style: const TextStyle(fontSize: 11, color: Colors.white70)),
           ],
@@ -4797,7 +4822,7 @@ class _ConversationChatScreenState extends State<ConversationChatScreen> {
             child: _isLoading && _messages.isEmpty
                 ? const Center(child: CircularProgressIndicator())
                 : _messages.isEmpty
-                    ? const Center(child: Text('لا توجد رسائل بعد. ابدأ المحادثة الآن.'))
+                    ? Center(child: Text(AppLocale.tr('لا توجد رسائل بعد. ابدأ المحادثة الآن.', 'No messages yet. Start the conversation.')))
                     : ListView.builder(
                         controller: _scrollCtrl,
                         padding: const EdgeInsets.all(16),
@@ -4843,7 +4868,7 @@ class _ConversationChatScreenState extends State<ConversationChatScreen> {
                                           Text(
                                             (m['subject'] != null && m['subject'].toString().isNotEmpty)
                                                 ? m['subject']
-                                                : 'تعميم رسمي من إدارة التطبيق',
+                                                : AppLocale.tr('تعميم رسمي من إدارة التطبيق', 'Official announcement from the app'),
                                             style: TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.bold,
@@ -4892,11 +4917,11 @@ class _ConversationChatScreenState extends State<ConversationChatScreen> {
                                             errorBuilder: (ctx, err, stack) => Container(
                                               padding: const EdgeInsets.all(10),
                                               color: Colors.grey.shade200,
-                                              child: const Row(
+                                              child: Row(
                                                 children: [
                                                   Icon(Icons.broken_image, size: 18),
                                                   SizedBox(width: 6),
-                                                  Text('صورة مرفقة (اضغط للعرض)', style: TextStyle(fontSize: 11)),
+                                                  Text(AppLocale.tr('صورة مرفقة (اضغط للعرض)', 'Image attachment (tap to view)'), style: TextStyle(fontSize: 11)),
                                                 ],
                                               ),
                                             ),
@@ -4926,7 +4951,7 @@ class _ConversationChatScreenState extends State<ConversationChatScreen> {
                                               const SizedBox(width: 6),
                                               Flexible(
                                                 child: Text(
-                                                  'فتح وتحميل المرفق 📎',
+                                                  AppLocale.tr('فتح وتحميل المرفق 📎', 'Open attachment 📎'),
                                                   style: TextStyle(
                                                     fontSize: 12,
                                                     fontWeight: FontWeight.bold,
@@ -4951,7 +4976,7 @@ class _ConversationChatScreenState extends State<ConversationChatScreen> {
                                       if (m['allow_reply'] == false) ...[
                                         const Icon(Icons.lock_outline, size: 10, color: Colors.grey),
                                         const SizedBox(width: 3),
-                                        const Text('بدون رد  • ', style: TextStyle(fontSize: 9, color: Colors.grey)),
+                                        Text(AppLocale.tr('بدون رد  • ', 'No reply  • '), style: TextStyle(fontSize: 9, color: Colors.grey)),
                                       ],
                                       Text(
                                         m['time'] ?? '',
@@ -4985,18 +5010,18 @@ class _ConversationChatScreenState extends State<ConversationChatScreen> {
                         child: const Icon(Icons.lock_rounded, color: Color(0xFFDC2626), size: 18),
                       ),
                       const SizedBox(width: 12),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'رسالة تعميمية من إدارة التطبيق',
+                              AppLocale.tr('رسالة تعميمية من إدارة التطبيق', 'Announcement from the app administration'),
                               style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF991B1B)),
                             ),
                             SizedBox(height: 2),
                             Text(
-                              'خاصية الرد معطلة من قبل الإدارة لهذه الرسالة الرسمية.',
+                              AppLocale.tr('خاصية الرد معطلة من قبل الإدارة لهذه الرسالة الرسمية.', 'Replies are turned off for this official message.'),
                               style: TextStyle(fontSize: 11, color: Color(0xFFB91C1C)),
                             ),
                           ],
@@ -5014,7 +5039,7 @@ class _ConversationChatScreenState extends State<ConversationChatScreen> {
                         child: TextField(
                           controller: _msgCtrl,
                           decoration: InputDecoration(
-                            hintText: 'اكتب رسالتك...',
+                            hintText: AppLocale.tr('اكتب رسالتك...', 'Type a message...'),
                             hintStyle: const TextStyle(fontSize: 12, color: Colors.grey),
                             filled: true,
                             fillColor: const Color(0xFFF1F5F9),
@@ -5075,14 +5100,14 @@ class _OffersScreenState extends State<OffersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('🏷️ العروض والباقات الترويجية'),
+        title: Text(AppLocale.tr('🏷️ العروض والباقات الترويجية', '🏷️ Offers and packages')),
         backgroundColor: const Color(0xFF003580),
         foregroundColor: Colors.white,
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _offers.isEmpty
-              ? const Center(child: Text('لا توجد عروض حالية.'))
+              ? Center(child: Text(AppLocale.tr('لا توجد عروض حالية.', 'No offers right now.')))
               : ListView.builder(
                   padding: const EdgeInsets.all(16),
                   itemCount: _offers.length,
@@ -5118,7 +5143,7 @@ class _OffersScreenState extends State<OffersScreen> {
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                         decoration: BoxDecoration(color: Colors.red, borderRadius: BorderRadius.circular(8)),
-                                        child: Text('خصم ${o['discount_percentage']}%', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
+                                        child: Text(AppLocale.tr('خصم ${o['discount_percentage']}%', '${o['discount_percentage']}% off'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
                                       ),
                                   ],
                                 ),
@@ -5161,6 +5186,43 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     }
   }
 
+  Future<void> _cancelBooking(dynamic id) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: AppLocale.direction,
+        child: AlertDialog(
+          title: Text(AppLocale.tr('إلغاء الحجز', 'Cancel booking')),
+          content: Text(AppLocale.tr('هل تريد إلغاء هذا الحجز؟', 'Do you want to cancel this booking?')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocale.tr('تراجع', 'Back'))),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppLocale.tr('نعم، ألغِ الحجز', 'Yes, cancel it'), style: TextStyle(color: Colors.red))),
+          ],
+        ),
+      ),
+    );
+    if (sure != true) return;
+    String message = AppLocale.tr('تعذر الاتصال بالخادم.', 'Could not reach the server.');
+    try {
+      final res = await http.post(
+        Uri.parse('${MobileState.apiUrl}/bookings/$id/cancel'),
+        headers: {'Authorization': 'Bearer ${MobileState.token}', 'Accept': 'application/json'},
+      );
+      await MobileState.expireIfUnauthorized(res);
+      message = jsonDecode(res.body)['message'] ?? AppLocale.tr('تعذر إلغاء الحجز.', 'Could not cancel the booking.');
+    } catch (_) {}
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    _fetchBookings();
+  }
+
+  Color _statusColor(dynamic status) => switch (status) {
+        'pending' => const Color(0xFF92400E),
+        'cancelled' => const Color(0xFF991B1B),
+        'checked_out' => const Color(0xFF475569),
+        _ => const Color(0xFF166534),
+      };
+
   Future<void> _fetchBookings() async {
     setState(() => _isLoading = true);
     try {
@@ -5180,7 +5242,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   Widget build(BuildContext context) {
     if (!MobileState.isLoggedIn) {
       return Scaffold(
-        appBar: AppBar(title: const Text('حجوزاتي وإقاماتي'), backgroundColor: const Color(0xFF003580), foregroundColor: Colors.white),
+        appBar: AppBar(title: Text(AppLocale.tr('حجوزاتي وإقاماتي', 'My bookings and stays')), backgroundColor: const Color(0xFF003580), foregroundColor: Colors.white),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -5189,14 +5251,14 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
               children: [
                 const Icon(Icons.hotel_class_outlined, size: 64, color: Color(0xFF003580)),
                 const SizedBox(height: 16),
-                const Text('إدارة ومتابعة حجوزاتك', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                Text(AppLocale.tr('إدارة ومتابعة حجوزاتك', 'Track your bookings'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
-                const Text('سجل الدخول لمشاهدة تفاصيل حجزك، الفواتير، ومواعيد الدخول والمغادرة.', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+                Text(AppLocale.tr('سجل الدخول لمشاهدة تفاصيل حجزك، الفواتير، ومواعيد الدخول والمغادرة.', 'Sign in to see your booking details, check-in and check-out dates.'), textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
                 const SizedBox(height: 20),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF003580), foregroundColor: Colors.white),
                   onPressed: widget.onOpenAuth,
-                  child: const Text('تسجيل الدخول'),
+                  child: Text(AppLocale.tr('تسجيل الدخول', 'Sign in')),
                 ),
               ],
             ),
@@ -5207,7 +5269,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('حجوزاتي وإقاماتي'),
+        title: Text(AppLocale.tr('حجوزاتي وإقاماتي', 'My bookings and stays')),
         backgroundColor: const Color(0xFF003580),
         foregroundColor: Colors.white,
         actions: [
@@ -5217,7 +5279,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _bookings.isEmpty
-              ? const Center(child: Text('لا توجد لديك حجوزات مسجلة حالياً.'))
+              ? Center(child: Text(AppLocale.tr('لا توجد لديك حجوزات مسجلة حالياً.', 'You have no bookings yet.')))
               : ListView.builder(
                   padding: const EdgeInsets.all(16),
                   itemCount: _bookings.length,
@@ -5238,21 +5300,29 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                 Text(b['hotel_name'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(6)),
-                                  child: Text(b['status_label'] ?? '', style: const TextStyle(color: Color(0xFF166534), fontSize: 11, fontWeight: FontWeight.bold)),
+                                  decoration: BoxDecoration(color: _statusColor(b['status']).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
+                                  child: Text(AppLocale.status(b['status'], b['status_label']), style: TextStyle(color: _statusColor(b['status']), fontSize: 11, fontWeight: FontWeight.bold)),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 4),
-                            Text('غرفة: ${b['room_number']} (${b['room_type']})', style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                            Text(AppLocale.tr('غرفة: ${b['room_number']} (${b['room_type']})', 'Room: ${b['room_number']} (${b['room_type']})'), style: const TextStyle(color: Colors.grey, fontSize: 12)),
                             const SizedBox(height: 8),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text('من: ${b['check_in']} إلى ${b['check_out']}', style: const TextStyle(fontSize: 12)),
+                                Text(AppLocale.tr('من: ${b['check_in']} إلى ${b['check_out']}', 'From ${b['check_in']} to ${b['check_out']}'), style: const TextStyle(fontSize: 12)),
                                 Text(b['total_price_formatted'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF003580))),
                               ],
                             ),
+                            if (b['can_cancel'] == true)
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton(
+                                  onPressed: () => _cancelBooking(b['id']),
+                                  child: Text(AppLocale.tr('إلغاء الحجز', 'Cancel booking'), style: TextStyle(color: Colors.red)),
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -5277,14 +5347,14 @@ class ProfileScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('الملف الشخصي'),
+        title: Text(AppLocale.tr('الملف الشخصي', 'Profile')),
         backgroundColor: const Color(0xFF003580),
         foregroundColor: Colors.white,
         actions: [
           if (MobileState.isLoggedIn)
             IconButton(
               icon: const Icon(Icons.refresh),
-              tooltip: 'تحديث البيانات',
+              tooltip: AppLocale.tr('تحديث البيانات', 'Refresh data'),
               onPressed: () async {
                 await MobileState.refreshProfile();
                 onLoginChanged();
@@ -5301,14 +5371,14 @@ class ProfileScreen extends StatelessWidget {
                     const SizedBox(height: 40),
                     const Icon(Icons.account_circle, size: 80, color: Color(0xFF003580)),
                     const SizedBox(height: 16),
-                    const Text('حسابك في بوابة الفنادق', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    Text(AppLocale.tr('حسابك في بوابة الفنادق', 'Your account'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
-                    const Text('سجل الدخول لإدارة بياناتك، الحجوزات، والرسائل.', style: TextStyle(color: Colors.grey)),
+                    Text(AppLocale.tr('سجل الدخول لإدارة بياناتك، الحجوزات، والرسائل.', 'Sign in to manage your details, bookings and messages.'), style: TextStyle(color: Colors.grey)),
                     const SizedBox(height: 20),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF003580), foregroundColor: Colors.white),
                       onPressed: onOpenAuth,
-                      child: const Text('تسجيل الدخول / إنشاء حساب'),
+                      child: Text(AppLocale.tr('تسجيل الدخول / إنشاء حساب', 'Sign in / Create account')),
                     ),
                   ],
                 ),
@@ -5344,7 +5414,7 @@ class ProfileScreen extends StatelessWidget {
                         context,
                         MaterialPageRoute(
                           builder: (_) => Directionality(
-                            textDirection: TextDirection.rtl,
+                            textDirection: AppLocale.direction,
                             child: EditProfileScreen(
                               onSaved: onLoginChanged,
                             ),
@@ -5354,7 +5424,7 @@ class ProfileScreen extends StatelessWidget {
                       onLoginChanged();
                     },
                     icon: const Icon(Icons.edit, size: 18),
-                    label: const Text('تعديل الملف الشخصي ✏️', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                    label: Text(AppLocale.tr('تعديل الملف الشخصي ✏️', 'Edit profile ✏️'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   ),
 
                   const SizedBox(height: 20),
@@ -5366,13 +5436,13 @@ class ProfileScreen extends StatelessWidget {
                       children: [
                         ListTile(
                           leading: const Icon(Icons.person, color: Color(0xFF003580)),
-                          title: const Text('الاسم الكامل للعرض', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                          title: Text(AppLocale.tr('الاسم الكامل للعرض', 'Display name'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                           subtitle: Text(user?['name'] ?? '—', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                         ),
                         const Divider(height: 1),
                         ListTile(
                           leading: const Icon(Icons.badge_outlined, color: Color(0xFF003580)),
-                          title: const Text('الاسم الأول والأب والكنية', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                          title: Text(AppLocale.tr('الاسم الأول والأب والكنية', 'First, father\'s and last name'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                           subtitle: Text(
                             '${user?['first_name'] ?? ''} ${user?['father_name'] ?? ''} ${user?['last_name'] ?? ''}'.trim().isNotEmpty
                                 ? '${user?['first_name'] ?? ''} ${user?['father_name'] ?? ''} ${user?['last_name'] ?? ''}'.trim()
@@ -5383,42 +5453,42 @@ class ProfileScreen extends StatelessWidget {
                         const Divider(height: 1),
                         ListTile(
                           leading: const Icon(Icons.phone, color: Color(0xFF003580)),
-                          title: const Text('رقم الهاتف / الجوال', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                          title: Text(AppLocale.tr('رقم الهاتف / الجوال', 'Phone number'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                           subtitle: Text(user?['phone'] ?? '—', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                         ),
                         const Divider(height: 1),
                         ListTile(
                           leading: const Icon(Icons.flag_outlined, color: Color(0xFF003580)),
-                          title: const Text('الجنسية', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                          subtitle: Text(user?['nationality'] ?? 'سوري', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                          title: Text(AppLocale.tr('الجنسية', 'Nationality'), style: TextStyle(fontSize: 12, color: Colors.grey)),
+                          subtitle: Text(AppLocale.data(user?['nationality'] ?? 'سوري'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                         ),
                         const Divider(height: 1),
                         ListTile(
                           leading: const Icon(Icons.cake_outlined, color: Color(0xFF003580)),
-                          title: const Text('تاريخ الميلاد', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                          title: Text(AppLocale.tr('تاريخ الميلاد', 'Date of birth'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                           subtitle: Text(user?['birth_date'] ?? '—', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                         ),
                         const Divider(height: 1),
                         ListTile(
                           leading: const Icon(Icons.home_outlined, color: Color(0xFF003580)),
-                          title: const Text('عنوان الإقامة / السكن', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                          title: Text(AppLocale.tr('عنوان الإقامة / السكن', 'Home address'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                           subtitle: Text(user?['address'] ?? '—', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                         ),
                         const Divider(height: 1),
                         ListTile(
                           leading: const Icon(Icons.credit_card, color: Color(0xFF003580)),
-                          title: const Text('الوثيقة الثبوتية والرقم الوطني', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                          title: Text(AppLocale.tr('الوثيقة الثبوتية والرقم الوطني', 'ID document and national number'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                           subtitle: Text(
-                            '${(user?['id_type'] == 'passport' ? 'جواز سفر' : (user?['id_type'] == 'residence' ? 'إقامة' : (user?['id_type'] == 'driver_license' ? 'رخصة قيادة' : 'الهوية الوطنية')))}: ${user?['id_number'] ?? user?['national_id'] ?? '—'}',
+                            AppLocale.tr('${(user?['id_type'] == 'passport' ? 'جواز سفر' : (user?['id_type'] == 'residence' ? 'إقامة' : (user?['id_type'] == 'driver_license' ? 'رخصة قيادة' : 'الهوية الوطنية')))}: ${user?['id_number'] ?? user?['national_id'] ?? '—'}', '${(user?['id_type'] == 'passport' ? 'Passport' : (user?['id_type'] == 'residence' ? 'Residence permit' : (user?['id_type'] == 'driver_license' ? "Driver's licence" : 'National ID')))}: ${user?['id_number'] ?? user?['national_id'] ?? '—'}'),
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                           ),
                         ),
                         const Divider(height: 1),
                         ListTile(
                           leading: const Icon(Icons.verified_user_outlined, color: Color(0xFF003580)),
-                          title: const Text('نوع الحساب وحالة التفعيل', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                          title: Text(AppLocale.tr('نوع الحساب وحالة التفعيل', 'Account type and verification'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                           subtitle: Text(
-                            '${user?['role'] ?? 'نزيل'}  •  ${user?['is_verified'] == true ? 'حساب مؤكد ومفعل ✓' : 'بانتظار التفعيل'}',
+                            AppLocale.tr('${AppLocale.role(user?['role'])}  •  ${user?['is_verified'] == true ? 'حساب مؤكد ومفعل ✓' : 'بانتظار التفعيل'}', '${AppLocale.role(user?['role'])}  •  ${user?['is_verified'] == true ? 'Verified account ✓' : 'Awaiting verification'}'),
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                           ),
                         ),
@@ -5435,11 +5505,11 @@ class ProfileScreen extends StatelessWidget {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     onPressed: () async {
-                      await MobileState.clearSession();
+                      await MobileState.logout();
                       onLoginChanged();
                     },
                     icon: const Icon(Icons.logout),
-                    label: const Text('تسجيل الخروج'),
+                    label: Text(AppLocale.tr('تسجيل الخروج', 'Sign out')),
                   ),
                   const SizedBox(height: 20),
                 ],
@@ -5523,9 +5593,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       initialDate: initial,
       firstDate: DateTime(1930),
       lastDate: now,
-      helpText: 'اختر تاريخ الميلاد',
-      cancelText: 'إلغاء',
-      confirmText: 'تأكيد',
+      helpText: AppLocale.tr('اختر تاريخ الميلاد', 'Choose date of birth'),
+      cancelText: AppLocale.tr('إلغاء', 'Cancel'),
+      confirmText: AppLocale.tr('تأكيد', 'Confirm'),
     );
     if (picked != null) {
       setState(() {
@@ -5575,19 +5645,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               backgroundColor: Colors.green,
-              content: Text(body['message'] ?? 'تم حفظ وتحديث الملف الشخصي بنجاح'),
+              content: Text(body['message'] ?? AppLocale.tr('تم حفظ وتحديث الملف الشخصي بنجاح', 'Profile saved')),
             ),
           );
           Navigator.pop(context);
         }
       } else {
         setState(() {
-          _errorMessage = body['message'] ?? 'تعذر حفظ البيانات، يرجى التحقق من المدخلات.';
+          _errorMessage = body['message'] ?? AppLocale.tr('تعذر حفظ البيانات، يرجى التحقق من المدخلات.', 'Could not save, please check your entries.');
         });
       }
     } catch (_) {
       setState(() {
-        _errorMessage = 'حدث خطأ في الاتصال بالسيرفر.';
+        _errorMessage = AppLocale.tr('حدث خطأ في الاتصال بالسيرفر.', 'Could not connect to the server.');
       });
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -5598,7 +5668,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('تعديل الملف الشخصي'),
+        title: Text(AppLocale.tr('تعديل الملف الشخصي', 'Edit profile')),
         backgroundColor: const Color(0xFF003580),
         foregroundColor: Colors.white,
       ),
@@ -5639,11 +5709,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
                           Icon(Icons.person, color: Color(0xFF003580), size: 20),
                           SizedBox(width: 8),
-                          Text('1. البيانات الشخصية وبيانات الاتصال', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF003580))),
+                          Text(AppLocale.tr('1. البيانات الشخصية وبيانات الاتصال', '1. Personal and contact details'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF003580))),
                         ],
                       ),
                       const Divider(height: 24),
@@ -5651,45 +5721,45 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       // الاسم الأول
                       TextFormField(
                         controller: _firstNameCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'الاسم الأول *',
+                        decoration: InputDecoration(
+                          labelText: AppLocale.tr('الاسم الأول *', 'First name *'),
                           prefixIcon: Icon(Icons.person_outline),
                           border: OutlineInputBorder(),
                         ),
-                        validator: (v) => (v == null || v.trim().isEmpty) ? 'الاسم الأول مطلوب' : null,
+                        validator: (v) => (v == null || v.trim().isEmpty) ? AppLocale.tr('الاسم الأول مطلوب', 'First name is required') : null,
                       ),
                       const SizedBox(height: 12),
 
                       // اسم الأب
                       TextFormField(
                         controller: _fatherNameCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'اسم الأب *',
+                        decoration: InputDecoration(
+                          labelText: AppLocale.tr('اسم الأب *', 'Father\'s name *'),
                           prefixIcon: Icon(Icons.person_outline),
                           border: OutlineInputBorder(),
                         ),
-                        validator: (v) => (v == null || v.trim().isEmpty) ? 'اسم الأب مطلوب' : null,
+                        validator: (v) => (v == null || v.trim().isEmpty) ? AppLocale.tr('اسم الأب مطلوب', 'Father\'s name is required') : null,
                       ),
                       const SizedBox(height: 12),
 
                       // النسبة / الكنية
                       TextFormField(
                         controller: _lastNameCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'النسبة / الكنية *',
+                        decoration: InputDecoration(
+                          labelText: AppLocale.tr('النسبة / الكنية *', 'Last name *'),
                           prefixIcon: Icon(Icons.person_outline),
                           border: OutlineInputBorder(),
                         ),
-                        validator: (v) => (v == null || v.trim().isEmpty) ? 'النسبة / الكنية مطلوبة' : null,
+                        validator: (v) => (v == null || v.trim().isEmpty) ? AppLocale.tr('النسبة / الكنية مطلوبة', 'Last name is required') : null,
                       ),
                       const SizedBox(height: 12),
 
                       // الاسم الكامل للعرض
                       TextFormField(
                         controller: _nameCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'الاسم الكامل للعرض',
-                          hintText: 'يتم تكوينه تلقائياً إذا ترك فارغاً',
+                        decoration: InputDecoration(
+                          labelText: AppLocale.tr('الاسم الكامل للعرض', 'Display name'),
+                          hintText: AppLocale.tr('يتم تكوينه تلقائياً إذا ترك فارغاً', 'Generated automatically if left empty'),
                           prefixIcon: Icon(Icons.badge_outlined),
                           border: OutlineInputBorder(),
                         ),
@@ -5700,20 +5770,20 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       TextFormField(
                         controller: _phoneCtrl,
                         keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(
-                          labelText: 'رقم الهاتف / الجوال *',
+                        decoration: InputDecoration(
+                          labelText: AppLocale.tr('رقم الهاتف / الجوال *', 'Phone number *'),
                           prefixIcon: Icon(Icons.phone),
                           border: OutlineInputBorder(),
                         ),
-                        validator: (v) => (v == null || v.trim().isEmpty) ? 'رقم الهاتف مطلوب' : null,
+                        validator: (v) => (v == null || v.trim().isEmpty) ? AppLocale.tr('رقم الهاتف مطلوب', 'Phone number is required') : null,
                       ),
                       const SizedBox(height: 12),
 
                       // الجنسية
                       TextFormField(
                         controller: _nationalityCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'الجنسية',
+                        decoration: InputDecoration(
+                          labelText: AppLocale.tr('الجنسية', 'Nationality'),
                           prefixIcon: Icon(Icons.flag_outlined),
                           border: OutlineInputBorder(),
                         ),
@@ -5726,7 +5796,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         readOnly: true,
                         onTap: _pickBirthDate,
                         decoration: InputDecoration(
-                          labelText: 'تاريخ الميلاد',
+                          labelText: AppLocale.tr('تاريخ الميلاد', 'Date of birth'),
                           hintText: 'YYYY-MM-DD',
                           prefixIcon: const Icon(Icons.cake_outlined),
                           suffixIcon: IconButton(
@@ -5742,8 +5812,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       TextFormField(
                         controller: _addressCtrl,
                         maxLines: 2,
-                        decoration: const InputDecoration(
-                          labelText: 'عنوان السكن / الإقامة الدائم',
+                        decoration: InputDecoration(
+                          labelText: AppLocale.tr('عنوان السكن / الإقامة الدائم', 'Permanent home address'),
                           prefixIcon: Icon(Icons.home_outlined),
                           border: OutlineInputBorder(),
                         ),
@@ -5764,11 +5834,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
                           Icon(Icons.assignment_ind, color: Color(0xFF003580), size: 20),
                           SizedBox(width: 8),
-                          Text('2. الوثائق الثبوتية', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF003580))),
+                          Text(AppLocale.tr('2. الوثائق الثبوتية', '2. ID documents'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF003580))),
                         ],
                       ),
                       const Divider(height: 24),
@@ -5776,16 +5846,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       // نوع الوثيقة
                       DropdownButtonFormField<String>(
                         value: _idType,
-                        decoration: const InputDecoration(
-                          labelText: 'نوع الوثيقة',
+                        decoration: InputDecoration(
+                          labelText: AppLocale.tr('نوع الوثيقة', 'Document type'),
                           prefixIcon: Icon(Icons.credit_card),
                           border: OutlineInputBorder(),
                         ),
-                        items: const [
-                          DropdownMenuItem(value: 'national_id', child: Text('الهوية الوطنية / البطاقة الشخصية')),
-                          DropdownMenuItem(value: 'passport', child: Text('جواز السفر')),
-                          DropdownMenuItem(value: 'residence', child: Text('بطاقة إقامة')),
-                          DropdownMenuItem(value: 'driver_license', child: Text('رخصة قيادة')),
+                        items: [
+                          DropdownMenuItem(value: 'national_id', child: Text(AppLocale.tr('الهوية الوطنية / البطاقة الشخصية', 'National ID card'))),
+                          DropdownMenuItem(value: 'passport', child: Text(AppLocale.tr('جواز السفر', 'Passport'))),
+                          DropdownMenuItem(value: 'residence', child: Text(AppLocale.tr('بطاقة إقامة', 'Residence card'))),
+                          DropdownMenuItem(value: 'driver_license', child: Text(AppLocale.tr('رخصة قيادة', 'Driver\'s licence'))),
                         ],
                         onChanged: (val) {
                           if (val != null) setState(() => _idType = val);
@@ -5796,8 +5866,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       // رقم الوثيقة
                       TextFormField(
                         controller: _idNumberCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'رقم الوثيقة / الجواز / الرقم الوطني',
+                        decoration: InputDecoration(
+                          labelText: AppLocale.tr('رقم الوثيقة / الجواز / الرقم الوطني', 'Document / passport / national number'),
                           prefixIcon: Icon(Icons.numbers),
                           border: OutlineInputBorder(),
                         ),
@@ -5820,7 +5890,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 icon: _isLoading
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                     : const Icon(Icons.save),
-                label: const Text('حفظ التعديلات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                label: Text(AppLocale.tr('حفظ التعديلات', 'Save changes'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               ),
               const SizedBox(height: 20),
             ],
@@ -5884,10 +5954,10 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
           _pendingEmail = body['email'] ?? _emailCtrl.text.trim();
         });
       } else {
-        setState(() => _err = body['message'] ?? 'فشل تسجيل الدخول.');
+        setState(() => _err = body['message'] ?? AppLocale.tr('فشل تسجيل الدخول.', 'Sign in failed.'));
       }
     } catch (_) {
-      setState(() => _err = 'تعذر الاتصال بالخادم.');
+      setState(() => _err = AppLocale.tr('تعذر الاتصال بالخادم.', 'Could not reach the server.'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -5901,17 +5971,17 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
     final passConfirm = _passConfirmCtrl.text;
 
     if (name.isEmpty || email.isEmpty || pass.isEmpty || passConfirm.isEmpty) {
-      setState(() => _err = 'يرجى ملء جميع الحقول المطلوبة (*).');
+      setState(() => _err = AppLocale.tr('يرجى ملء جميع الحقول المطلوبة (*).', 'Please fill in all required (*) fields.'));
       return;
     }
 
-    if (pass.length < 6) {
-      setState(() => _err = 'يجب ألا تقل كلمة المرور عن 6 أحرف.');
+    if (pass.length < 8) {
+      setState(() => _err = AppLocale.tr('يجب ألا تقل كلمة المرور عن 8 أحرف.', 'The password must be at least 8 characters.'));
       return;
     }
 
     if (pass != passConfirm) {
-      setState(() => _err = 'تأكيد كلمة المرور غير متطابق.');
+      setState(() => _err = AppLocale.tr('تأكيد كلمة المرور غير متطابق.', 'The password confirmation does not match.'));
       return;
     }
 
@@ -5944,7 +6014,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
           _pendingEmail = body?['email'] ?? email;
         });
       } else {
-        String msg = body?['message'] ?? 'فشل إنشاء الحساب.';
+        String msg = body?['message'] ?? AppLocale.tr('فشل إنشاء الحساب.', 'Could not create the account.');
         if (body?['errors'] != null && body!['errors'] is Map && (body['errors'] as Map).isNotEmpty) {
           final firstErr = (body['errors'] as Map).values.first;
           if (firstErr is List && firstErr.isNotEmpty) {
@@ -5954,7 +6024,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
         setState(() => _err = msg);
       }
     } catch (_) {
-      setState(() => _err = 'تعذر الاتصال بالخادم.');
+      setState(() => _err = AppLocale.tr('تعذر الاتصال بالخادم.', 'Could not reach the server.'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -5982,10 +6052,10 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
         await MobileState.saveSession(body['token'], body['user']);
         widget.onSuccess();
       } else {
-        setState(() => _err = body['message'] ?? 'رمز التحقق غير صحيح.');
+        setState(() => _err = body['message'] ?? AppLocale.tr('رمز التحقق غير صحيح.', 'Incorrect verification code.'));
       }
     } catch (_) {
-      setState(() => _err = 'تعذر الاتصال بالخادم.');
+      setState(() => _err = AppLocale.tr('تعذر الاتصال بالخادم.', 'Could not reach the server.'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -6007,13 +6077,13 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
       if (res.statusCode == 200 && body['status'] == 'success') {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم إرسال كود تفعيل جديد من info@ahmadinsights.online بنجاح.')),
+          SnackBar(content: Text(AppLocale.tr('تم إرسال كود تفعيل جديد من info@ahmadinsights.online بنجاح.', 'A new activation code was sent from info@ahmadinsights.online.'))),
         );
       } else {
-        setState(() => _err = body['message'] ?? 'فشل إعادة الإرسال.');
+        setState(() => _err = body['message'] ?? AppLocale.tr('فشل إعادة الإرسال.', 'Could not resend.'));
       }
     } catch (_) {
-      setState(() => _err = 'تعذر الاتصال بالخادم.');
+      setState(() => _err = AppLocale.tr('تعذر الاتصال بالخادم.', 'Could not reach the server.'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -6037,7 +6107,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
           Future<void> sendResetEmail() async {
             final email = resetEmailCtrl.text.trim();
             if (email.isEmpty) {
-              setDialogState(() => dialogErr = 'يرجى إدخال البريد الإلكتروني.');
+              setDialogState(() => dialogErr = AppLocale.tr('يرجى إدخال البريد الإلكتروني.', 'Please enter your email.'));
               return;
             }
             setDialogState(() {
@@ -6059,18 +6129,18 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                 setDialogState(() {
                   step = 2;
                   dialogLoading = false;
-                  dialogSuccess = 'تم إرسال كود الاستعادة المكون من 6 أرقام من (info@ahmadinsights.online) إلى بريدك.';
+                  dialogSuccess = AppLocale.tr('تم إرسال كود الاستعادة المكون من 6 أرقام من (info@ahmadinsights.online) إلى بريدك.', 'A 6-digit reset code was sent from (info@ahmadinsights.online) to your email.');
                 });
               } else {
                 setDialogState(() {
                   dialogLoading = false;
-                  dialogErr = data?['message'] ?? 'هذا البريد غير مسجل كحساب نزيل لدينا.';
+                  dialogErr = data?['message'] ?? AppLocale.tr('هذا البريد غير مسجل كحساب نزيل لدينا.', 'This email is not registered as a guest account.');
                 });
               }
             } catch (_) {
               setDialogState(() {
                 dialogLoading = false;
-                dialogErr = 'تعذر الاتصال بالخادم.';
+                dialogErr = AppLocale.tr('تعذر الاتصال بالخادم.', 'Could not reach the server.');
               });
             }
           }
@@ -6082,15 +6152,15 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
             final passConfirm = newPassConfirmCtrl.text;
 
             if (code.isEmpty || pass.isEmpty || passConfirm.isEmpty) {
-              setDialogState(() => dialogErr = 'يرجى إكمال جميع الحقول المطلوبة.');
+              setDialogState(() => dialogErr = AppLocale.tr('يرجى إكمال جميع الحقول المطلوبة.', 'Please complete all required fields.'));
               return;
             }
-            if (pass.length < 6) {
-              setDialogState(() => dialogErr = 'يجب ألا تقل كلمة المرور عن 6 أحرف.');
+            if (pass.length < 8) {
+              setDialogState(() => dialogErr = AppLocale.tr('يجب ألا تقل كلمة المرور عن 8 أحرف.', 'The password must be at least 8 characters.'));
               return;
             }
             if (pass != passConfirm) {
-              setDialogState(() => dialogErr = 'تأكيد كلمة المرور غير متطابق.');
+              setDialogState(() => dialogErr = AppLocale.tr('تأكيد كلمة المرور غير متطابق.', 'The password confirmation does not match.'));
               return;
             }
 
@@ -6120,25 +6190,25 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                   _emailCtrl.text = email;
                   _passCtrl.text = pass;
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('تم تعيين كلمة المرور الجديدة بنجاح! يمكنك الآن تسجيل الدخول.')),
+                    SnackBar(content: Text(AppLocale.tr('تم تعيين كلمة المرور الجديدة بنجاح! يمكنك الآن تسجيل الدخول.', 'Your new password is set. You can sign in now.'))),
                   );
                 }
               } else {
                 setDialogState(() {
                   dialogLoading = false;
-                  dialogErr = data?['message'] ?? 'كود الاستعادة غير صحيح أو منتهي الصلاحية.';
+                  dialogErr = data?['message'] ?? AppLocale.tr('كود الاستعادة غير صحيح أو منتهي الصلاحية.', 'The reset code is wrong or expired.');
                 });
               }
             } catch (_) {
               setDialogState(() {
                 dialogLoading = false;
-                dialogErr = 'تعذر الاتصال بالخادم.';
+                dialogErr = AppLocale.tr('تعذر الاتصال بالخادم.', 'Could not reach the server.');
               });
             }
           }
 
           return Directionality(
-            textDirection: TextDirection.rtl,
+            textDirection: AppLocale.direction,
             child: AlertDialog(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               title: Row(
@@ -6149,8 +6219,8 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                     child: const Icon(Icons.lock_reset, color: Color(0xFF003580), size: 24),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text('استعادة كلمة المرور', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  Expanded(
+                    child: Text(AppLocale.tr('استعادة كلمة المرور', 'Reset password'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),
@@ -6175,8 +6245,8 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                       ),
 
                     if (step == 1) ...[
-                      const Text(
-                        'خاص بالزبائن المسجلين: أدخل بريدك الإلكتروني وسنرسل لك كود الاستعادة المكون من 6 أرقام من (info@ahmadinsights.online):',
+                      Text(
+                        AppLocale.tr('خاص بالزبائن المسجلين: أدخل بريدك الإلكتروني وسنرسل لك كود الاستعادة المكون من 6 أرقام من (info@ahmadinsights.online):', 'For registered guests: enter your email and we will send a 6-digit reset code from (info@ahmadinsights.online):'),
                         style: TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.4),
                       ),
                       const SizedBox(height: 14),
@@ -6184,14 +6254,14 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                         controller: resetEmailCtrl,
                         keyboardType: TextInputType.emailAddress,
                         decoration: InputDecoration(
-                          labelText: 'البريد الإلكتروني المسجل *',
+                          labelText: AppLocale.tr('البريد الإلكتروني المسجل *', 'Registered email *'),
                           prefixIcon: const Icon(Icons.email_outlined),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
                     ] else ...[
-                      const Text(
-                        'أدخل كود الاستعادة المكون من 6 أرقام المرسل إلى بريدك، ثم أدخل كلمة المرور الجديدة:',
+                      Text(
+                        AppLocale.tr('أدخل كود الاستعادة المكون من 6 أرقام المرسل إلى بريدك، ثم أدخل كلمة المرور الجديدة:', 'Enter the 6-digit code sent to your email, then your new password:'),
                         style: TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.4),
                       ),
                       const SizedBox(height: 14),
@@ -6201,7 +6271,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 4),
                         decoration: InputDecoration(
-                          labelText: 'كود الاستعادة (6 أرقام) *',
+                          labelText: AppLocale.tr('كود الاستعادة (6 أرقام) *', 'Reset code (6 digits) *'),
                           prefixIcon: const Icon(Icons.vpn_key_outlined),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
@@ -6211,7 +6281,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                         controller: newPassCtrl,
                         obscureText: true,
                         decoration: InputDecoration(
-                          labelText: 'كلمة المرور الجديدة *',
+                          labelText: AppLocale.tr('كلمة المرور الجديدة *', 'New password *'),
                           prefixIcon: const Icon(Icons.lock_outline),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
@@ -6221,7 +6291,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                         controller: newPassConfirmCtrl,
                         obscureText: true,
                         decoration: InputDecoration(
-                          labelText: 'تأكيد كلمة المرور الجديدة *',
+                          labelText: AppLocale.tr('تأكيد كلمة المرور الجديدة *', 'Confirm new password *'),
                           prefixIcon: const Icon(Icons.lock_reset),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
@@ -6233,7 +6303,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text('إلغاء'),
+                  child: Text(AppLocale.tr('إلغاء', 'Cancel')),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
@@ -6244,7 +6314,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                   onPressed: dialogLoading ? null : (step == 1 ? sendResetEmail : submitNewPassword),
                   child: dialogLoading
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      : Text(step == 1 ? 'إرسال كود الاستعادة' : 'حفظ كلمة المرور'),
+                      : Text(step == 1 ? AppLocale.tr('إرسال كود الاستعادة', 'Send reset code') : AppLocale.tr('حفظ كلمة المرور', 'Save password')),
                 ),
               ],
             ),
@@ -6290,119 +6360,18 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
         if (mounted) setState(() => _loading = false);
         return;
       }
-      _openGoogleSignInDialogFallback(e.description ?? e.code.toString());
-    } catch (e) {
-      // If native SDK fails or Google Play Services is missing, fall back to Google dialog
-      _openGoogleSignInDialogFallback(e.toString());
+      _showGoogleError();
+    } catch (_) {
+      _showGoogleError();
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
-  void _openGoogleSignInDialogFallback([String? originalError]) {
-    final gmailCtrl = TextEditingController(text: _emailCtrl.text.isNotEmpty ? _emailCtrl.text : '');
-    final gnameCtrl = TextEditingController(text: _nameCtrl.text.isNotEmpty ? _nameCtrl.text : '');
-
-    showDialog(
-      context: context,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(10)),
-                child: const Text('G', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.red)),
-              ),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Text('تسجيل الدخول بحساب Google الرسمي', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              ),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'يمكنك التوجه مباشرة لصفحة الدخول الرسمية لـ Google Accounts بحسابك الحقيقي أو تأكيد بريدك على Gmail:',
-                style: TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.4),
-              ),
-              const SizedBox(height: 14),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: const Color(0xFF1E293B),
-                  side: BorderSide(color: Colors.grey.shade300),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                icon: const Icon(Icons.open_in_browser, color: Color(0xFF003580), size: 20),
-                label: const Text('التوجه المباشر لحساب Google في المتصفح 🌐', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                onPressed: () async {
-                  final webGoogleUrl = Uri.parse('${MobileState.apiUrl.replaceAll('/api', '')}/auth/google');
-                  if (await canLaunchUrl(webGoogleUrl)) {
-                    await launchUrl(webGoogleUrl, mode: LaunchMode.externalApplication);
-                  }
-                },
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(child: Divider(color: Colors.grey.shade300)),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Text('أو تأكيد Gmail سريعاً', style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
-                  ),
-                  Expanded(child: Divider(color: Colors.grey.shade300)),
-                ],
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: gmailCtrl,
-                keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  labelText: 'بريدك على Gmail الحقيقي *',
-                  hintText: 'yourname@gmail.com',
-                  prefixIcon: const Icon(Icons.email_outlined),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: gnameCtrl,
-                decoration: InputDecoration(
-                  labelText: 'اسمك الكامل',
-                  hintText: 'الاسم كما في حساب جوجل',
-                  prefixIcon: const Icon(Icons.person_outline),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF003580),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              onPressed: () {
-                final email = gmailCtrl.text.trim();
-                final name = gnameCtrl.text.trim();
-                if (email.isEmpty) return;
-                Navigator.pop(ctx);
-                _executeGoogleLogin(email, name);
-              },
-              child: const Text('متابعة الدخول'),
-            ),
-          ],
-        ),
-      ),
-    );
+  void _showGoogleError() {
+    if (mounted) {
+      setState(() => _err = AppLocale.tr('تعذر تسجيل الدخول بحساب Google. يمكنك الدخول بالبريد الإلكتروني وكلمة المرور.', 'Google sign-in failed. You can sign in with email and password.'));
+    }
   }
 
   Future<void> _executeGoogleLogin(String email, String name, {String? googleId, String? idToken}) async {
@@ -6433,10 +6402,10 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
         await MobileNotificationService.checkNewNotifications();
         widget.onSuccess();
       } else {
-        setState(() => _err = body?['message'] ?? 'تعذر تسجيل الدخول بحساب Google.');
+        setState(() => _err = body?['message'] ?? AppLocale.tr('تعذر تسجيل الدخول بحساب Google.', 'Google sign-in failed.'));
       }
     } catch (_) {
-      setState(() => _err = 'تعذر الاتصال بالخادم.');
+      setState(() => _err = AppLocale.tr('تعذر الاتصال بالخادم.', 'Could not reach the server.'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -6467,7 +6436,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
 
             // Step 1: Verification Code
             if (_isVerifyingCode) ...[
-              const Text('رمز تأكيد وتفعيل الحساب 🔑', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+              Text(AppLocale.tr('رمز تأكيد وتفعيل الحساب 🔑', 'Account verification code 🔑'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.all(12),
@@ -6477,7 +6446,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                   border: Border.all(color: const Color(0xFFBFDBFE)),
                 ),
                 child: Text(
-                  'تم إرسال كود التفعيل المكون من 6 أرقام من البريد الرسمي (info@ahmadinsights.online) إلى بريدك:\n$_pendingEmail\nيرجى مراجعة صندوق الوارد لإدخال الكود أدناه.',
+                  AppLocale.tr('تم إرسال كود التفعيل المكون من 6 أرقام من البريد الرسمي (info@ahmadinsights.online) إلى بريدك:\n$_pendingEmail\nيرجى مراجعة صندوق الوارد لإدخال الكود أدناه.', 'A 6-digit activation code was sent from (info@ahmadinsights.online) to:\n$_pendingEmail\nCheck your inbox and enter the code below.'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 12, color: Color(0xFF003580), fontWeight: FontWeight.w600, height: 1.5),
                 ),
@@ -6499,19 +6468,19 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF003580), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
                 onPressed: _loading ? null : _submitVerifyCode,
-                child: _loading ? const CircularProgressIndicator(color: Colors.white) : const Text('تأكيد الدخول والتفعيل', style: TextStyle(fontWeight: FontWeight.bold)),
+                child: _loading ? const CircularProgressIndicator(color: Colors.white) : Text(AppLocale.tr('تأكيد الدخول والتفعيل', 'Verify and sign in'), style: TextStyle(fontWeight: FontWeight.bold)),
               ),
               const SizedBox(height: 8),
               TextButton.icon(
                 onPressed: _loading ? null : _resendCode,
                 icon: const Icon(Icons.refresh, size: 16),
-                label: const Text('إعادة إرسال رمز التفعيل إلى بريدك'),
+                label: Text(AppLocale.tr('إعادة إرسال رمز التفعيل إلى بريدك', 'Resend the code to your email')),
               ),
             ]
             // Step 2: Login or Register Form
             else ...[
               Text(
-                _isRegister ? 'إنشاء حساب نزيل جديد' : 'تسجيل الدخول إلى حسابك',
+                _isRegister ? AppLocale.tr('إنشاء حساب نزيل جديد', 'Create a guest account') : AppLocale.tr('تسجيل الدخول إلى حسابك', 'Sign in to your account'),
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
@@ -6521,49 +6490,49 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
               if (_isRegister) ...[
                 TextField(
                   controller: _nameCtrl,
-                  decoration: const InputDecoration(labelText: 'الاسم الكامل *', prefixIcon: Icon(Icons.person_outline)),
+                  decoration: InputDecoration(labelText: AppLocale.tr('الاسم الكامل *', 'Full name *'), prefixIcon: Icon(Icons.person_outline)),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _emailCtrl,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(labelText: 'البريد الإلكتروني *', prefixIcon: Icon(Icons.email_outlined)),
+                  decoration: InputDecoration(labelText: AppLocale.tr('البريد الإلكتروني *', 'Email *'), prefixIcon: Icon(Icons.email_outlined)),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _phoneCtrl,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'رقم الهاتف / الجوال', prefixIcon: Icon(Icons.phone_outlined)),
+                  decoration: InputDecoration(labelText: AppLocale.tr('رقم الهاتف / الجوال', 'Phone number'), prefixIcon: Icon(Icons.phone_outlined)),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _passCtrl,
                   obscureText: true,
-                  decoration: const InputDecoration(labelText: 'كلمة المرور *', prefixIcon: Icon(Icons.lock_outline)),
+                  decoration: InputDecoration(labelText: AppLocale.tr('كلمة المرور *', 'Password *'), prefixIcon: Icon(Icons.lock_outline)),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _passConfirmCtrl,
                   obscureText: true,
-                  decoration: const InputDecoration(labelText: 'تأكيد كلمة المرور *', prefixIcon: Icon(Icons.lock_reset)),
+                  decoration: InputDecoration(labelText: AppLocale.tr('تأكيد كلمة المرور *', 'Confirm password *'), prefixIcon: Icon(Icons.lock_reset)),
                 ),
               ] else ...[
                 TextField(
                   controller: _emailCtrl,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(labelText: 'البريد الإلكتروني *', prefixIcon: Icon(Icons.email_outlined)),
+                  decoration: InputDecoration(labelText: AppLocale.tr('البريد الإلكتروني *', 'Email *'), prefixIcon: Icon(Icons.email_outlined)),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _passCtrl,
                   obscureText: true,
-                  decoration: const InputDecoration(labelText: 'كلمة المرور *', prefixIcon: Icon(Icons.lock_outline)),
+                  decoration: InputDecoration(labelText: AppLocale.tr('كلمة المرور *', 'Password *'), prefixIcon: Icon(Icons.lock_outline)),
                 ),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton(
                     onPressed: _openForgotPasswordDialog,
-                    child: const Text('نسيت كلمة المرور؟', style: TextStyle(fontSize: 12, color: Color(0xFF003580), fontWeight: FontWeight.bold)),
+                    child: Text(AppLocale.tr('نسيت كلمة المرور؟', 'Forgot your password?'), style: TextStyle(fontSize: 12, color: Color(0xFF003580), fontWeight: FontWeight.bold)),
                   ),
                 ),
               ],
@@ -6572,7 +6541,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF003580), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
                 onPressed: _loading ? null : (_isRegister ? _submitRegister : _submitLogin),
-                child: _loading ? const CircularProgressIndicator(color: Colors.white) : Text(_isRegister ? 'إكمال التسجيل واستلام كود التفعيل 📨' : 'تسجيل الدخول', style: const TextStyle(fontWeight: FontWeight.bold)),
+                child: _loading ? const CircularProgressIndicator(color: Colors.white) : Text(_isRegister ? AppLocale.tr('إكمال التسجيل واستلام كود التفعيل 📨', 'Register and get the activation code 📨') : AppLocale.tr('تسجيل الدخول', 'Sign in'), style: const TextStyle(fontWeight: FontWeight.bold)),
               ),
               const SizedBox(height: 12),
 
@@ -6585,7 +6554,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                 ),
                 onPressed: _loading ? null : _signInWithGoogleNative,
                 icon: const Text('G', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.red)),
-                label: const Text('المتابعة بحساب Google الرسمي'),
+                label: Text(AppLocale.tr('المتابعة بحساب Google الرسمي', 'Continue with Google')),
               ),
               const SizedBox(height: 12),
 
@@ -6596,7 +6565,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                     _err = null;
                   });
                 },
-                child: Text(_isRegister ? 'لديك حساب بالفعل؟ سجل الدخول' : 'ليس لديك حساب؟ سجل حساباً جديداً'),
+                child: Text(_isRegister ? AppLocale.tr('لديك حساب بالفعل؟ سجل الدخول', 'Already have an account? Sign in') : AppLocale.tr('ليس لديك حساب؟ سجل حساباً جديداً', 'No account? Create one')),
               ),
             ],
           ],

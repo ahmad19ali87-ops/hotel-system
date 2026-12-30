@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
 use App\Models\Complaint;
 use App\Models\Guest;
 use App\Models\Hotel;
@@ -35,13 +36,10 @@ class ComplaintController extends Controller
 
         $guestId = null;
         if ($user) {
+            // The phone number is typed by the user, so it cannot identify a guest record
             $guest = Guest::where('hotel_id', $hotelId)
-                ->where(function ($q) use ($user) {
-                    $q->where('email', $user->email);
-                    if ($user->phone) {
-                        $q->orWhere('phone', $user->phone);
-                    }
-                })->first();
+                ->where(fn ($q) => $q->where('user_id', $user->id)->orWhere('email', $user->email))
+                ->first();
             $guestId = $guest?->id;
         }
 
@@ -72,7 +70,7 @@ class ComplaintController extends Controller
         $complaint = Complaint::create($owner + [
             'hotel_id' => $hotelId,
             'guest_id' => $guestId,
-            'booking_id' => $validated['booking_id'] ?? null,
+            'booking_id' => $this->ownBookingId($user, $validated['booking_id'] ?? null, $hotelId),
             'room_id' => $roomId,
             'title' => $title,
             'message' => $validated['message'] . (! empty($validated['phone']) ? "\nهاتف للتواصل: " . $validated['phone'] : '') . (! empty($validated['guest_name']) ? " (النزيل: " . $validated['guest_name'] . ")" : ''),
@@ -111,6 +109,19 @@ class ComplaintController extends Controller
                 'created_at' => $complaint->created_at->format('Y-m-d H:i'),
             ],
         ]);
+    }
+
+    /** A booking may only be attached by the guest who owns it */
+    private function ownBookingId($user, $bookingId, int $hotelId): ?int
+    {
+        if (! $user || ! $bookingId) {
+            return null;
+        }
+
+        return Booking::where('hotel_id', $hotelId)->whereKey($bookingId)
+            ->where(fn ($q) => $q->where('created_by', $user->id)
+                ->orWhereHas('guest', fn ($g) => $g->where('user_id', $user->id)))
+            ->value('id');
     }
 
     /**

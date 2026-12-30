@@ -16,9 +16,9 @@ use Illuminate\Support\Facades\Route;
 */
 Route::prefix('auth')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
-    Route::post('/register', [AuthController::class, 'register']);
-    Route::post('/verify-code', [AuthController::class, 'verifyCode']);
-    Route::post('/resend-code', [AuthController::class, 'resendCode']);
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,10,register');
+    Route::post('/verify-code', [AuthController::class, 'verifyCode'])->middleware('throttle:15,10,verify');
+    Route::post('/resend-code', [AuthController::class, 'resendCode'])->middleware('throttle:5,10,resend');
     Route::post('/google-login', [AuthController::class, 'googleLogin']);
     Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:3,10,forgot');
     Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,10,reset');
@@ -27,7 +27,7 @@ Route::prefix('auth')->group(function () {
 Route::get('/hotels', [HotelController::class, 'index']);
 Route::get('/hotels/{id}', [HotelController::class, 'show']);
 Route::get('/hotels/{id}/reviews', [HotelController::class, 'reviews']);
-Route::post('/hotels/{id}/reviews', [HotelController::class, 'storeReview']);
+Route::post('/hotels/{id}/reviews', [HotelController::class, 'storeReview'])->middleware('throttle:5,60,review');
 Route::post('/hotels/{id}/reviews/{reviewId}/reply', [HotelController::class, 'replyToReview'])->middleware('auth:sanctum');
 Route::get('/hotels/{id}/contact-user', [HotelController::class, 'contactUser']);
 Route::get('/destinations', [HotelController::class, 'destinations']);
@@ -36,7 +36,7 @@ Route::get('/banners', [HotelController::class, 'appBanners']);
 Route::get('/offers', [HotelController::class, 'offers']);
 
 // Guest Complaints & Suggestions (Open for guests, optional sanctum auth handled inside)
-Route::post('/complaints', [ComplaintController::class, 'store']);
+Route::post('/complaints', [ComplaintController::class, 'store'])->middleware('throttle:5,60,complaint');
 Route::get('/my-complaints', [ComplaintController::class, 'myComplaints']);
 
 /*

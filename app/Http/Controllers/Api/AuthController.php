@@ -537,10 +537,10 @@ class AuthController extends Controller
         $request->validate([
             'email' => 'required|email',
             'code' => 'required|string',
-            'password' => 'required|string|min:6|confirmed',
+            'password' => 'required|string|min:8|confirmed',
         ], [
             'password.confirmed' => 'تأكيد كلمة المرور غير متطابق.',
-            'password.min' => 'يجب ألا تقل كلمة المرور عن 6 أحرف.',
+            'password.min' => 'يجب ألا تقل كلمة المرور عن 8 أحرف.',
             'code.required' => 'كود التحقق مطلوب.',
         ]);
 
@@ -602,6 +602,8 @@ class AuthController extends Controller
         ]);
 
         DB::table('password_reset_tokens')->where('email', $email)->delete();
+        // Sign out every device that used the old password
+        $user->tokens()->delete();
 
         return response()->json([
             'status' => 'success',

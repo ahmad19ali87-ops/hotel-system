@@ -11,6 +11,7 @@ use App\Services\FileSecurityService;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ChatController extends Controller
 {
@@ -90,8 +91,9 @@ class ChatController extends Controller
             return [
                 'id' => $c->id,
                 'name' => $displayName,
-                'email' => $c->email,
-                'phone' => $c->phone ?? '',
+                // guests never receive staff contact details
+                'email' => $user->role === 'guest' ? '' : $c->email,
+                'phone' => $user->role === 'guest' ? '' : ($c->phone ?? ''),
                 'role' => $c->role,
                 'role_label' => $roleLabel,
                 'hotel_id' => $c->hotel_id,
@@ -101,6 +103,8 @@ class ChatController extends Controller
                 'allow_reply' => $allowReply,
                 'last_message' => $lastMsg ? $lastMsg->body : '',
                 'last_time' => $lastMsg ? $lastMsg->created_at->diffForHumans() : '',
+                'last_message_id' => $lastMsg?->id,
+                'last_message_at' => $lastMsg ? $lastMsg->created_at->diffForHumans() : '',
                 'last_timestamp' => $lastMsg ? $lastMsg->created_at->timestamp : 0,
                 'unread_count' => $unreadCount,
             ];
@@ -238,6 +242,8 @@ class ChatController extends Controller
         // Direct 1-on-1 Messenger message to a specific user
         if ($request->filled('receiver_id')) {
             $receiver = User::findOrFail($request->receiver_id);
+
+            abort_unless($this->mayMessage($user, $receiver), 403, 'لا يمكنك مراسلة هذا الحساب.');
 
             // Prevent replying to broadcast / no-reply announcements from administration
             $isReplyBlocked = Message::where('sender_id', $receiver->id)
@@ -377,5 +383,29 @@ class ChatController extends Controller
             ],
         ]);
     }
-}
 
+    /**
+     * Without this anyone could message any account id and then read its
+     * name, email and phone from the contacts list.
+     */
+    private function mayMessage(User $user, User $receiver): bool
+    {
+        if (in_array($user->role, ['super_admin', 'platform_admin'], true)) {
+            return true;
+        }
+
+        // Replying to someone who wrote first
+        if (Message::where('sender_id', $receiver->id)->where('receiver_id', $user->id)->exists()) {
+            return true;
+        }
+
+        if ($user->role === 'guest') {
+            return $receiver->role !== 'guest' && $receiver->hotel_id
+                && Hotel::whereKey($receiver->hotel_id)->where('is_visible', true)->exists();
+        }
+
+        // Staff accounts are created by managers: they may reach guests, their own team and the platform
+        return in_array($receiver->role, ['guest', 'super_admin', 'platform_admin'], true)
+            || ($user->hotel_id && (int) $receiver->hotel_id === (int) $user->hotel_id);
+    }
+}

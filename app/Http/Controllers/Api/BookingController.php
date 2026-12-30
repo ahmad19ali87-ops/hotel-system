@@ -12,6 +12,7 @@ use App\Services\NotificationService;
 use App\Services\RoomAvailabilityService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BookingController extends Controller
 {
@@ -30,57 +31,65 @@ class BookingController extends Controller
         ]);
 
         $user = $request->user();
-        $room = Room::where('hotel_id', $validated['hotel_id'])->findOrFail($validated['room_id']);
+        $hotel = Hotel::where('is_visible', true)->findOrFail($validated['hotel_id']);
 
-        // Check if room is free on those dates
-        RoomAvailabilityService::assertFree($room, $validated['check_in'], $validated['check_out']);
+        // Lock the room so two guests cannot take it at the same moment
+        [$room, $booking, $nights, $currency, $totalUsd, $totalSyp] = DB::transaction(function () use ($validated, $user, $hotel) {
+            $room = Room::where('hotel_id', $hotel->id)->lockForUpdate()->findOrFail($validated['room_id']);
 
-        // Calculate nights and price
-        $nights = max(1, Carbon::parse($validated['check_in'])->diffInDays(Carbon::parse($validated['check_out'])));
-        $currency = $validated['currency'] ?? 'USD';
+            // Check if room is free on those dates
+            RoomAvailabilityService::assertFree($room, $validated['check_in'], $validated['check_out']);
 
-        $priceUsdPerNight = (float) ($room->price_usd ?? 0);
-        $priceSypPerNight = (float) ($room->price ?: ($room->price_syp ?? 0));
+            // Calculate nights and price
+            $nights = max(1, (int) Carbon::parse($validated['check_in'])->diffInDays(Carbon::parse($validated['check_out'])));
 
-        $totalUsd = $priceUsdPerNight * $nights;
-        $totalSyp = $priceSypPerNight * $nights;
+            $totalUsd = (float) ($room->price_usd ?? 0) * $nights;
+            $totalSyp = (float) ($room->price ?: ($room->price_syp ?? 0)) * $nights;
 
-        // Sync or find guest record for this hotel
-        $guest = Guest::firstOrCreate(
-            ['hotel_id' => $validated['hotel_id'], 'user_id' => $user->id],
-            [
-                'name' => $user->name,
-                'email' => $user->email,
-                'phone' => $user->phone,
-                'nationality' => $user->nationality ?? 'سوري',
-                'id_number' => $user->id_number ?: $user->national_id,
-            ]
-        );
+            // A room priced in one currency only must not be booked at zero in the other
+            $currency = $validated['currency'] ?? 'USD';
+            if ($currency === 'USD' && $totalUsd <= 0 && $totalSyp > 0) {
+                $currency = 'SYP';
+            } elseif ($currency === 'SYP' && $totalSyp <= 0 && $totalUsd > 0) {
+                $currency = 'USD';
+            }
 
-        $booking = Booking::create([
-            'hotel_id' => $validated['hotel_id'],
-            'room_id' => $room->id,
-            'guest_id' => $guest->id,
-            'check_in' => $validated['check_in'],
-            'check_out' => $validated['check_out'],
-            'status' => 'confirmed',
-            'currency' => $currency,
-            'total_price' => $currency === 'USD' ? $totalUsd : $totalSyp,
-            'total_price_usd' => $totalUsd,
-            'total_price_syp' => $totalSyp,
-            'notes' => $validated['special_requests'] ?? null,
-            'created_by' => $user->id,
-        ]);
+            // Sync or find guest record for this hotel
+            $guest = Guest::firstOrCreate(
+                ['hotel_id' => $hotel->id, 'user_id' => $user->id],
+                [
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'phone' => $user->phone,
+                    'nationality' => $user->nationality ?? 'سوري',
+                    'id_number' => $user->id_number ?: $user->national_id,
+                ]
+            );
 
-        $hotel = Hotel::find($validated['hotel_id']);
+            // Same flow as the website: a request that reception confirms
+            $booking = Booking::create([
+                'hotel_id' => $hotel->id,
+                'room_id' => $room->id,
+                'guest_id' => $guest->id,
+                'check_in' => $validated['check_in'],
+                'check_out' => $validated['check_out'],
+                'status' => 'pending',
+                'currency' => $currency,
+                'total_price' => $currency === 'USD' ? $totalUsd : $totalSyp,
+                'total_price_usd' => $totalUsd,
+                'created_by' => $user->id,
+            ]);
+
+            return [$room, $booking, $nights, $currency, $totalUsd, $totalSyp];
+        });
 
         // Send notifications
         // 1. To the guest
         NotificationService::sendToUser(
             $user->id,
-            'تأكيد حجز جديد',
-            "تم تأكيد حجزك رقم #{$booking->id} في {$hotel->name} بنجاح.",
-            'booking_confirmed',
+            'تم استلام طلب حجزك',
+            "طلب حجزك رقم #{$booking->id} في {$hotel->name} قيد المراجعة، وسيؤكده الاستقبال.",
+            'booking_created',
             '🛎️',
             route('guest.bookings'),
             $hotel->id
@@ -94,8 +103,8 @@ class BookingController extends Controller
         foreach ($staffMembers as $staff) {
             NotificationService::sendToUser(
                 $staff->id,
-                'حجز إلكتروني جديد',
-                "قام النزيل {$user->name} بحجز الغرفة {$room->room_number} من تاريخ {$booking->check_in} إلى {$booking->check_out}.",
+                'طلب حجز جديد 🛎️',
+                "قام النزيل {$user->name} بطلب حجز الغرفة {$room->room_number} من تاريخ {$booking->check_in} إلى {$booking->check_out}.",
                 'booking_new',
                 '🛎️',
                 route('bookings.index'),
@@ -105,7 +114,7 @@ class BookingController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'تم تأكيد حجزك بنجاح!',
+            'message' => 'تم إرسال طلب الحجز، وسيؤكده فريق الاستقبال.',
             'booking' => [
                 'id' => $booking->id,
                 'hotel_name' => $hotel->name,
@@ -156,6 +165,7 @@ class BookingController extends Controller
                     : number_format($b->total_price, 0) . ' ل.س',
                 'status' => $b->status,
                 'status_label' => match($b->status) {
+                    'pending' => 'قيد المراجعة',
                     'confirmed' => 'مؤكد',
                     'checked_in' => 'مقيم حالياً',
                     'checked_out' => 'مكتمل ومغادر',

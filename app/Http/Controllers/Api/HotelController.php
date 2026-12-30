@@ -166,8 +166,8 @@ class HotelController extends Controller
                 'id' => $room->id,
                 'room_number' => $room->room_number,
                 'room_type' => $room->roomType?->name ?? 'غرفة قياسية',
-                'price_syp' => (float) ($room->price_syp ?: 0),
-                'price_usd' => (float) ($room->price_per_night ?: 0),
+                'price_syp' => (float) ($room->price_syp ?: $room->price ?: 0),
+                'price_usd' => (float) ($room->price_usd ?: 0),
                 'status' => $room->status,
                 'is_available' => true,
                 'image_url' => $room->image_url,
@@ -307,22 +307,24 @@ class HotelController extends Controller
      */
     public function contactUser($id)
     {
-        $hotel = Hotel::findOrFail($id);
+        $hotel = Hotel::where('is_visible', true)->findOrFail($id);
         $staff = \App\Models\User::where('hotel_id', $hotel->id)
             ->whereIn('role', ['hotel_admin', 'admin', 'reception', 'hotel_owner'])
             ->first() ?? \App\Models\User::where('hotel_id', $hotel->id)->first();
+
+        // Public endpoint: only what is needed to start a conversation, no staff names.
+        $contact = [
+            'id' => $staff?->id,
+            'name' => 'إدارة ' . $hotel->name,
+            'role_label' => 'إدارة ' . $hotel->name,
+        ];
 
         return response()->json([
             'status' => 'success',
             'hotel_id' => $hotel->id,
             'hotel_name' => $hotel->name,
-            'user' => [
-                'id' => $staff?->id,
-                'name' => $staff?->name ?? 'إدارة ' . $hotel->name,
-                'role' => $staff?->role ?? 'hotel_admin',
-                'role_label' => 'إدارة ' . $hotel->name,
-                'avatar_url' => $staff?->avatar_url,
-            ],
+            'user' => $contact,
+            'contact_user' => $contact,
         ]);
     }
 
@@ -331,7 +333,7 @@ class HotelController extends Controller
      */
     public function storeReview(Request $request, $id)
     {
-        $hotel = Hotel::findOrFail($id);
+        $hotel = Hotel::where('is_visible', true)->findOrFail($id);
 
         $validated = $request->validate([
             'rating' => 'required|integer|min:1|max:5',
@@ -339,7 +341,7 @@ class HotelController extends Controller
             'guest_name' => 'nullable|string|max:120',
         ]);
 
-        $user = $request->user();
+        $user = $request->user('sanctum');
         $guestName = $validated['guest_name'] ?? ($user ? $user->name : 'نزيل موثوق');
 
         $review = $hotel->reviews()->create([
