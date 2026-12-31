@@ -5,7 +5,7 @@
             <div class="flex-grow-1 small">
                 <div class="fw-bold">{{ $isEn ? 'Install Fondoq Plus' : 'ثبّت فندق بلس+ على هاتفك' }}</div>
                 <div id="pwaIosHint" class="d-none text-muted">
-                    {{ $isEn ? 'In Safari tap Share, then “Add to Home Screen”.' : 'في Safari اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».' }}
+                    {{ $isEn ? 'In Safari tap Share, then “Add to Home Screen”, and keep “Open as Web App” on.' : 'في Safari اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، وأبقِ خيار «فتح كتطبيق ويب» مفعّلاً.' }}
                 </div>
             </div>
             <button type="button" id="pwaInstall" class="btn btn-primary btn-sm d-none">{{ $isEn ? 'Install' : 'تثبيت' }}</button>

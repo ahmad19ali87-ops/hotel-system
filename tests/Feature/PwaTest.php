@@ -13,6 +13,7 @@ class PwaTest extends TestCase
     {
         $this->get('/privacy')->assertOk()
             ->assertSee('manifest.json', false)
+            ->assertSee('apple-mobile-web-app-capable', false)
             ->assertSee('pwaBar', false);
 
         $manifest = json_decode(file_get_contents(public_path('manifest.json')), true);

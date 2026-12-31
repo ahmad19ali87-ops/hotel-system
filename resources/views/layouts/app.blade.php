@@ -20,6 +20,9 @@
     @endif
     <link rel="manifest" href="{{ asset('manifest.json') }}">
     <meta name="theme-color" content="#003580">
+    <!-- Older iOS ignores the manifest display mode without these -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
     <meta name="apple-mobile-web-app-title" content="فندق بلس+">
     
