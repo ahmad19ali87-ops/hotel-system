@@ -43,6 +43,11 @@ class Guest extends Model
         return $this->hasMany(Booking::class);
     }
 
+    public function companionBookings()
+    {
+        return $this->belongsToMany(Booking::class, 'booking_guest')->withTimestamps();
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');

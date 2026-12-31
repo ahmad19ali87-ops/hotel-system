@@ -6,6 +6,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'invoice_templates_tab.dart';
+import 'guest_tools.dart';
 
 void main() {
   runZonedGuarded(() {
@@ -6495,6 +6496,7 @@ class CreateBookingDialog extends StatefulWidget {
   final int? preselectedRoomId;
   final String? preselectedGuestName;
   final String? preselectedGuestPhone;
+  final Map<String, dynamic>? preselectedGuest;
   final VoidCallback onBookingCreated;
 
   const CreateBookingDialog({
@@ -6502,6 +6504,7 @@ class CreateBookingDialog extends StatefulWidget {
     this.preselectedRoomId,
     this.preselectedGuestName,
     this.preselectedGuestPhone,
+    this.preselectedGuest,
     required this.onBookingCreated,
   });
 
@@ -6523,12 +6526,34 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
   String _currency = 'USD';
   bool _immediateCheckIn = true;
   bool _isSubmitting = false;
+  Map<String, dynamic>? _guest; // نزيل مسجل مسبقاً
+  final List<Map<String, dynamic>> _companions = [];
+
+  void _useGuest(Map<String, dynamic> g) {
+    _guest = g;
+    _guestNameCtrl.text = '${g['name'] ?? ''}';
+    _guestFatherNameCtrl.text = '${g['father_name'] ?? ''}';
+    _guestPhoneCtrl.text = '${g['phone'] ?? ''}';
+    _guestNationalityCtrl.text = '${g['nationality'] ?? ''}';
+    _guestNationalIdCtrl.text = '${g['national_id'] ?? g['id_number'] ?? ''}';
+  }
+
+  void _clearGuest() {
+    _guest = null;
+    for (final c in [_guestNameCtrl, _guestFatherNameCtrl, _guestPhoneCtrl, _guestNationalIdCtrl]) {
+      c.clear();
+    }
+    _guestNationalityCtrl.text = 'سوري';
+  }
+
+  Set<int> get _chosenIds => {if (_guest != null) _guest!['id'] as int, for (final c in _companions) c['id'] as int};
 
   @override
   void initState() {
     super.initState();
     _guestNameCtrl.text = widget.preselectedGuestName ?? '';
     _guestPhoneCtrl.text = widget.preselectedGuestPhone ?? '';
+    if (widget.preselectedGuest != null) _useGuest(widget.preselectedGuest!);
     _fetchRooms();
   }
 
@@ -6595,10 +6620,33 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final g = await pickGuest(context, exclude: _chosenIds);
+                        if (g != null && mounted) setState(() => _useGuest(g));
+                      },
+                      icon: const Icon(Icons.person_search, size: 18),
+                      label: Text(AppLocale.tr('اختيار نزيل مسجل', 'Choose a registered guest')),
+                    ),
+                    if (_guest != null) ...[
+                      const SizedBox(width: 8),
+                      InputChip(
+                        avatar: const Icon(Icons.check_circle, size: 16, color: Colors.green),
+                        label: Text('${_guest!['name']}'),
+                        onDeleted: () => setState(_clearGuest),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
                     Expanded(
                       flex: 3,
                       child: TextField(
                         controller: _guestNameCtrl,
+                        readOnly: _guest != null,
+                        onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
                           labelText: AppLocale.tr('اسم النزيل الكامل *', 'Guest full name *'),
                           prefixIcon: const Icon(Icons.badge_outlined),
@@ -6612,6 +6660,7 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                       flex: 2,
                       child: TextField(
                         controller: _guestFatherNameCtrl,
+                        readOnly: _guest != null,
                         decoration: InputDecoration(
                           labelText: AppLocale.tr('اسم الأب', 'Father\'s name'),
                           prefixIcon: const Icon(Icons.family_restroom_outlined),
@@ -6628,6 +6677,7 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                     Expanded(
                       child: TextField(
                         controller: _guestPhoneCtrl,
+                        readOnly: _guest != null,
                         decoration: InputDecoration(
                           labelText: AppLocale.tr('الهاتف / واتساب *', 'Phone / WhatsApp *'),
                           prefixIcon: const Icon(Icons.phone_outlined),
@@ -6640,6 +6690,7 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                     Expanded(
                       child: TextField(
                         controller: _guestNationalityCtrl,
+                        readOnly: _guest != null,
                         decoration: InputDecoration(
                           labelText: AppLocale.tr('الجنسية', 'Nationality'),
                           prefixIcon: const Icon(Icons.flag_outlined),
@@ -6653,12 +6704,32 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                 const SizedBox(height: 10),
                 TextField(
                   controller: _guestNationalIdCtrl,
+                  readOnly: _guest != null,
                   decoration: InputDecoration(
                     labelText: AppLocale.tr('الرقم الوطني / رقم جواز السفر', 'National ID / passport number'),
                     prefixIcon: const Icon(Icons.credit_card_outlined),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                   ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(AppLocale.tr('المرافقون في الغرفة:', 'Companions in the room:'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                    for (final c in _companions)
+                      InputChip(label: Text('${c['name']}'), onDeleted: () => setState(() => _companions.remove(c))),
+                    ActionChip(
+                      avatar: const Icon(Icons.group_add_outlined, size: 16),
+                      label: Text(AppLocale.tr('إضافة مرافق', 'Add companion')),
+                      onPressed: () async {
+                        final g = await pickGuest(context, exclude: _chosenIds, title: AppLocale.tr('إضافة مرافق', 'Add companion'));
+                        if (g != null && mounted) setState(() => _companions.add(g));
+                      },
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 Text(AppLocale.tr('اختيار الغرفة الفندقية:', 'Choose a room:'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1E293B))),
@@ -6837,6 +6908,8 @@ class _CreateBookingDialogState extends State<CreateBookingDialog> {
                         },
                         body: jsonEncode({
                           'room_id': _selectedRoomId,
+                          if (_guest != null) 'guest_id': _guest!['id'],
+                          'companion_ids': [for (final c in _companions) c['id']],
                           'guest_name': _guestNameCtrl.text.trim(),
                           'guest_father_name': _guestFatherNameCtrl.text.trim(),
                           'guest_phone': _guestPhoneCtrl.text.trim(),
@@ -7519,7 +7592,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                 physics: const NeverScrollableScrollPhysics(),
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: 350,
-                  mainAxisExtent: 320,
+                  mainAxisExtent: 332,
                   crossAxisSpacing: 16,
                   mainAxisSpacing: 16,
                 ),
@@ -7562,6 +7635,26 @@ class _RoomRackTabState extends State<RoomRackTab> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _phoneAndCompanions(Map<String, dynamic> b) {
+    final count = (b['companions'] as List?)?.length ?? 0;
+    return Row(
+      children: [
+        Expanded(
+          child: Text('📞 ${b['guest_phone'] ?? '—'}', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)), overflow: TextOverflow.ellipsis),
+        ),
+        TextButton.icon(
+          style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: const Size(0, 26), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+          onPressed: () => showDialog(context: context, builder: (ctx) => BookingGuestsDialog(bookingId: b['id'], onChanged: _fetchRooms)),
+          icon: const Icon(Icons.group_add_outlined, size: 14),
+          label: Text(
+            count > 0 ? AppLocale.tr('المرافقون ($count)', 'Companions ($count)') : AppLocale.tr('إضافة مرافق', 'Add companion'),
+            style: const TextStyle(fontSize: 11),
+          ),
+        ),
+      ],
     );
   }
 
@@ -7692,7 +7785,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text('📞 ${b['guest_phone'] ?? '—'}', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                    _phoneAndCompanions(b),
                     const SizedBox(height: 4),
                     Text(AppLocale.tr('🗓️ الوصول: ${b['check_in']} ⬅️ المغادرة: ${b['check_out']}', '🗓️ Arrival: ${b['check_in']} ➡️ Departure: ${b['check_out']}'), style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
                     const SizedBox(height: 8),
@@ -7732,7 +7825,7 @@ class _RoomRackTabState extends State<RoomRackTab> {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text('📞 ${b['guest_phone'] ?? '—'}', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                    _phoneAndCompanions(b),
                     const SizedBox(height: 4),
                     Text(AppLocale.tr('🗓️ الدخول: ${b['check_in']} ⬅️ المغادرة: ${b['check_out']}', '🗓️ Check-in: ${b['check_in']} ➡️ Departure: ${b['check_out']}'), style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
                     const SizedBox(height: 8),
@@ -8097,6 +8190,8 @@ class _GuestsTabState extends State<GuestsTab> {
                               ),
                               const SizedBox(width: 8),
                               Text('${s['room_type']}', style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
+                              if (s['is_companion'] == true)
+                                Text(AppLocale.tr('  (مرافق)', '  (companion)'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF7C3AED))),
                               const Spacer(),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -8597,6 +8692,16 @@ class _GuestsTabState extends State<GuestsTab> {
               ),
             ),
             actions: [
+              OutlinedButton.icon(
+                onPressed: () => showDialog(context: ctx, builder: (_) => GuestDocumentsDialog(guestId: guest['id'], guestName: '${guest['name']}')),
+                icon: const Icon(Icons.upload_file, size: 18),
+                label: Text(AppLocale.tr('الوثائق (هوية / جواز)', 'Documents (ID / passport)')),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => printGuestCard(context, guest['id'], withDocuments: true),
+                icon: const Icon(Icons.print_outlined, size: 18),
+                label: Text(AppLocale.tr('طباعة', 'Print')),
+              ),
               TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocale.tr('إلغاء', 'Cancel'))),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D4ED8), foregroundColor: Colors.white),
@@ -8805,7 +8910,7 @@ class _GuestsTabState extends State<GuestsTab> {
     final email = g['email'] ?? '';
     final idNumber = g['id_number'] ?? g['national_id'] ?? '';
     final idType = g['id_type'] ?? 'national_id';
-    final staysCount = g['bookings_count'] ?? 0;
+    final staysCount = (g['bookings_count'] ?? 0) + (g['companion_bookings_count'] ?? 0);
 
     String idTypeLabel = AppLocale.tr('هوية وطنية', 'National ID');
     if (idType == 'passport') idTypeLabel = AppLocale.tr('جواز سفر', 'Passport');
@@ -8966,6 +9071,20 @@ class _GuestsTabState extends State<GuestsTab> {
             ),
             child: Row(
               children: [
+                if (!AppState.isReadOnlyOwner()) ...[
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: AppLocale.tr('رفع وعرض الوثائق', 'Upload and view documents'),
+                    icon: const Icon(Icons.folder_shared_outlined, size: 18, color: Color(0xFF1D4ED8)),
+                    onPressed: () => showDialog(context: context, builder: (ctx) => GuestDocumentsDialog(guestId: g['id'], guestName: name)),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: AppLocale.tr('طباعة النزيل وإقاماته', 'Print guest and stays'),
+                    icon: const Icon(Icons.print_outlined, size: 18, color: Color(0xFF1D4ED8)),
+                    onPressed: () => printGuestCard(context, g['id'], withDocuments: false),
+                  ),
+                ],
                 Expanded(
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
@@ -8992,8 +9111,7 @@ class _GuestsTabState extends State<GuestsTab> {
                       showDialog(
                         context: context,
                         builder: (ctx) => CreateBookingDialog(
-                          preselectedGuestName: g['name'],
-                          preselectedGuestPhone: g['phone'],
+                          preselectedGuest: g,
                           onBookingCreated: () => _fetchGuests(),
                         ),
                       );

@@ -191,6 +191,13 @@ class ExampleTest extends TestCase
             $table->timestamps();
         });
 
+        Schema::create('booking_guest', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('booking_id');
+            $table->unsignedBigInteger('guest_id');
+            $table->timestamps();
+        });
+
         Schema::create('complaints', function (Blueprint $table) {
             $table->id();
             $table->foreignId('hotel_id');

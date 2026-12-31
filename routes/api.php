@@ -98,6 +98,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/guests', [StaffController::class, 'storeGuest']);
         Route::put('/guests/{id}', [StaffController::class, 'updateGuest']);
         Route::delete('/guests/{id}', [StaffController::class, 'deleteGuest']);
+        Route::get('/guests/{id}', [StaffController::class, 'guestProfile']);
+        Route::get('/guests/{id}/print', [StaffController::class, 'printGuest']);
+        Route::post('/guests/{id}/attachments', [StaffController::class, 'uploadGuestDocuments']);
+        Route::get('/guests/{id}/attachments/{file}', [StaffController::class, 'guestDocument']);
+        Route::delete('/guests/{id}/attachments/{file}', [StaffController::class, 'deleteGuestDocument']);
+
+        // Room companions
+        Route::get('/bookings/{id}/guests', [StaffController::class, 'bookingGuests']);
+        Route::post('/bookings/{id}/guests', [StaffController::class, 'addBookingGuest']);
+        Route::delete('/bookings/{id}/guests/{guestId}', [StaffController::class, 'removeBookingGuest']);
 
         // Accounts & Cash Book
         Route::get('/accounts', [StaffController::class, 'accounts']);

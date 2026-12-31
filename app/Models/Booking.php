@@ -54,6 +54,12 @@ public function guest()
     return $this->belongsTo(Guest::class);
 }
 
+    /** المرافقون في الغرفة (غير صاحب الحجز). */
+    public function companions()
+    {
+        return $this->belongsToMany(Guest::class, 'booking_guest')->withTimestamps();
+    }
+
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');

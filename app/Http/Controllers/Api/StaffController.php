@@ -25,6 +25,8 @@ use Illuminate\Validation\Rule;
 
 class StaffController extends Controller
 {
+    use Concerns\HandlesRoomGuests;
+
     /**
      * Ensure user is hotel staff / owner / manager.
      */
@@ -59,6 +61,9 @@ class StaffController extends Controller
         'cancelBooking' => ['reception'], 'updateBookingStatus' => ['reception'],
         'guests' => ['reception', 'guests'], 'guestStays' => ['reception', 'guests'],
         'storeGuest' => ['reception', 'guests'], 'updateGuest' => ['reception', 'guests'], 'deleteGuest' => ['reception', 'guests'],
+        'guestProfile' => ['reception', 'guests'], 'printGuest' => ['reception', 'guests'], 'guestDocument' => ['reception', 'guests'],
+        'uploadGuestDocuments' => ['reception', 'guests'], 'deleteGuestDocument' => ['reception', 'guests'],
+        'bookingGuests' => ['reception'], 'addBookingGuest' => ['reception'], 'removeBookingGuest' => ['reception'],
         'accounts' => ['accountant'], 'storeAccount' => ['accountant'], 'deleteAccount' => ['accountant'],
         'invoices' => ['reception', 'accountant', 'invoices'], 'storeInvoice' => ['reception', 'accountant', 'invoices'],
         'payInvoice' => ['reception', 'accountant', 'invoices'], 'deleteInvoice' => ['reception', 'accountant', 'invoices'],
@@ -384,7 +389,7 @@ class StaffController extends Controller
                 'roomType',
                 'bookings' => function ($q) {
                     $q->whereIn('status', ['confirmed', 'checked_in', 'occupied', 'booked'])
-                        ->with(['guest', 'invoices'])
+                        ->with(['guest', 'companions', 'invoices'])
                         ->latest();
                 },
             ])
@@ -422,6 +427,8 @@ class StaffController extends Controller
                 'next_booking_date' => $nextBooking ? substr((string) $nextBooking->check_in, 0, 10) : null,
                 'active_booking' => $activeBooking ? [
                     'id' => $activeBooking->id,
+                    'guest_id' => $activeBooking->guest_id,
+                    'companions' => $activeBooking->companions->map(fn ($g) => ['id' => $g->id, 'name' => $g->name])->values(),
                     'guest_name' => $activeBooking->guest?->name ?? $activeBooking->guest_name ?? 'نزيل',
                     'guest_phone' => $activeBooking->guest?->phone ?? $activeBooking->guest_phone ?? '',
                     'check_in' => $activeBooking->check_in,
@@ -697,6 +704,8 @@ class StaffController extends Controller
             'guest_phone' => ['nullable', 'string', 'max:40'],
             'guest_email' => ['nullable', 'email', 'max:255'],
             'guest_id' => ['nullable', 'exists:guests,id'],
+            'companion_ids' => ['nullable', 'array', 'max:20'],
+            'companion_ids.*' => ['integer', Rule::exists('guests', 'id')->where('hotel_id', $hotelId)],
             'check_in' => ['required', 'date'],
             'check_out' => ['required', 'date', 'after:check_in'],
             'currency' => ['required', 'in:SYP,USD'],
@@ -762,6 +771,8 @@ class StaffController extends Controller
             'status' => $bookingStatus,
             'actual_check_in_at' => $bookingStatus === 'checked_in' ? now() : null,
         ]);
+
+        $booking->companions()->sync(array_diff(array_unique(array_map('intval', $request->input('companion_ids', []))), [$guest->id]));
 
         if (!empty($guest->email)) {
             \App\Services\GuestStayNotificationService::ensureUserForGuest($guest);
@@ -1126,11 +1137,15 @@ class StaffController extends Controller
         $user = $this->checkStaffAccess($request);
         $q = $request->input('q');
 
-        $query = Guest::where('hotel_id', $user->hotel_id)->withCount('bookings')->latest();
+        $query = Guest::where('hotel_id', $user->hotel_id)->withCount(['bookings', 'companionBookings'])->latest();
         if ($q) {
             $query->where(function ($sub) use ($q) {
                 $sub->where('name', 'like', "%{$q}%")
+                    ->orWhere('first_name', 'like', "%{$q}%")
+                    ->orWhere('father_name', 'like', "%{$q}%")
+                    ->orWhere('last_name', 'like', "%{$q}%")
                     ->orWhere('phone', 'like', "%{$q}%")
+                    ->orWhere('email', 'like', "%{$q}%")
                     ->orWhere('national_id', 'like', "%{$q}%")
                     ->orWhere('id_number', 'like', "%{$q}%");
             });
@@ -1239,7 +1254,8 @@ class StaffController extends Controller
 
         // Check if guest has active bookings
         $hasActiveBookings = Booking::where('hotel_id', $user->hotel_id)
-            ->where('guest_id', $guest->id)
+            ->where(fn ($q) => $q->where('guest_id', $guest->id)
+                ->orWhereHas('companions', fn ($c) => $c->whereKey($guest->id)))
             ->whereIn('status', ['confirmed', 'checked_in'])
             ->exists();
 
@@ -1271,13 +1287,31 @@ class StaffController extends Controller
         $user = $this->checkStaffAccess($request);
         $guest = Guest::where('hotel_id', $user->hotel_id)->findOrFail($id);
 
-        $bookings = Booking::where('hotel_id', $user->hotel_id)
-            ->where('guest_id', $guest->id)
+        $stays = $this->staysFor($guest);
+
+        return response()->json([
+            'status' => 'success',
+            'guest' => [
+                'id' => $guest->id,
+                'name' => $guest->name,
+                'phone' => $guest->phone,
+                'national_id' => $guest->national_id ?? $guest->id_number,
+            ],
+            'stays' => $stays,
+        ]);
+    }
+
+    /** إقامات النزيل، سواء كان صاحب الحجز أو مرافقاً. */
+    private function staysFor(Guest $guest)
+    {
+        $bookings = Booking::where('hotel_id', $guest->hotel_id)
+            ->where(fn ($q) => $q->where('guest_id', $guest->id)
+                ->orWhereHas('companions', fn ($c) => $c->whereKey($guest->id)))
             ->with(['room.roomType', 'invoices.payments'])
             ->latest('check_in')
             ->get();
 
-        $stays = $bookings->map(function ($b) {
+        return $bookings->map(function ($b) use ($guest) {
             $checkIn = \Carbon\Carbon::parse($b->check_in);
             $checkOut = \Carbon\Carbon::parse($b->check_out);
             $nights = max(1, $checkIn->diffInDays($checkOut));
@@ -1307,6 +1341,7 @@ class StaffController extends Controller
 
             return [
                 'booking_id' => $b->id,
+                'is_companion' => (int) $b->guest_id !== (int) $guest->id,
                 'room_id' => $b->room_id,
                 'room_number' => $b->room?->room_number ?? '—',
                 'room_type' => $b->room?->roomType?->name ?? 'غرفة فندقية',
@@ -1325,17 +1360,6 @@ class StaffController extends Controller
                 'is_paid' => ($invoice?->status === 'paid') || ($actualPaid >= $invoiceTotal && $invoiceTotal > 0),
             ];
         });
-
-        return response()->json([
-            'status' => 'success',
-            'guest' => [
-                'id' => $guest->id,
-                'name' => $guest->name,
-                'phone' => $guest->phone,
-                'national_id' => $guest->national_id ?? $guest->id_number,
-            ],
-            'stays' => $stays,
-        ]);
     }
 
     /**
