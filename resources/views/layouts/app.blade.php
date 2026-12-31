@@ -18,6 +18,10 @@
     @if($siteFavicon)
         <link rel="icon" href="{{ $siteFavicon }}">
     @endif
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
+    <meta name="theme-color" content="#003580">
+    <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
+    <meta name="apple-mobile-web-app-title" content="فندق بلس+">
     
     <!-- Immediate theme detector to prevent FOUC (Flash of Unstyled Content) -->
     <script>
@@ -1777,5 +1781,6 @@
 
         });
     </script>
+    @include('partials.pwa-install')
 </body>
 </html>
