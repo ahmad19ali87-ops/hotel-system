@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -84,6 +85,12 @@ class MobileNotificationService {
   static Timer? _pollingTimer;
 
   static Future<void> init() async {
+    // Phone notifications exist only in the Android build; the web build keeps the in-app list.
+    if (!kIsWeb) await _initPlugin();
+    _startBackgroundPolling();
+  }
+
+  static Future<void> _initPlugin() async {
     const AndroidInitializationSettings initializationSettingsAndroid =
         AndroidInitializationSettings('@mipmap/ic_launcher');
 
@@ -98,8 +105,6 @@ class MobileNotificationService {
           .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
           ?.requestNotificationsPermission();
     } catch (_) {}
-
-    _startBackgroundPolling();
   }
 
   static void _startBackgroundPolling() {
@@ -189,6 +194,7 @@ class MobileNotificationService {
     required String body,
     String? payload,
   }) async {
+    if (kIsWeb) return;
     try {
       final AndroidNotificationDetails androidNotificationDetails = AndroidNotificationDetails(
         'hotel_notifications_channel',
@@ -5545,10 +5551,24 @@ class ProfileScreen extends StatelessWidget {
                     onPressed: () => launchUrl(Uri.parse('${MobileState.siteUrl}/privacy'), mode: LaunchMode.externalApplication),
                     child: Text(AppLocale.tr('سياسة الخصوصية', 'Privacy policy')),
                   ),
+                  if (kIsWeb) const _FullSiteLink(),
                   const SizedBox(height: 20),
                 ],
               ),
       ),
+    );
+  }
+}
+
+/// Web build only: staff and anyone who prefers it can go back to the full website.
+class _FullSiteLink extends StatelessWidget {
+  const _FullSiteLink();
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: () => launchUrl(Uri.parse('${MobileState.siteUrl}/?web=1'), webOnlyWindowName: '_self'),
+      child: Text(AppLocale.tr('فتح الموقع الكامل (لإدارة الفنادق)', 'Open the full website (hotel staff)')),
     );
   }
 }
@@ -6672,8 +6692,8 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
               ),
               const SizedBox(height: 12),
 
-              // Google Login Option
-              OutlinedButton.icon(
+              // Google Login Option (the web build would need Google's own button, so it uses email only)
+              if (!kIsWeb) OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   side: BorderSide(color: Colors.grey.shade300),
@@ -6694,6 +6714,7 @@ class _AuthBottomSheetState extends State<AuthBottomSheet> {
                 },
                 child: Text(_isRegister ? AppLocale.tr('لديك حساب بالفعل؟ سجل الدخول', 'Already have an account? Sign in') : AppLocale.tr('ليس لديك حساب؟ سجل حساباً جديداً', 'No account? Create one')),
               ),
+              if (kIsWeb) const _FullSiteLink(),
             ],
           ],
         ),

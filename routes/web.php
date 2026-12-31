@@ -25,7 +25,8 @@ use App\Http\Controllers\Guest\GuestPortalController;
 use App\Http\Controllers\RoomController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [PublicHotelController::class, 'index'])->name('home');
+// Phones get the app (web build); computers get the website
+Route::get('/', [PublicHotelController::class, 'index'])->middleware(\App\Http\Middleware\PhoneGetsApp::class)->name('home');
 Route::get('/hotels', [PublicHotelController::class, 'index'])->name('hotels.list');
 Route::get('/offers', [GuestPortalController::class, 'offers'])->name('offers.index');
 Route::get('/pricing', [\App\Http\Controllers\Platform\CrmController::class, 'publicPricing'])->name('pricing');

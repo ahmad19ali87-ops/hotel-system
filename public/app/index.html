@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <base href="/app/">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>فندق بلس+</title>
+  <meta name="theme-color" content="#003580">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="فندق بلس+">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="manifest" href="../manifest.json">
+  <style>
+    body{margin:0;background:#003580;font-family:system-ui,sans-serif}
+    #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px}
+    #install{display:none;position:fixed;left:8px;right:8px;bottom:8px;z-index:10;background:#fff;color:#111;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.3);padding:12px;font-size:14px;align-items:center;gap:10px}
+    #install div{flex:1}
+    #install button{border:0;border-radius:10px;padding:8px 14px;font-weight:700}
+  </style>
+</head>
+<body>
+  <div id="loading">جارٍ فتح فندق بلس+ …</div>
+  <div id="install">
+    <div id="installText">ثبّت فندق بلس+ على هاتفك</div>
+    <button type="button" id="installButton" style="display:none;background:#003580;color:#fff">تثبيت</button>
+    <button type="button" id="installClose" aria-label="إغلاق">✕</button>
+  </div>
+  <script>
+  (function () {
+    window.addEventListener('flutter-first-frame', function () {
+      document.getElementById('loading').remove();
+    });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('../sw.js').catch(function () {});
+    }
+
+    var bar = document.getElementById('install');
+    var button = document.getElementById('installButton');
+    var installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    var dismissed = false;
+    try { dismissed = localStorage.getItem('pwa_dismissed') === '1'; } catch (e) {}
+    if (installed || dismissed) return;
+
+    document.getElementById('installClose').onclick = function () {
+      bar.style.display = 'none';
+      try { localStorage.setItem('pwa_dismissed', '1'); } catch (e) {}
+    };
+
+    var promptEvent = null;
+    window.addEventListener('beforeinstallprompt', function (event) {
+      event.preventDefault();
+      promptEvent = event;
+      button.style.display = '';
+      bar.style.display = 'flex';
+    });
+    button.onclick = function () {
+      promptEvent.prompt();
+      bar.style.display = 'none';
+    };
+
+    if (/iphone|ipod/i.test(navigator.userAgent)) {
+      document.getElementById('installText').textContent =
+        'للتثبيت: في Safari اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».';
+      bar.style.display = 'flex';
+    }
+  })();
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

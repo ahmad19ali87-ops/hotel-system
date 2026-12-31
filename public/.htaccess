@@ -1,3 +1,9 @@
+# The web build of the guest app keeps the same file names: always revalidate them
+<IfModule mod_headers.c>
+    SetEnvIf Request_URI "/app/" GUEST_APP
+    Header set Cache-Control "no-cache" env=GUEST_APP
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
