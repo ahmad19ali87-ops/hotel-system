@@ -2670,5 +2670,18 @@
  "للتأكيد، اكتب بريد حسابك": "To confirm, type your account email",
  "حذف حسابي نهائياً": "Delete my account permanently",
  "سجل الدخول إلى حسابك ثم ارجع إلى هذه الصفحة لحذفه. إن تعذر ذلك فراسلنا من بريد الحساب على": "Sign in, then return to this page to delete the account. If you cannot, email us from the account address at",
- "سياسة الخصوصية": "Privacy policy"
+ "سياسة الخصوصية": "Privacy policy",
+ "المرافقون في الغرفة": "Room companions",
+ "إزالة": "Remove",
+ "لا يوجد مرافقون.": "No companions.",
+ "ابحث عن نزيل مسجل: الاسم أو الهاتف أو البريد أو رقم الهوية": "Find a registered guest: name, phone, email or ID number",
+ "إضافة": "Add",
+ "لا يوجد نزيل مطابق.": "No matching guest.",
+ "أو سجل مرافقاً جديداً": "Or register a new companion",
+ "رقم الوثيقة": "Document number",
+ "مرافق في الغرفة — الحساب على صاحب الحجز": "Room companion — billed to the booking holder",
+ "وصلت الغرفة إلى الحد الأقصى من المرافقين.": "The room has reached the maximum number of companions.",
+ "هذا هو النزيل الأساسي للحجز.": "This is the main guest of the booking.",
+ "تمت إضافة المرافق إلى الغرفة.": "Companion added to the room.",
+ "تمت إزالة المرافق من الغرفة.": "Companion removed from the room."
 }

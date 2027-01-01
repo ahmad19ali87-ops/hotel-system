@@ -24,7 +24,7 @@ class BookingController extends Controller
     public function index()
     {
         $bookings = Booking::where('hotel_id', $this->hotelId())
-            ->with(['room', 'guest', 'creator'])
+            ->with(['room', 'guest', 'creator', 'companions'])
             ->latest()
             ->get();
 
@@ -96,12 +96,27 @@ class BookingController extends Controller
         return redirect()->route('bookings.index')->with('status', 'تم إنشاء وتأكيد الحجز بنجاح.');
     }
 
-    public function edit(Booking $booking)
+    public function edit(Request $request, Booking $booking)
     {
         $this->ensureBookingBelongsToHotel($booking);
         $rooms = Room::where('hotel_id', $this->hotelId())->orderBy('room_number')->get();
 
-        return view('admin.bookings.edit', compact('booking', 'rooms'));
+        $booking->load('companions');
+        $matches = collect();
+        if ($request->filled('companion_q')) {
+            $q = trim((string) $request->query('companion_q'));
+            $matches = Guest::where('hotel_id', $booking->hotel_id)
+                ->whereKeyNot($booking->companions->modelKeys())
+                ->whereKeyNot($booking->guest_id)
+                ->where(function ($sub) use ($q) {
+                    foreach (['name', 'first_name', 'father_name', 'last_name', 'phone', 'email', 'id_number', 'national_id'] as $column) {
+                        $sub->orWhere($column, 'like', "%{$q}%");
+                    }
+                })
+                ->latest('id')->limit(20)->get();
+        }
+
+        return view('admin.bookings.edit', compact('booking', 'rooms', 'matches'));
     }
 
     public function update(Request $request, Booking $booking)

@@ -42,6 +42,10 @@
             $n = max(1, $cIn->diffInDays($cOut));
             $totalNights += $n;
 
+            if ((int) $b->guest_id !== (int) $guest->id) {
+                continue;
+            }
+
             $inv = $b->invoices->first();
             $curr = $inv?->currency ?? $b->currency ?? 'SYP';
             $paid = 0;
@@ -221,6 +225,9 @@
                                 </span>
                             </td>
 
+                            @if((int) $booking->guest_id !== (int) $guest->id)
+                                <td colspan="2"><span class="badge bg-info-subtle text-dark border">{{ __('مرافق في الغرفة — الحساب على صاحب الحجز') }}</span></td>
+                            @else
                             {{-- Nightly Rate (Fixed and Exact with Currency) --}}
                             <td>
                                 @if($isUSD)
@@ -274,6 +281,8 @@
                                     </div>
                                 </div>
                             </td>
+
+                            @endif
 
                             {{-- Booking Status --}}
                             <td>

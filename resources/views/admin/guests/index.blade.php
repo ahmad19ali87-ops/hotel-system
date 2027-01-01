@@ -147,7 +147,7 @@
                             </td>
                             <td>
                                 <span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold px-2 py-1">
-                                    {{ $guest->bookings_count ?? 0 }} {{ __('إقامة') }}
+                                    {{ ($guest->bookings_count ?? 0) + ($guest->companion_bookings_count ?? 0) }} {{ __('إقامة') }}
                                 </span>
                             </td>
                             <td class="text-end pe-4">

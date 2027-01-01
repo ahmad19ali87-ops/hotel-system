@@ -15,7 +15,7 @@ class GuestController extends Controller
         $hotelId = auth()->user()->hotel_id;
 
         $query = Guest::where('hotel_id', $hotelId)
-            ->withCount('bookings')
+            ->withCount(['bookings', 'companionBookings'])
             ->withCount(['messages as unread_messages_count' => function ($q) {
                 $q->where('is_read', false);
             }]);
@@ -231,7 +231,9 @@ class GuestController extends Controller
     public function history(Guest $guest)
     {
         $this->ensureGuestBelongsToHotel($guest);
-        $bookings = $guest->bookings()
+        $bookings = \App\Models\Booking::where('hotel_id', $guest->hotel_id)
+            ->where(fn ($q) => $q->where('guest_id', $guest->id)
+                ->orWhereHas('companions', fn ($c) => $c->whereKey($guest->id)))
             ->with(['room.roomType', 'invoices.payments'])
             ->latest('check_in')
             ->get();

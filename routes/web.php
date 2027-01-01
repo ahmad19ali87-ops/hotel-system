@@ -245,6 +245,8 @@ Route::get('/documents/account/{user}/{file}', [\App\Http\Controllers\IdentityDo
 
 Route::middleware(['auth', 'role:hotel_admin,reception'])->prefix('dashboard/hotel')->group(function () {
     Route::resource('bookings', AdminBookingController::class)->except(['show']);
+    Route::post('/bookings/{booking}/companions', [\App\Http\Controllers\Admin\CompanionController::class, 'store'])->name('bookings.companions.store');
+    Route::delete('/bookings/{booking}/companions/{guest}', [\App\Http\Controllers\Admin\CompanionController::class, 'destroy'])->name('bookings.companions.destroy');
     Route::post('/bookings/{booking}/confirm', [AdminBookingController::class, 'confirm'])->name('bookings.confirm');
     Route::get('/bookings/{booking}/checkout', [AdminBookingController::class, 'showCheckout'])->name('bookings.checkout.form');
     Route::post('/bookings/{booking}/checkin', [AdminBookingController::class, 'checkin'])->name('bookings.checkin');

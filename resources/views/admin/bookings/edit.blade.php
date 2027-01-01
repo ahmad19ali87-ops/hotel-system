@@ -75,5 +75,7 @@
         <button class="btn btn-success w-100">{{ __('تحديث بيانات الحجز') }}</button>
     </form>
 
+    @include('admin.bookings._companions')
+
 </div>
 @endsection

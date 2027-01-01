@@ -131,7 +131,12 @@
                                 <td class="ps-3 fw-bold">
                                     <span class="badge bg-light text-dark border">{{ __('غرفة') }} {{ $booking->room?->room_number ?? '—' }}</span>
                                 </td>
-                                <td class="fw-semibold">{{ $booking->guest?->name ?? '—' }}</td>
+                                <td class="fw-semibold">
+                                    {{ $booking->guest?->name ?? '—' }}
+                                    @if($booking->companions->isNotEmpty())
+                                        <div class="small text-muted fw-normal">+ {{ $booking->companions->pluck('name')->join('، ') }}</div>
+                                    @endif
+                                </td>
                                 <td class="text-muted small" dir="ltr">{{ $booking->guest?->phone ?? '—' }}</td>
                                 <td><span class="badge bg-light text-secondary">{{ $booking->check_in }}</span></td>
                                 <td><span class="badge bg-light text-secondary">{{ $booking->check_out }}</span></td>

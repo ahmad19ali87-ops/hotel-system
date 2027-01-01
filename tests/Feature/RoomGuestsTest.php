@@ -150,4 +150,30 @@ class RoomGuestsTest extends TestCase
             $this->get("/api/staff/guests/{$guest->id}/print")->assertForbidden();
         }
     }
+
+    public function test_website_manages_companions(): void
+    {
+        $user = $this->staff('reception');
+        $a = $this->guest('أحمد');
+        $b = $this->guest('سمير', null, ['email' => 'samir@example.com']);
+        $this->book($a)->assertOk();
+        $booking = Booking::firstOrFail();
+        $this->actingAs($user, 'web');
+
+        $this->get("/dashboard/hotel/bookings/{$booking->id}/edit?companion_q=samir@")->assertOk()->assertSee('سمير');
+        $this->post("/dashboard/hotel/bookings/{$booking->id}/companions", ['guest_id' => $b->id])->assertRedirect();
+        $this->post("/dashboard/hotel/bookings/{$booking->id}/companions", ['name' => 'ليلى'])->assertRedirect();
+        $this->assertSame(2, $booking->companions()->count());
+
+        $this->get('/dashboard/hotel/bookings')->assertOk()->assertSee('سمير');
+        $this->get("/dashboard/hotel/guests/{$b->id}/history")->assertOk()->assertSee('مرافق في الغرفة');
+        $this->get('/dashboard/hotel/guests')->assertOk();
+
+        $this->delete("/dashboard/hotel/bookings/{$booking->id}/companions/{$b->id}")->assertRedirect();
+        $this->assertSame(1, $booking->companions()->count());
+
+        $other = Hotel::create(['name' => 'آخر', 'slug' => 'two', 'province' => 'دمشق']);
+        $stranger = $this->guest('غريب', $other);
+        $this->post("/dashboard/hotel/bookings/{$booking->id}/companions", ['guest_id' => $stranger->id])->assertNotFound();
+    }
 }
